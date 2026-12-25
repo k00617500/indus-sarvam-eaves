@@ -202,6 +202,7 @@ function Match({ scene }: { scene: Scene }) {
 
 /** Flashcards: tap to flip, swipe right if you know it, left if you are still learning. */
 function Cards({ scene }: { scene: Scene }) {
+  const { two } = useLayout()
   const app = useApp()
   const { say, error } = useSay()
   const [deck, setDeck] = useState(() => weakestFirst(PHRASES.filter(p => p.scene === scene), id => app.mastery(id, 'recognise')))
@@ -231,7 +232,7 @@ function Cards({ scene }: { scene: Scene }) {
     <Row><Bar value={at / deck.length} label="Cards done" /><T kind="small">{at + 1} of {deck.length}</T></Row>
     <Swipe key={card.id} left={{ label: 'Still learning', icon: 'rotate-ccw', run: () => grade(false) }} right={{ label: 'I know it', icon: 'check', run: () => grade(true) }}>
       <Turn flipped={flipped}>
-        <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 340, justifyContent: 'space-between', alignItems: 'center', paddingVertical: 28 }}>
+        <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: two ? 430 : 340, justifyContent: 'space-between', alignItems: 'center', paddingVertical: 28 }}>
           <T kind="eyebrow">{flipped ? 'Meaning' : LANGUAGES[app.lang]}</T>
           <Pressable accessibilityRole="button" accessibilityHint="Flips the card" onPress={() => { play('flip'); setFlipped(!flipped); setSeen(true) }} style={{ alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', gap: 8 }}>
             {flipped ? <T kind="title" center>{card.en}</T> : <><T kind="title" center style={{ lineHeight: 60 }}>{line.native}</T><T kind="small" center>{line.roman}</T></>}

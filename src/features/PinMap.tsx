@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AppState, Platform, Pressable, View } from 'react-native'
-import Svg, { Circle, Path } from 'react-native-svg'
+import Svg, { Circle, G, Path } from 'react-native-svg'
 import { countryAt, outlines, pinLabel, roundPin, viewport, type Point } from '../core/map'
 import { useTheme } from '../design/theme'
 import { Button, Note, Row, T } from '../design/ui'
 import { watchGps } from '../platform/gps'
 
 const origin = { lat: 0, lon: 0 }
-export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void }) {
+export function PinMap({ pin, onPin, others = [] }: { pin?: Point; others?: { at: Point; label: string }[]; tall?: boolean; onPin: (p?: Point) => void }) {
   const c = useTheme()
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()
@@ -50,6 +50,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
       }} style={{ width: '100%', aspectRatio: 2, borderRadius: 18, backgroundColor: c.sky, overflow: 'hidden' }}>
       {width > 0 && <View pointerEvents="none"><Svg width={width} height={width/2} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
         <Path d={outlines} fill={c.card} stroke={c.blue} strokeOpacity={.38} fillRule="evenodd" strokeWidth={.32 / zoom} />
+        {others.map((o, i) => <G key={i}>{marker(o.at, c.violet)}</G>)}
         {pin && marker(pin,c.purple)}
         {fix && marker(fix,c.blue)}
       </Svg></View>}

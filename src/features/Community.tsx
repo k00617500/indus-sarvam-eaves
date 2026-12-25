@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Linking, Text, View } from 'react-native'
+import { Linking, Text, TextInput, View } from 'react-native'
 import { tagsIn } from '../core/posts'
-import { useTheme } from '../design/theme'
-import { Button, Card, Field, Note, Row, T, Chips } from '../design/ui'
+import { sans, useTheme } from '../design/theme'
+import { Button, Card, Chips, Field, IconButton, Note, Row, T } from '../design/ui'
 import { act, loadFeed, newSecret, type FeedView } from '../providers/social'
 import type { Action } from '../../worker/social'
 import { useApp } from '../state'
+import { useRouter } from 'expo-router'
 import { Avatar } from './Avatar'
+import { Challenges } from './Challenges'
 import { LANGUAGES } from '../core/places'
 import { act as move } from '../motion/fx'
 import { SearchBar } from './SearchBar'
@@ -17,11 +19,10 @@ function Rich({ text, onTag }: { text: string; onTag: (t: string) => void }) {
     ? <Text key={i} accessibilityRole="link" onPress={() => onTag(part.slice(part.startsWith('@') ? 1 : 0).toLowerCase())} style={{ color: c.accent }}>{part}</Text> : part)}</T>
 }
 
-/** Threads-style public feed and an opt-in leaderboard. */
-export function Community() {
+/** The public side of eaves: a feed, challenges between people and an opt-in leaderboard. */
+export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const app = useApp()
   const { handle, account, avatar } = app.data.profile
-  const [tab, setTab] = useState<'feed' | 'board'>('feed')
   const [feed, setFeed] = useState<FeedView>()
   const [note, setNote] = useState('')
   /** Which button just worked, so it can say so for a moment. */
@@ -29,6 +30,10 @@ export function Community() {
   useEffect(() => { if (!sent) return; const t = setTimeout(() => setSent(''), 1800); return () => clearTimeout(t) }, [sent])
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(handle)
+  const [naming, setNaming] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const c = useTheme()
+  const router = useRouter()
   const [text, setText] = useState('')
   const [sort, setSort] = useState<'new' | 'top'>('new')
   const [query, setQuery] = useState('')
@@ -50,7 +55,7 @@ export function Community() {
     try {
       setFeed(await act(secret, { ...action, handle: who }))
       app.update(d => ({ profile: { ...d.profile, handle: who, account: secret } }))
-      setNote(done); return true
+      setNaming(false); setNote(done); return true
     } catch (e) { setNote((e as Error).message); return false }
     finally { setBusy(false) }
   }
@@ -66,31 +71,37 @@ export function Community() {
   if (sort === 'top') shown.sort((a, b) => b.likes + b.reposts + b.replies.length - (a.likes + a.reposts + a.replies.length) || b.at - a.at)
   const addTag = (t: string) => setText(v => (v.toLowerCase().includes(t.toLowerCase()) || v.length + t.length > 498 ? v : (v.trimEnd() + ' ' + t).trimStart() + ' '))
   const tweet = (words: string) => void Linking.openURL('https://x.com/intent/post?text=' + encodeURIComponent(words + ' @SarvamAI @SarvamForDevs #SarvamYearEndHackathon'))
-  const mine = app.data.attempts
+  const tag = (t: string) => <Button key={t} label={t} onPress={() => addTag(t)} />
   return <>
-    <Chips>
-      <Button label="Feed" icon="message-circle" selected={tab === 'feed'} onPress={() => setTab('feed')} />
-      <Button label="Leaderboard" icon="award" selected={tab === 'board'} onPress={() => setTab('board')} />
-      <Button label="Refresh" icon="refresh-cw" onPress={refresh} />
-    </Chips>
     <Card>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <Avatar uri={avatar} name={name || 'You'} size={40} />
-        <View style={{ flex: 1 }}><Field label="Public handle" value={name} onChangeText={setName} maxLength={24} autoCapitalize="none" placeholder="yourname" /></View>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+        <Avatar uri={avatar} name={name || 'You'} size={44} />
+        <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+          {handle && !naming ? <Row style={{ minHeight: 44 }}><T kind="strong">@{handle}</T><Button kind="plain" label="Change" onPress={() => setNaming(true)} /></Row>
+            : <Field label="Public handle" value={name} onChangeText={setName} maxLength={24} autoCapitalize="none" placeholder="yourname" />}
+          {tab === 'feed' && <>
+            <TextInput accessibilityLabel="Write a post" value={text} onChangeText={setText} multiline maxLength={500} placeholder="What did you learn today?" placeholderTextColor={c.muted}
+              style={{ minHeight: 76, borderRadius: 12, fontFamily: sans, fontSize: 18, lineHeight: 27, color: c.ink, textAlignVertical: 'top' }} />
+            {attach && latest && <View style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12 }}><T kind="small">{LANGUAGES[latest.lang]}</T><T kind="script">{latest.native}</T></View>}
+            {popular.length > 0 && <><T kind="small">Popular tags</T><Chips>{popular.map(tag)}</Chips></>}
+            <T kind="small">Suggested tags</T><Chips>{starters.slice(0, 6).map(tag)}</Chips>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', borderTopWidth: 1, borderColor: c.rim, paddingTop: 12 }}>
+              <IconButton icon="image" label="Post a photo on this device" onPress={() => router.push('/app/journal')} />
+              {latest && <IconButton icon="repeat" active={attach} label={attach ? 'Remove my last translation' : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
+              <T kind="small" style={{ marginLeft: 'auto' }}>{text.length} / 500</T>
+              <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => { if (!sent) void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? LANGUAGES[latest.lang] : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } }) }} />
+            </View>
+            <T kind="small">Anyone using eaves can read your post and handle. Photos stay on this device, under On this device.</T>
+          </>}
+          {tab === 'board' && <>
+            <Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={() => { if (!sent) void send({ type: 'score', solid: app.mastered, answers: app.data.attempts.length, streak: app.streak }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') }) }} />
+            <T kind="small">Shares your handle, solid phrases, answers and streak. Scores are reported by each device and are not verified.</T>
+          </>}
+        </View>
       </View>
-      {tab === 'feed' ? <>
-        <Field label="Start a thread" multiline value={text} onChangeText={setText} maxLength={500} placeholder="What did you learn? Use #tags and @mentions" />
-        <T kind="small">{popular.length ? 'Tap a popular tag to add it' : 'Suggested tags. Tap one to add it'}</T>
-        <Chips>{(popular.length ? [...popular, ...starters].slice(0, 10) : starters).map(t => <Button key={t} label={t} onPress={() => addTag(t)} />)}</Chips>
-        {latest && <Button icon="repeat" selected={attach} label={attach ? `Attached: ${latest.native.slice(0, 40)}` : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
-        <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post publicly'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => { if (!sent) void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } }) }} />
-        <T kind="small">Anyone using eaves can read what you post here, with your handle. Photos and your location are never sent.</T>
-      </> : <>
-        <Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={() => { if (!sent) void send({ type: 'score', solid: app.mastered, answers: mine.length, streak: app.streak }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') }) }} />
-        <T kind="small">Shares your handle, solid phrases, answers and streak. Scores are reported by each device and are not verified.</T>
-      </>}
       <Note text={note} />
     </Card>
+    {tab === 'duels' && <Challenges duels={feed?.duels ?? []} busy={busy} send={send} />}
     {tab === 'board' && <Card>
       <T kind="heading">Leaderboard</T>
       {!feed?.board.length && <T kind="small">No scores yet. Be the first.</T>}
@@ -102,7 +113,7 @@ export function Community() {
       </View>)}
     </Card>}
     {tab === 'feed' && <>
-      <SearchBar label="Search the feed" value={query} onChange={setQuery} placeholder="Words, #tags or people" />
+      <Row style={{ flexWrap: 'nowrap' }}><View style={{ flex: 1 }}><SearchBar label="Search the feed" value={query} onChange={setQuery} placeholder="Words, #tags or people" /></View><IconButton icon="refresh-cw" label="Refresh" onPress={refresh} /></Row>
       {popular.length > 0 && <><T kind="heading">Popular tags</T><Chips>{popular.map(t => <Button key={t} label={`${t}  ${uses(t)}`} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Chips></>}
       {people.length > 0 && <><T kind="heading">Most active</T><Chips>{people.map(([by, n]) => <Button key={by} label={`@${by}  ${n}`} selected={query === by.toLowerCase()} onPress={() => setQuery(query === by.toLowerCase() ? '' : by.toLowerCase())} />)}</Chips></>}
       {shown.length > 1 && <View {...move('hop')} style={{ flexDirection: 'row', gap: 8 }}><Button label="Latest" selected={sort === 'new'} onPress={() => setSort('new')} /><Button label="Top" selected={sort === 'top'} onPress={() => setSort('top')} /></View>}
@@ -131,6 +142,6 @@ export function Community() {
         </>}
       </Card>)}
     </>}
-    {account && <Button kind="danger" label="Remove everything I shared" disabled={busy} onPress={() => void send({ type: 'leave' }, 'Your public posts, replies and score are removed.')} />}
+    {account && tab === 'feed' && <Button kind="danger" label={leaving ? 'Tap again to remove it all' : 'Remove everything I shared'} disabled={busy} onPress={() => { if (leaving) void send({ type: 'leave' }, 'Your public posts, replies, challenges and score are removed.'); setLeaving(!leaving) }} />}
   </>
 }

@@ -42,7 +42,7 @@ export function Journal() {
   const app = useApp()
   const [draft] = useState(peekPost)
   const [posts, setPosts] = useState<Post[]>([])
-  const [pin, setPin] = useState<Point>()
+  const [pin, setPin] = useState<Point | undefined>(draft?.pin)
   const [photo, setPhoto] = useState<string>()
   const [caption, setCaption] = useState('')
   const [phrase, setPhrase] = useState(draft?.phrase ?? '')
@@ -115,7 +115,7 @@ export function Journal() {
   return <>
     <Card>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar uri={avatar} name={me || 'You'} size={40} /><T kind="strong">{me || 'You'}</T></View>
-      <Field label="Start a thread" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today? Use #tags and @mentions" />
+      <Field label="What is new?" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today? Use #tags and @mentions" />
       {photo && <Image accessibilityLabel="Selected photo" source={{uri:photo}} style={{ width:'100%', height:200 }} resizeMode="contain" />}
       <Row>
         <Button icon="image" disabled={busy} label={photo ? 'Remove photo' : 'Add photo'} onPress={() => photo ? setPhoto(undefined) : void choosePhoto()} />
@@ -129,7 +129,7 @@ export function Journal() {
       <Button kind="primary" label="Post" disabled={busy || !(caption.trim() || phrase.trim())} onPress={() => void post()} />
       <T kind="small">Private until you share. A post file contains the photo, text and optional pin shown. Anyone with the file can open it in Eaves.</T>
     </Card>
-    <Row style={{justifyContent:'space-between'}}><T kind="heading">Your threads</T>
+    <Row style={{justifyContent:'space-between'}}><T kind="heading">Your posts</T>
       <Button icon="upload" label="Open post file" disabled={busy} onPress={() => void importPost()} /></Row>
     {posts.length > 1 && <SearchBar label="Search threads" value={query} onChange={setQuery} placeholder="Words, #tags or @people" />}
     {tags.length > 0 && <Row>{tags.map(t => <Button key={t} label={t} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Row>}

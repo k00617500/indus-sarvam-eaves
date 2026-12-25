@@ -2,10 +2,12 @@
 export interface Reply { id: string; by: string; owner: string; text: string; at: number }
 export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
 export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; at: number }
-export interface Feed { names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
+/** Five phrases one person answered and dares another to beat. `to` is empty when anyone may play. */
+export interface Duel { id: string; by: string; owner: string; to: string; toOwner: string; lang: string; ids: string[]; score: number; at: number; answers: { by: string; owner: string; score: number; at: number }[] }
+export interface Feed { duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
 
-export interface Action { type: string; handle?: string; text?: string; language?: string; phrase?: string; id?: string; solid?: number; answers?: number; streak?: number }
+export interface Action { type: string; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; score?: number; solid?: number; answers?: number; streak?: number }
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, max) : '')
 const count = (n: unknown, max: number) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : null)
@@ -21,11 +23,12 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     if (writes.filter(([, v]) => v === visitor).length >= 100 || writes.length >= 5000) return 'day'
   }
   // Nothing of theirs is stored, so nothing is written.
-  if (a.type === 'leave' && !Object.values(feed.names).includes(owner) && !feed.posts.some(p => p.owner === owner)) return feed
+  if (a.type === 'leave' && !Object.values(feed.names).includes(owner) && !feed.posts.some(p => p.owner === owner) && !(feed.duels ?? []).some(d => d.owner === owner || d.answers.some(x => x.owner === owner))) return feed
   if (a.type === 'leave') return {
     writes,
     posts: feed.posts.filter(p => p.owner !== owner).map(p => ({ ...p, replies: p.replies.filter(r => r.owner !== owner), likes: p.likes.filter(x => x !== owner), reposts: p.reposts.filter(x => x !== owner) })),
     board: feed.board.filter(s => s.owner !== owner),
+    duels: (feed.duels ?? []).filter(d => d.owner !== owner && d.toOwner !== owner).map(d => ({ ...d, answers: d.answers.filter(x => x.owner !== owner) })),
     names: Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner)),
   }
   if (a.type === 'delete') {
@@ -46,7 +49,8 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   const names = Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner))
   // A new name carries over to what was already shared, so the old one cannot be used to pose as its author.
   const renamed = <T extends { owner: string; by: string }>(x: T): T => (x.owner === owner && x.by !== handle ? { ...x, by: handle } : x)
-  const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts.map(p => renamed({ ...p, replies: p.replies.map(renamed) })), board: feed.board.map(renamed), writes: [...writes, [now, visitor]] }
+  const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts.map(p => renamed({ ...p, replies: p.replies.map(renamed) })), board: feed.board.map(renamed),
+    duels: (feed.duels ?? []).map(d => renamed({ ...d, to: d.toOwner === owner ? handle : d.to, answers: d.answers.map(renamed) })), writes: [...writes, [now, visitor]] }
   if (Object.keys(next.names).length > 5000) return 'full'
   const change = (fn: (p: PublicPost) => PublicPost | null) => {
     if (!next.posts.some(p => p.id === a.id)) return 'gone'
@@ -75,6 +79,26 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
       .sort((x, y) => y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
     return next
   }
+  if (a.type === 'challenge') {
+    const rival = clean(a.to, 25).normalize('NFKC').replace(/^@/, '').toLowerCase(), toOwner = rival ? next.names[rival] : ''
+    if (toOwner === undefined) return 'nobody'
+    if (toOwner === owner) return 'yourself'
+    const score = count(a.score, 5), ids = a.ids
+    if (score === null || typeof a.lang !== 'string' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(a.lang) || !Array.isArray(ids) || new Set(ids).size !== 5 || ids.length !== 5 || !ids.every(x => typeof x === 'string' && /^[a-z]{2,10}\d{1,2}$/.test(x))) return 'score'
+    if (next.duels!.filter(d => d.owner === owner && now - d.at < 86_400_000).length >= 10) return 'duel-limit'
+    next.duels = [{ id, by: handle, owner, to: rival && clean(a.to, 25).normalize('NFKC').replace(/^@/, ''), toOwner, lang: a.lang, ids, score, at: now, answers: [] }, ...next.duels!].slice(0, 300)
+    return next
+  }
+  if (a.type === 'answer') {
+    const duel = next.duels!.find(d => d.id === a.id), score = count(a.score, 5)
+    if (!duel) return 'gone'
+    if (score === null) return 'score'
+    if (duel.owner === owner || (duel.toOwner && duel.toOwner !== owner)) return 'not-yours'
+    if (duel.answers.some(x => x.owner === owner)) return 'played'
+    if (duel.answers.length >= 50) return 'full'
+    next.duels = next.duels!.map(d => (d === duel ? { ...d, answers: [...d.answers, { by: handle, owner, score, at: now }] } : d))
+    return next
+  }
   return 'type'
 }
 
@@ -86,6 +110,12 @@ export function view(feed: Feed, owner: string) {
       likes: p.likes.length, liked: p.likes.includes(owner), reposts: p.reposts.length, reposted: p.reposts.includes(owner),
       replies: p.replies.map(r => ({ id: r.id, by: r.by, text: r.text, at: r.at })),
     })),
+    // The score to beat stays hidden until this person has played.
+    duels: (feed.duels ?? []).filter(d => !d.toOwner || d.owner === owner || d.toOwner === owner).slice(0, 50).map(d => {
+      const mine = d.owner === owner, played = d.answers.some(x => x.owner === owner)
+      return { id: d.id, by: d.by, to: d.to, lang: d.lang, ids: d.ids, at: d.at, mine, forMe: d.toOwner === owner, played, score: mine || played ? d.score : null,
+        answers: mine || played ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
+    }),
     board: feed.board.slice(0, 50).map(s => ({ by: s.by, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
   }
 }

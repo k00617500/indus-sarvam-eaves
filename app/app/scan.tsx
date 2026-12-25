@@ -82,13 +82,13 @@ export default function Scan() {
   }
   return <Screen width={1080} title="Scan">
     <Columns side={
-    <Card tone="soft">
+    <Card style={{ flexGrow: 1 }}>
       <Field label="Text to translate" placeholder="Read a photo or type the words" value={text} editable={!busy} onChangeText={v=>{setText(v);setVerified(false)}} multiline maxLength={1000} />
       {hint && <><T kind="small">{hint}</T><Check label="I checked the text against the photo" checked={verified} onPress={()=>setVerified(!verified)} /></>}
       <Button icon="repeat" label="Translate this" disabled={busy || !text.trim() || (!!hint && !verified)} onPress={()=>{handOff(text.trim(), language ?? 'unknown'); router.push('/app/translate')}} />
     </Card>
     }>
-    <Card tone="violet" style={{paddingVertical:30}}>
+    <Card tone="violet" style={{ paddingVertical: 30, flexGrow: 1, minHeight: 330, justifyContent: 'space-between' }}>
       {asset ? <Image source={{uri:asset.uri}} accessibilityLabel="Photo to read" resizeMode="contain" style={{width:'100%', height:220,transform:[{rotate:turns*90+'deg'}]}} />
         : <SignalArt scan width={210} />}
       <Row style={{justifyContent:'center'}}>

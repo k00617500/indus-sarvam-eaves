@@ -1,15 +1,16 @@
 import { useRouter } from 'expo-router'
 import { preparePost } from '../../src/core/posts'
-import { useEffect, useState } from 'react'
-import { Modal, Pressable, ScrollView,  } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { PACKS, PACK_LANGS, PHRASES, type Phrase } from '../../src/content/phrases'
+import { looksEnglish } from '../../src/core/guess'
 import { similarity } from '../../src/core/learn'
 import { EXTRA, isExtra, nameOf } from '../../src/core/languages'
 import { isIndian, isLang, LANGUAGES, type Lang } from '../../src/core/places'
 import { detectScript } from '../../src/core/script'
 import { canTranslate, sarvamCode } from '../../src/core/support'
-import { useTheme } from '../../src/design/theme'
-import { Button, Card, Check, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { sans, useTheme } from '../../src/design/theme'
+import { Button, Card, Check, Field, IconButton, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
 import { peek, taken } from '../../src/features/handoff'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
@@ -70,43 +71,66 @@ export default function Translate() {
     setOut(result)
     app.update(d => ({ history: [{ lang: isLang(result.lang) ? result.lang : lang, source: original, native: result.native, roman: result.roman, at: Date.now() }, ...d.history].slice(0, 20) }))
   }
-  function usePhrase(p: Phrase) {
-    const line = outputLine(p)
-    if (line) keep({ ...line, meaning: sourceLine(p), builtIn: true, lang: outputLang }, sourceLine(p))
-  }
-  async function run(input = text) {
-    setBusy(true); setError(''); setOut(null)
-    try {
-      if (from === 'local') {
-        const english = await translate(input, sourceOf(input), 'en-IN')
-        setOut({ native: english, roman: '', meaning: input, builtIn: false, lang: 'en-IN' })
-      } else {
-        const native = await translate(input.trim(), sarvamCode(from), target)
-        const roman = isIndian(target) ? await romanise(native, target).catch(() => '') : ''
-        const line = { native, roman, meaning:input.trim(), builtIn:false, lang:extra || lang }
-        if (isLang(line.lang)) keep(line, input.trim())
-        else setOut(line)
-      }
-    } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
-  }
+  /** Counts edits, so a slow answer never replaces the one for newer words. */
+  const turn = useRef(0)
+  const known = useRef(new Map<string, Out>())
+  const [guessed, setGuessed] = useState(false)
+  /** The translation follows the words. It is asked for only after a pause, because each one counts toward the shared daily limit. */
+  useEffect(() => {
+    const mine = ++turn.current, input = text.trim(), fresh = () => turn.current === mine
+    setError('')
+    if (input.length < 2 || !canSend) { setBusy(false); setOut(null); setGuessed(false); return }
+    const source = from === 'local' ? sourceOf(input) : from !== 'en' && looksEnglish(input) ? 'en-IN' : sarvamCode(from)
+    const goal = from === 'local' ? 'en-IN' : target
+    setGuessed(from !== 'local' && from !== 'en' && source === 'en-IN')
+    if (source === goal) { setOut({ native: input, roman: '', meaning: '', builtIn: false, lang: goal === 'en-IN' ? 'en-IN' : outputLang }); return }
+    const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').trim()
+    const ready = from === 'local' ? undefined : PHRASES.find(p => plain(p.en) === plain(input) || plain(sourceLine(p)) === plain(input))
+    const line = ready && outputLine(ready)
+    if (line) { setBusy(false); setOut({ ...line, meaning: input, builtIn: true, lang: outputLang }); return }
+    const key = [source, goal, input].join('|'), old = known.current.get(key)
+    if (old) { setBusy(false); setOut(old); return }
+    let later: ReturnType<typeof setTimeout>
+    const soon = setTimeout(async () => {
+      setBusy(true)
+      try {
+        const native = await translate(input, source, goal)
+        const got: Out = { native, roman: '', meaning: input, builtIn: false, lang: from === 'local' ? 'en-IN' : extra || lang }
+        known.current.set(key, got)
+        if (!fresh()) return
+        setOut(got)
+        // How to say it costs another call, so it waits until the words have settled.
+        if (from !== 'local' && isIndian(goal)) later = setTimeout(() => void romanise(native, goal).then(roman => {
+          const full = { ...got, roman }
+          known.current.set(key, full)
+          if (fresh()) setOut(full)
+        }, () => {}), 1500)
+      } catch (e) { if (fresh()) { setOut(null); setError(errorText(e)) } } finally { if (fresh()) setBusy(false) }
+    }, 800)
+    return () => { clearTimeout(soon); clearTimeout(later) }
+  }, [text, from, extra, lang])
+  /** Kept in Recent once the person does something with it, so half-typed words are not. */
+  const remember = () => { if (out && out.meaning && out.lang !== 'en-IN' && app.data.history[0]?.native !== out.native) keep(out, out.meaning) }
   const rec = useRecording(async clip => {
     setBusy(true); setError(''); setOut(null)
     try {
       const { transcript } = await transcribe(clip, 'translate', from === 'local' ? lang : 'unknown')
       if (!transcript.trim()) throw new Error('No clear speech came through.')
       if (from === 'local') setOut({ native: transcript, roman: '', meaning: `Said in ${LANGUAGES[lang]}`, builtIn: false, lang: 'en-IN' })
-      else { setFrom('en'); setText(transcript) }
+      else { setFrom('en'); setText(transcript.slice(0, 500)) }
     } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
   }, setError)
 
   const isSaved = !!out && app.data.saved.some(s => s.native === out.native && s.lang === out.lang)
+  const { two } = useLayout()
+  const half = { flex: two ? 1 : undefined, minWidth: 0, minHeight: 300 } as const
   return (
     <Screen title="Translate" width={1080}>
       <Row>
-        <Button label={sourceName} icon="chevron-down" disabled={busy || rec.recording} onPress={() => { setQuery(''); setPicking(picking === 'from' ? '' : 'from') }} />
+        <Button label={sourceName} icon="chevron-down" disabled={rec.recording} onPress={() => { setQuery(''); setPicking(picking === 'from' ? '' : 'from') }} />
         <T>→</T>
-        <Button label={targetName} icon="chevron-down" disabled={busy || rec.recording || from === 'local'} onPress={() => { setQuery(''); setPicking(picking === 'to' ? '' : 'to') }} />
-        {can && lang !== 'en' && <Button icon="corner-down-left" label={`Their reply (${LANGUAGES[lang]})`} selected={from === 'local'} disabled={busy || rec.recording} onPress={() => { setFrom('local'); setExtra(''); setText(''); setOut(null); setPicking('') }} />}
+        <Button label={targetName} icon="chevron-down" disabled={rec.recording || from === 'local'} onPress={() => { setQuery(''); setPicking(picking === 'to' ? '' : 'to') }} />
+        {can && lang !== 'en' && <Button icon="corner-down-left" label={`Their reply (${LANGUAGES[lang]})`} selected={from === 'local'} disabled={rec.recording} onPress={() => { setFrom('local'); setExtra(''); setText(''); setOut(null); setPicking('') }} />}
       </Row>
       {picking && <Card>
         <Field label={picking === 'from' ? 'Translate from' : 'Translate to'} placeholder="Search languages" value={query} onChangeText={setQuery} />
@@ -115,49 +139,49 @@ export default function Translate() {
         <Button kind="plain" label="Close" onPress={() => setPicking('')} />
       </Card>}
       {!canSend && <Note text="Choose two different languages." />}
-      <Columns side={<>
-          <Note text={error || sayError} bad />
-          {!out && <Card tone="violet">
-            <T kind="eyebrow">{busy ? 'Working' : 'Your translation'}</T>
-            <T kind="heading">{busy ? 'One moment…' : `It will appear here in ${targetName}.`}</T>
-            <T kind="small">Show it full screen to the person in front of you, play it aloud, or save it.</T>
-          </Card>}
-          {out && <Card tone="aqua">
-            <T kind="script">{out.native}</T>
-            {out.roman ? <T color={c.muted}>{out.roman}</T> : null}
-            <T>{out.meaning}</T>
-            <T kind="small">{out.builtIn ? 'Built-in phrase, not yet checked by a native speaker.' : 'Machine translation. It can be wrong.'}</T>
-            <Row>
-              {(!isExtra(out.lang) || out.lang === lang) && <Button icon="volume-2" label="Hear" onPress={() => say(out.native, out.lang)} />}
-              <Button icon="map-pin" label="Create post" onPress={() => { preparePost(nameOf(out.lang) ?? out.lang, out.native); router.push('/app/journal') }} />
-              <Button icon="copy" label="Copy" onPress={() => void copyText(out.native)} />
-              {out.lang !== 'en-IN' && <Button icon="maximize" label="Show full screen" onPress={() => setBig(true)} />}
-              {isLang(out.lang) && <Button icon="bookmark" label={isSaved ? 'Saved' : 'Save'} disabled={isSaved}
-                onPress={() => app.update(d => ({ saved: [...d.saved, { native: out.native, roman: out.roman, meaning: out.meaning, lang: out.lang as Lang, at: Date.now() }] }))} />}
-            </Row>
-          </Card>}
-          {app.data.history.length > 0 && <Card>
-            <T kind="label">Recent</T>
-            {app.data.history.slice(0, 5).map(h => <Pressable key={h.at} accessibilityRole="button" onPress={() => setOut({ native: h.native, roman: h.roman, meaning: h.source, builtIn: false, lang: h.lang })}>
-              <T>{h.native}</T><T kind="small">{h.source} · {LANGUAGES[h.lang]}</T>
-            </Pressable>)}
-            <Button kind="plain" label="Clear recent" onPress={() => app.update(() => ({ history: [] }))} />
-          </Card>}
-      </>}>
-          <Field label={from === 'local' ? 'What they wrote' : 'What you want to say'} value={text} onChangeText={setText} multiline maxLength={500}
-            placeholder={from === 'tl' ? 'Kumusta?' : from === 'local' ? '' : PACKS[from]?.greet0?.native} />
-          <Row>
-            <Button kind="primary" label={busy ? 'Working…' : 'Translate'} disabled={busy || !text.trim() || !canSend} onPress={() => run()} />
-            <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? `Stop · ${rec.seconds}s` : from === 'local' ? 'Record their reply' : 'Speak'} disabled={!rec.recording && (!canSend || busy || (from === 'local' && !consent))} onPress={rec.recording ? rec.stop : rec.start} />
-          </Row>
+      <View style={{ flexDirection: two ? 'row' : 'column', gap: 16, alignItems: 'stretch' }}>
+        <Card style={half}>
+          <T kind="label">{from === 'local' ? 'What they wrote' : sourceName}</T>
+          <TextInput accessibilityLabel={from === 'local' ? 'What they wrote' : 'What you want to say'} value={text} onChangeText={setText} multiline maxLength={500} placeholderTextColor={c.muted}
+            placeholder={from === 'tl' ? 'Kumusta?' : from === 'local' ? 'Type or paste their words' : PACKS[from]?.greet0?.native ?? 'Type here'}
+            style={{ flex: 1, minHeight: 130, borderRadius: 12, fontFamily: sans, fontSize: 24, lineHeight: 34, color: c.ink, textAlignVertical: 'top', padding: 4, marginHorizontal: -4 }} />
           {from === 'local' && <Check label="The person I record is fine with it. The clip is sent to Sarvam when I stop." checked={consent} onPress={() => setConsent(!consent)} />}
-          <T kind="small">Translate sends text to Sarvam. Speech recognition supports English and Indian languages and sends audio when you stop.</T>
-          {matches.length > 0 && <Card tone="soft">
-            <T kind="label">Built-in phrases</T>
-            {matches.map(({ p }) => <Button key={p.id} kind="plain" label={sourceLine(p)} disabled={!outputLine(p)} onPress={() => usePhrase(p)} style={{ justifyContent: 'flex-start', paddingHorizontal: 0 }} />)}
-            {!outputLine(matches[0]!.p) && <Note text={`No built-in ${targetName} pack for this phrase.`} />}
-          </Card>}
-      </Columns>
+          <Row style={{ minHeight: 48 }}>
+            <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? `Stop · ${rec.seconds}s` : from === 'local' ? 'Record their reply' : 'Speak'} disabled={!rec.recording && (!canSend || (from === 'local' && !consent))} onPress={rec.recording ? rec.stop : rec.start} />
+            {!!text && <Button kind="plain" icon="x" label="Clear" onPress={() => setText('')} />}
+            <T kind="small" style={{ marginLeft: 'auto' }}>{text.length} / 500</T>
+          </Row>
+        </Card>
+        <Card style={half}>
+          <Row style={{ justifyContent: 'space-between' }}><T kind="label">{targetName}</T>{busy && <T kind="small">Translating…</T>}</Row>
+          <View accessibilityLiveRegion="polite" style={{ flex: 1, minHeight: 130, gap: 8, opacity: busy && out ? .5 : 1 }}>
+            {out ? <><T kind="script" style={{ fontSize: 24, lineHeight: 38 }}>{out.native}</T>
+              {out.roman ? <T color={c.muted}>{out.roman}</T> : null}
+              <T kind="small">{out.builtIn ? 'Built-in phrase, not yet checked by a native speaker.' : guessed ? 'Your words look like English, so they were read as English. Machine translation can be wrong.' : 'Machine translation. It can be wrong.'}</T></>
+              : <T color={c.muted} style={{ fontSize: 24, lineHeight: 34 }}>{error ? '' : 'Translation'}</T>}
+            <Note text={error || sayError} bad />
+          </View>
+          <Row style={{ minHeight: 48 }}>{out && <>
+            {(!isExtra(out.lang) || out.lang === lang) && <Button icon="volume-2" label="Hear" onPress={() => { remember(); void say(out.native, out.lang) }} />}
+            <IconButton icon="copy" label="Copy" onPress={() => { remember(); void copyText(out.native) }} />
+            {out.lang !== 'en-IN' && <IconButton icon="maximize" label="Show full screen" onPress={() => { remember(); setBig(true) }} />}
+            <IconButton icon="edit" label="Create post" onPress={() => { remember(); preparePost(nameOf(out.lang) ?? out.lang, out.native); router.push('/app/journal') }} />
+            {isLang(out.lang) && <IconButton icon="bookmark" active={isSaved} label={isSaved ? 'Saved' : 'Save'} onPress={() => { remember(); if (!isSaved) app.update(d => ({ saved: [...d.saved, { native: out.native, roman: out.roman, meaning: out.meaning, lang: out.lang as Lang, at: Date.now() }] })) }} />}
+          </>}</Row>
+        </Card>
+      </View>
+      <T kind="small">Your words go to Sarvam each time you pause typing, or to Google Gemini if Sarvam fails. Speaking works in English and Indian languages.</T>
+      {matches.length > 0 && !out?.builtIn && <Card>
+        <T kind="label">Built-in phrases</T>
+        {matches.map(({ p }) => <Button key={p.id} kind="plain" label={sourceLine(p)} disabled={!outputLine(p)} onPress={() => setText(sourceLine(p))} style={{ justifyContent: 'flex-start', paddingHorizontal: 0 }} />)}
+      </Card>}
+      {app.data.history.length > 0 && <Card>
+        <T kind="label">Recent</T>
+        {app.data.history.slice(0, 5).map(h => <Pressable key={h.at} accessibilityRole="button" onPress={() => { turn.current++; setBusy(false); setOut({ native: h.native, roman: h.roman, meaning: h.source, builtIn: false, lang: h.lang }) }}>
+          <T>{h.native}</T><T kind="small">{h.source} · {LANGUAGES[h.lang]}</T>
+        </Pressable>)}
+        <Button kind="plain" label="Clear recent" onPress={() => app.update(() => ({ history: [] }))} />
+      </Card>}
       <Modal visible={big} onRequestClose={() => setBig(false)} animationType="none" accessibilityViewIsModal>
         <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 28, gap: 20 }}>
           <T kind="hero" color={c.ink} center style={{ fontFamily: undefined, fontSize: 48, lineHeight: 66 }}>{out?.native}</T>

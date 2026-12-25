@@ -40,3 +40,18 @@ it('carries a rename over, ignores an empty removal and caps posts per address',
   expect(apply(f, { type: 'post', handle: 'ann', text: 'one more' }, 'ann', 'v1', 1_000_000)).toBe('post-limit')
   for (const handle of ['admin_team', 'the_admin', 'eaves_official']) expect(apply(f, { type: 'post', handle, text: 'x' }, 'b', 'v3', 1_000_000)).toBe('taken')
 })
+it('keeps the score to beat hidden until the rival has played once', () => {
+  const ids = ['greet0', 'greet1', 'way0', 'way1', 'ride0']
+  let f = run(EMPTY_FEED, { type: 'post', handle: 'ann', text: 'Hi' }, 'ann', 'v2')
+  expect(apply(f, { type: 'challenge', handle: 'mk', to: '@nobody', lang: 'hi-IN', ids, score: 4 }, 'me', 'v1', 1_000_000)).toBe('nobody')
+  expect(apply(f, { type: 'challenge', handle: 'mk', lang: 'hi-IN', ids: ids.slice(1), score: 4 }, 'me', 'v1', 1_000_000)).toBe('score')
+  f = run(f, { type: 'challenge', handle: 'mk', to: '@Ann', lang: 'hi-IN', ids, score: 4 })
+  const id = f.duels![0]!.id
+  expect(view(f, 'ann').duels[0]).toMatchObject({ forMe: true, score: null, answers: [] })
+  expect(view(f, 'bob').duels).toHaveLength(0)
+  expect(apply(f, { type: 'answer', handle: 'bob', id, score: 5 }, 'bob', 'v3', 1_000_000)).toBe('not-yours')
+  f = run(f, { type: 'answer', handle: 'ann', id, score: 5 }, 'ann', 'v2')
+  expect(view(f, 'ann').duels[0]).toMatchObject({ played: true, score: 4 })
+  expect(apply(f, { type: 'answer', handle: 'ann', id, score: 5 }, 'ann', 'v2', 1_000_000)).toBe('played')
+  expect(run(f, { type: 'leave', handle: 'mk' }).duels).toHaveLength(0)
+})

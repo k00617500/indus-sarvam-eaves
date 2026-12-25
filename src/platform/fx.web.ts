@@ -56,9 +56,6 @@ ${[...Array(6)].map((_, i) => `[data-act=develop]:nth-child(${i + 1}) { animatio
   :is([data-act=brackets]:hover, :focus-visible [data-act=brackets])::before { opacity: 1; inset: 10px }
   [data-act=pen]:hover::after { clip-path: inset(0) }
 }
-#eaves-ring { position: fixed; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1.5px solid #8E9BFF; pointer-events: none; z-index: 99; opacity: 0; transition: opacity .2s, width .2s, height .2s, margin .2s, background-color .2s }
-#eaves-ring[data-on] { opacity: .8 }
-#eaves-ring[data-big] { width: 50px; height: 50px; margin: -25px 0 0 -25px; background: #8E9BFF1F }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
   [role=button], [role=link], [data-fx=tilt] { transform: none !important }
@@ -123,25 +120,4 @@ export function installEffects() {
       ghost.animate([{ ...at(a), opacity: .9 }, { ...at(half, 16), opacity: .75 }, { ...at(b), opacity: 0 }], { duration: 340, easing: 'ease-out' }).onfinish = () => ghost.remove()
     }, 40)
   }, true)
-  // A ring follows the mouse and opens over anything that can be pressed.
-  if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return
-  const ring = document.createElement('div')
-  ring.id = 'eaves-ring'; ring.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(ring)
-  let tx = 0, ty = 0, rx = 0, ry = 0, going = 0
-  const follow = () => {
-    rx += (tx - rx) * .2; ry += (ty - ry) * .2
-    ring.style.transform = `translate(${rx}px, ${ry}px)`
-    going = Math.abs(tx - rx) + Math.abs(ty - ry) > .3 ? requestAnimationFrame(follow) : 0
-  }
-  document.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || still.matches) return
-    tx = e.clientX; ty = e.clientY
-    if (!ring.hasAttribute('data-on')) { rx = tx; ry = ty; ring.setAttribute('data-on', '') }
-    const over = e.target instanceof Element ? e.target : null
-    ring.toggleAttribute('data-big', !!over?.closest('[role=button],[role=link],[role=checkbox],[role=slider]'))
-    if (over?.closest('input,textarea,iframe')) ring.removeAttribute('data-on')
-    if (!going) going = requestAnimationFrame(follow)
-  }, { passive: true })
-  document.documentElement.addEventListener('pointerleave', () => ring.removeAttribute('data-on'))
 }

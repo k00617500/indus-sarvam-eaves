@@ -19,7 +19,7 @@ const toPoint = (x: number, y: number, z: number): Point => {
 }
 
 /** Live CARTO map on OpenStreetMap data: drag to move, scroll or buttons to zoom, click to pin. */
-export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void }) {
+export function PinMap({ pin, onPin, others = [], tall }: { pin?: Point; /** Places already pinned. */ others?: { at: Point; label: string }[]; tall?: boolean; onPin: (p?: Point) => void }) {
   const c = useTheme()
   const dark = useIsDark()
   const [zoom, setZoom] = useState(2)
@@ -30,7 +30,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
   const [fix, setFix] = useState<Point>()
   const [error, setError] = useState('')
   const drag = useRef<{ x: number; y: number; from: { x: number; y: number }; moved: boolean } | null>(null)
-  const height = Math.max(240, Math.min(420, width * 0.62))
+  const height = Math.max(tall ? 380 : 240, Math.min(tall ? 600 : 420, width * 0.62))
   useEffect(() => {
     if (!live) return
     let active = true, cancel: (() => void) | undefined, first = true
@@ -74,6 +74,8 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     const w = toWorld(p, zoom)
     return <div aria-label={label} style={{ position: 'absolute', left: w.x - left - 9, top: w.y - top - 9, width: 18, height: 18, borderRadius: 9, background: color, border: '3px solid #fff', boxSizing: 'border-box', pointerEvents: 'none' }} />
   }
+  // Streets are too fine to read as blocks, so close up the real map shows by itself.
+  const blocks = pixels && zoom < 12
   const box: CSSProperties = { position: 'relative', width: '100%', height, borderRadius: 18, overflow: 'hidden', isolation: 'isolate', background: c.soft, cursor: 'grab', touchAction: 'none', userSelect: 'none' }
   return <View style={{ gap: 12 }}>
     <Row style={{ justifyContent: 'space-between' }}>
@@ -112,9 +114,10 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
           const r = e.currentTarget.getBoundingClientRect()
           onPin(roundPin(toPoint(left + e.clientX - r.left, top + e.clientY - r.top, zoom)))
         }}>
-        {tiles.map(t => pixels
+        {tiles.map(t => blocks
           ? <PixelTile key={t.key} z={zoom} x={t.wx} y={t.ty} left={t.x} top={t.y} size={SIZE} />
-          : <img key={t.key} src={tileUrl(dark, true, zoom, t.wx, t.ty)} alt="" draggable={false} referrerPolicy="strict-origin-when-cross-origin" style={{ position: 'absolute', left: t.x, top: t.y, width: SIZE, height: SIZE, pointerEvents: 'none' }} />)}
+          : <img key={t.key} src={tileUrl(dark, true, zoom, t.wx, t.ty)} alt="" draggable={false} referrerPolicy="strict-origin-when-cross-origin" style={{ position: 'absolute', left: t.x, top: t.y, width: SIZE, height: SIZE, pointerEvents: 'none', filter: dark ? 'brightness(1.7) contrast(1.15)' : undefined }} />)}
+        {others.map((o, i) => <span key={i}>{marker(o.at, '#7752E8', o.label)}</span>)}
         {pin && marker(pin, '#E8650F', 'Your pin')}
         {fix && marker(fix, '#194FD7', 'Your live position')}
         <MapCredit />
@@ -123,7 +126,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     <Row>
       <Button label="Zoom in" icon="plus" onPress={() => go(zoom + 1)} />
       <Button label="Zoom out" icon="minus" onPress={() => go(zoom - 1)} />
-      {hasCarto && <Button icon={pixels ? 'map' : 'grid'} label={pixels ? 'Show street names' : 'Pixel map'} onPress={() => setPixels(!pixels)} />}
+      {hasCarto && zoom < 12 && <Button icon={pixels ? 'map' : 'grid'} label={pixels ? 'Show street names' : 'Pixel map'} onPress={() => setPixels(!pixels)} />}
       <Button label="Keyboard: pin the centre" onPress={() => onPin(roundPin(center))} />
       {fix && <Button icon="map-pin" label="Pin my location" onPress={() => onPin(roundPin(fix))} />}
       {pin && <Button label="Remove pin" onPress={() => onPin()} />}

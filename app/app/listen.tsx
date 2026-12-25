@@ -124,7 +124,7 @@ export default function Listen() {
         </>}
         {check === 'pick' && <>
           <T kind="label">Which was it?</T>
-          <Row>{([...Object.keys(INDIAN), 'en', 'ur-IN'] as Lang[]).filter(l => l !== result.code && !(l === 'en' && result.code === 'en-IN')).map(l => <Button key={l} label={LANGUAGES[l]} onPress={() => correct(l)} />)}</Row>
+          <Row>{([...Object.keys(INDIAN), 'en', 'ur-IN'] as Lang[]).filter(l => l !== result.code && !(l === 'en' && result.code === 'en-IN')).map(l => <Button key={l} label={LANGUAGES[l]} disabled={!!busy} onPress={() => correct(l)} />)}</Row>
         </>}
         <T kind="script" style={{ marginTop: 8 }}>{result.native}</T>
         <T>{result.english}</T>

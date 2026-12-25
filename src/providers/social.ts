@@ -6,7 +6,7 @@ import { API } from './sarvam'
 export type { FeedView } from '../../worker/social'
 const WHY: Record<string, string> = {
   taken: 'That handle is taken. Choose another.', handle: 'Use 2 to 24 letters, numbers or underscores.', empty: 'Write something first.',
-  minute: 'Too many in a minute. Wait a little.', day: 'The community limit for today is reached.', gone: 'That post is no longer there.', 'post-limit': 'Ten posts a day is the limit.',
+  minute: 'Too many in a minute. Wait a little.', day: 'The community limit for today is reached.', gone: 'That post is no longer there.', nobody: 'Nobody has that handle yet. Leave it empty to challenge everyone.', yourself: 'You cannot challenge yourself.', played: 'You already played this one.', 'duel-limit': 'Ten challenges a day is the limit.', 'not-yours': 'This challenge is for someone else.', 'post-limit': 'Ten posts a day is the limit.',
 }
 
 async function call(secret: string | undefined, action?: Action): Promise<FeedView> {

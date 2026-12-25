@@ -82,8 +82,10 @@ async function think(path: string, body: Record<string, unknown>, key: string) {
     return { ...await answer(path, await chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': key }, body, backup ? 28_000 : 45_000)), by: 'sarvam' }
   } catch (e) {
     if (!backup) throw e
-    const again = { ...body, model: 'gemini-3.8-flash', reasoning_effort: 'low', max_tokens: 4000 }
-    return { ...await answer(path, await chat('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { authorization: 'Bearer ' + backup }, again, 25_000)), by: 'gemini' }
+    const again = { ...body, model: 'gemini-3.5-flash-lite', reasoning_effort: 'low', max_tokens: 4000 }
+    const ask = async () => ({ ...await answer(path, await chat('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { authorization: 'Bearer ' + backup }, again, 12_000)), by: 'gemini' })
+    // One more try, because a busy model or a badly formed answer is usually fine the second time.
+    return ask().catch(ask)
   }
 }
 

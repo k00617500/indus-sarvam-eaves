@@ -8,8 +8,9 @@ import { act, fx } from '../motion/fx'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { ThemeToggle } from '../features/ThemeToggle'
-import { usePathname, useRouter } from 'expo-router'
+import { usePathname, useRouter, type Href } from 'expo-router'
 import { Animated, Easing, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
+import { groupOf, useMenuOpen } from './menu'
 import { display, semibold, sans, serif, useTheme } from './theme'
 
 export type { Icon } from './Glyph'
@@ -131,9 +132,11 @@ export function useLayout() {
   const short = height < 500 && width > height
   /** The menu goes to the side on desktops, and on short sideways screens where a bottom bar eats the height. */
   const side = width >= 900 || (short && width >= 560)
-  const nav = side ? (width >= 900 ? 220 : 76) : 0
-  const content = width - nav
-  return { width, height, short, side, nav, content, two: content >= 600 }
+  const open = useMenuOpen()
+  /** Room for the list of pages beside the icons. */
+  const full = side && open && width >= 1080 && height >= 560
+  const content = width - (full ? 360 : side ? 104 : 0)
+  return { width, height, short, side, full, roomy: height >= 620, content, two: content >= 600 }
 }
 
 /** One row that slides sideways on a phone, so chips never wrap into a ragged second line. */
@@ -153,21 +156,22 @@ export function Grid({ children }: { children: ReactNode }) {
 /** Side by side when there is room, stacked when there is not. */
 export function Columns({ children, side, sideFirst }: { children: ReactNode; side: ReactNode; /** On a narrow screen, put the side above. */ sideFirst?: boolean }) {
   const { two: wide, content } = useLayout()
-  return <View style={{ flexDirection: wide ? 'row' : sideFirst ? 'column-reverse' : 'column', gap: content >= 1000 ? 28 : 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
+  return <View style={{ flexDirection: wide ? 'row' : sideFirst ? 'column-reverse' : 'column', gap: content >= 1000 ? 28 : 16, alignItems: 'stretch' }}>
     <View style={{ flex: wide ? 1 : undefined, gap: 16, minWidth: 0 }}>{children}</View>
     <View style={{ flex: wide ? 1 : undefined, gap: 16, minWidth: 0 }}>{side}</View>
   </View>
 }
 
-export function Screen({ children, title, lead, width = 720 }: { children: ReactNode; title: string; lead?: string; width?: number }) {
+export function Screen({ children, title, lead, width = 720, sky }: { children: ReactNode; title: string; lead?: string; width?: number; sky?: boolean }) {
   const c = useTheme()
-  const { content: room, short } = useLayout()
+  const { content: room, short, full, side } = useLayout()
   const big = room >= 680 && !short
   const pad = big ? 36 : 18
   const maxWidth = width + pad * 2
   const router = useRouter()
   const path = usePathname().replace(/\/$/, '')
-  return <GlassPage sky initialHeight={short ? 62 : big ? 102 : 82} header={
+  const near = path.startsWith('/app') && !full ? groupOf(path).places : []
+  return <GlassPage sky={sky} panel={side && path.startsWith('/app')} initialHeight={short ? 62 : big ? 102 : 82} header={
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: short ? 6 : big ? 18 : 12 }}>
       {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>
@@ -176,6 +180,7 @@ export function Screen({ children, title, lead, width = 720 }: { children: React
       <ThemeToggle />
     </View>
   } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: short ? 24 : 64, gap: 16 }}>
+    {near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}
     {lead && <T color={c.muted} style={{ fontSize: big ? 18 : 16 }}>{lead}</T>}
     {Children.map(children, (child, i) => child ? <Reveal index={i} style={{ gap: 16 }}>{child}</Reveal> : null)}
   </GlassPage>

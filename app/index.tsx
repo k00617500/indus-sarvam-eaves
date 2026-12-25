@@ -75,7 +75,7 @@ export default function Landing() {
     <View style={{ gap: 18 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <T kind="title">Pin where you heard it</T>
-        <Button label="Open the map" icon="map-pin" onPress={() => router.push('/app/journal')} />
+        <Button label="Open the map" icon="map-pin" onPress={() => router.push('/app/map')} />
       </Row>
       <WorldMap width={page} />
     </View>

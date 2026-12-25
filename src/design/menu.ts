@@ -1,0 +1,28 @@
+import { useSyncExternalStore } from 'react'
+import type { Icon } from './Glyph'
+
+export interface Place { path: string; label: string; icon: Icon }
+export interface Group { name: string; icon: Icon; places: Place[] }
+
+/** Every page in the app, in the five groups shown in the menu. */
+export const GROUPS: Group[] = [
+  { name: 'Discover', icon: 'compass', places: [
+    { path: '/app', label: 'Home', icon: 'home' }, { path: '/app/listen', label: 'Listen', icon: 'mic' },
+    { path: '/app/scan', label: 'Scan', icon: 'camera' }, { path: '/app/translate', label: 'Translate', icon: 'repeat' }] },
+  { name: 'Learn', icon: 'book-open', places: [
+    { path: '/app/learn', label: 'Practise', icon: 'book-open' }, { path: '/app/phrasebook', label: 'Phrasebook', icon: 'bookmark' },
+    { path: '/app/progress', label: 'Progress', icon: 'bar-chart-2' }] },
+  { name: 'Maps', icon: 'map', places: [
+    { path: '/app/map', label: 'Map', icon: 'map-pin' }, { path: '/app/explore', label: 'Places and languages', icon: 'globe' }] },
+  { name: 'Community', icon: 'users', places: [
+    { path: '/app/community', label: 'Feed', icon: 'message-circle' }, { path: '/app/challenges', label: 'Challenges', icon: 'zap' },
+    { path: '/app/leaderboard', label: 'Leaderboard', icon: 'award' }, { path: '/app/journal', label: 'On this device', icon: 'lock' }] },
+  { name: 'Profile', icon: 'user', places: [{ path: '/app/settings', label: 'Profile', icon: 'user' }, { path: '/privacy', label: 'Help and privacy', icon: 'shield' }] },
+]
+export const groupOf = (path: string) => GROUPS.find(g => g.places.some(p => p.path === path)) ?? GROUPS[0]!
+
+let open = true
+const watching = new Set<() => void>()
+export const toggleMenu = () => { open = !open; watching.forEach(f => f()) }
+/** Whether the person keeps the page list open beside the icons. */
+export const useMenuOpen = () => useSyncExternalStore(f => { watching.add(f); return () => watching.delete(f) }, () => open, () => open)
