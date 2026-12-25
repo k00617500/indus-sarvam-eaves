@@ -33,9 +33,10 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
   async function start() {
     if (starting.current || active.current) return
     starting.current = true
+    let release = () => {}
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-      const release = () => stream.getTracks().forEach(t => t.stop())
+      release = () => stream.getTracks().forEach(t => t.stop())
       if (gone.current) return release()
       const meter = new AudioContext()
       const analyser = meter.createAnalyser()
@@ -64,6 +65,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
       active.current = { stop: () => recorder.state === 'recording' && recorder.stop() }
       setRecording(true)
     } catch {
+      release() // never leave the microphone open after a failed start
       onError('The microphone is blocked. Allow it in your browser.')
     } finally {
       starting.current = false
