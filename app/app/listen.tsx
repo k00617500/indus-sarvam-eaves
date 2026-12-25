@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { PHRASES } from '../../src/content/phrases'
 import { topWords } from '../../src/core/learn'
-import { isLang, LANGUAGES, type Lang } from '../../src/core/places'
+import { usualFix } from '../../src/core/fixes'
+import { nameOf } from '../../src/core/languages'
+import { INDIAN, isIndian, LANGUAGES, type Lang } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
 import { Bar, Button, Card, Check, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
 import { Pulse } from '../../src/motion/Pulse'
@@ -25,6 +27,7 @@ export default function Listen() {
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
   const [terms, setTerms] = useState<Term[]>([])
+  const [check, setCheck] = useState<'ask' | 'pick' | 'done'>('ask')
   const rec = useRecording(clip => { setPending(clip); setResult(null); setTerms([]) }, setError)
 
   async function understand() {
@@ -37,17 +40,27 @@ export default function Listen() {
       const english = code === 'en-IN' ? t.transcript : (await transcribe(clip, 'translate', code || 'unknown')).transcript
       const sure = t.language_probability ?? null
       setResult({ native: t.transcript, english, code, sure })
+      setCheck('ask')
       setPending(null)
       app.heardClip({ language: code, probability: sure ?? 0.5 }, t.transcript)
-      if (isLang(code)) {
+      if (isIndian(code)) {
         setBusy('Picking words worth learning…')
         setTerms(await usefulTerms(t.transcript, LANGUAGES[code]))
       }
     } catch (e) { setError(errorText(e)) } finally { setBusy('') }
   }
 
-  const lang = result && isLang(result.code) ? result.code : null
+  const lang = result && isIndian(result.code) ? result.code : null
   const unsure = !!result && (result.sure === null || result.sure < 0.6)
+  const past = result ? usualFix(app.data.fixes, result.code) : null
+  async function correct(actual: Lang) {
+    const was = result!
+    setResult({ ...was, code: actual, sure: null }); setCheck('done'); setTerms([])
+    app.correctHeard(was.code, actual, was.native)
+    setBusy('Picking words worth learning…')
+    try { setTerms(await usefulTerms(was.native, LANGUAGES[actual])) }
+    catch (e) { setError(errorText(e)) } finally { setBusy('') }
+  }
   const confirm = (l: Lang) => app.update(d => ({ profile: { ...d.profile, target: l } }))
   const isSaved = (t: Term) => app.data.saved.some(s => s.native === t.native && s.lang === lang)
   const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === lang)) : [...d.saved, { ...t, lang: lang!, at: Date.now() }] }))
@@ -55,7 +68,7 @@ export default function Listen() {
   const canRecord = consent && app.hasKey && !busy
 
   return (
-    <Screen title="Listen" lead="A short clip, recorded only when you tap.">
+    <Screen eyebrow="Hear it" title="Listen" lead="A short clip, recorded only when you tap.">
       <GlowCard glow="blue" style={{ minHeight: 360 }}>
         <View style={{ alignItems: 'center', paddingVertical: 12, gap: 16 }}>
         <View accessibilityLiveRegion="polite"><T kind="heading" color={c.onStage} center>{rec.recording ? `Recording · ${rec.seconds}s of 28` : pending ? 'Clip ready' : 'Ready'}</T></View>
@@ -86,10 +99,20 @@ export default function Listen() {
       <Note text={error} bad />
 
       {result && <Card>
-        <T kind="label">{lang ? 'Likely language' : 'Language'}</T>
-        <T kind="title">{lang ? LANGUAGES[lang] : result.code === 'en-IN' ? 'English' : 'Not one eaves teaches yet'}</T>
+        <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>
+        <T kind="title">{nameOf(result.code) ?? 'Not one eaves recognises'}</T>
         {result.sure !== null && <Row><Bar value={result.sure} label="Detector confidence" /><T kind="small">{Math.round(result.sure * 100)}% detector confidence</T></Row>}
-        {unsure && <Note text="This is uncertain. Short, noisy or mixed speech is hard. Check the language below or record again." bad />}
+        {check !== 'done' && unsure && <Note text="This is uncertain. Short, noisy or mixed speech is hard. Check it below or record again." bad />}
+        {check !== 'done' && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
+        {check === 'ask' && <Row>
+          <T kind="small">Is that right?</T>
+          <Button icon="check" label="Yes" onPress={() => setCheck('done')} />
+          <Button icon="x" label="No" onPress={() => setCheck('pick')} />
+        </Row>}
+        {check === 'pick' && <>
+          <T kind="label">Which was it?</T>
+          <Row>{(Object.keys(INDIAN) as Lang[]).filter(l => l !== result.code).map(l => <Button key={l} label={LANGUAGES[l]} onPress={() => correct(l)} />)}</Row>
+        </>}
         <T kind="script" style={{ marginTop: 8 }}>{result.native}</T>
         <T>{result.english}</T>
         <T kind="label" style={{ marginTop: 8 }}>Which language should lessons use?</T>

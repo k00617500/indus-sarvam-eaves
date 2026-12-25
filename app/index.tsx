@@ -8,6 +8,7 @@ import { dark, useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
+import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useInstall } from '../src/platform/install'
 import { useApp } from '../src/state'
 
@@ -34,11 +35,12 @@ export default function Landing() {
     <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 1040, alignSelf: 'center', padding: 24, gap: 48 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Wordmark />
-        <Row><Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} /><Button label="Open Eaves" onPress={open} /></Row>
+        <Row><ThemeToggle /><Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} /><Button label="Open Eaves" onPress={open} /></Row>
       </Row>
       <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 0 : 8, alignItems: wide ? 'center' : 'stretch' }}>
         <View style={{ flex: wide ? 1.15 : undefined, gap: 16, zIndex: 1 }}>
-          <Reveal><T kind="hero" style={wide ? { fontSize: 60, lineHeight: 66 } : undefined}>The world speaks. Now you can, too.</T></Reveal>
+          <Reveal><T kind="eyebrow">Eaves for the first days</T></Reveal>
+          <Reveal><T kind="hero" style={wide ? { fontSize: 84, lineHeight: 84, letterSpacing: -2.1 } : undefined}>The world speaks. Now you can, too.</T></Reveal>
           <Reveal index={1}><T color={c.muted}>Hear it. Understand it. Speak it. A pocket companion for the first days somewhere you do not know the language, starting with India.</T></Reveal>
           <Reveal index={2}><Row><Button kind="primary" icon="arrow-right" label="Open Eaves" onPress={open} />
             <Button icon="download" label="Install Eaves" onPress={() => (install ? install() : setShowHow(true))} /></Row></Reveal>
@@ -50,7 +52,8 @@ export default function Landing() {
         </Reveal>
       </View>
       <View style={{ backgroundColor: '#0E0F13', borderRadius: 36, overflow: 'hidden', paddingVertical: 24, gap: 8, alignItems: 'center' }}>
-        <T kind="heading" color="#FFFFFF" center>From Manila to anywhere in India</T>
+        <T kind="eyebrow" color="#FF9A4D" center>Where it starts</T>
+        <T kind="title" color="#FFFFFF" center style={{ paddingHorizontal: 20 }}>From Manila to anywhere in India</T>
         <T kind="small" color="#A3A1B2" center style={{ paddingHorizontal: 20 }}>One traveller, ten languages to listen for.</T>
         <WorldMap width={page} />
       </View>
@@ -64,12 +67,16 @@ export default function Landing() {
         </GlowCard>
       </Reveal>
       <View style={{ gap: 0 }}>
-        {FEATURES.map(([name, text]) => <View key={name} style={{ flexDirection: wide ? 'row' : 'column', gap: 8, paddingVertical: 20, borderTopWidth: 1, borderColor: c.line }}>
+        <Reveal><View style={{ gap: 8, paddingBottom: 24 }}>
+          <T kind="eyebrow">What it does</T>
+          <T kind="title" style={wide ? { fontSize: 54, lineHeight: 57, letterSpacing: -1.1 } : undefined}>Hear it, understand it, speak it.</T>
+        </View></Reveal>
+        {FEATURES.map(([name, text], i) => <Reveal key={name} index={i}><View style={{ flexDirection: wide ? 'row' : 'column', gap: 8, paddingVertical: 20, borderTopWidth: 1, borderColor: c.line }}>
           <T kind="title" style={wide ? { width: 260 } : undefined}>{name}</T>
           <T style={{ flex: wide ? 1 : undefined }}>{text}</T>
-        </View>)}
+        </View></Reveal>)}
       </View>
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 32 }}>
+      <Reveal><View style={{ flexDirection: wide ? 'row' : 'column', gap: 32 }}>
         <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
           <T kind="heading">Made for</T>
           <T>Travellers, students, people moving for work, and anyone who wants to talk to the person in front of them: autos, shops, landlords, meals and asking the way.</T>
@@ -78,7 +85,7 @@ export default function Landing() {
           <T kind="heading">Yours stays yours</T>
           <T>There is no eaves server. Progress is kept on your device. Built-in phrases, practice and sign reading work without any account. Listening and open translation use your own Sarvam key, and only then is audio or text sent to Sarvam.</T>
         </View>
-      </View>
+      </View></Reveal>
       <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>
         <T kind="small">eaves · a hackathon project</T>
         <Row><Button kind="plain" label="Help and privacy" onPress={() => router.push('/privacy')} /></Row>

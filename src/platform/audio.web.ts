@@ -33,12 +33,16 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
   async function start() {
     if (starting.current || active.current) return
     starting.current = true
+    drop.current = false
     let release = () => {}
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       release = () => stream.getTracks().forEach(t => t.stop())
-      if (gone.current) return release()
+      // Leaving the page while the permission prompt was open must not start a hidden recording.
+      if (gone.current || drop.current || document.hidden) return release()
       const meter = new AudioContext()
+      const stopStream = release
+      release = () => { stopStream(); void meter.close() }
       const analyser = meter.createAnalyser()
       meter.createMediaStreamSource(stream).connect(analyser)
       const data = new Float32Array(analyser.fftSize)
@@ -46,12 +50,14 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
         analyser.getFloatTimeDomainData(data)
         setLevel(Math.min(1, Math.sqrt(data.reduce((a, v) => a + v * v, 0) / data.length) * 6))
       }, 80)
+      const stopMeter = release
+      release = () => { clearInterval(tick); stopMeter() }
       const parts: Blob[] = []
       const recorder = new MediaRecorder(stream)
       recorder.ondataavailable = e => parts.push(e.data)
       const limit = setTimeout(() => recorder.state === 'recording' && recorder.stop(), LIMIT_MS)
       recorder.onstop = () => {
-        clearInterval(tick); clearTimeout(limit); release(); void meter.close()
+        clearTimeout(limit); release()
         active.current = null
         if (gone.current) return
         if (drop.current) { setRecording(false); setLevel(0); return }
@@ -60,7 +66,6 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
         if (clip.size > 1000) void clean(clip).then(c => done.current(c))
         else onError('That was too short to hear.')
       }
-      drop.current = false
       recorder.start()
       active.current = { stop: () => recorder.state === 'recording' && recorder.stop() }
       setRecording(true)

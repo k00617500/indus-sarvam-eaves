@@ -7,15 +7,15 @@ export async function drawCard({ title, lines }: CardFacts): Promise<string> {
   const canvas = document.createElement('canvas')
   canvas.width = 1080; canvas.height = 1350
   const g = canvas.getContext('2d')!
-  g.fillStyle = '#08080B'; g.fillRect(0, 0, 1080, 1350)
+  g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, 1080, 1350)
   const glow = g.createRadialGradient(540, 675, 200, 540, 675, 860)
   glow.addColorStop(0, '#0B0B2A'); glow.addColorStop(1, '#5563E8')
   g.fillStyle = glow; g.fillRect(40, 40, 1000, 1270)
-  g.fillStyle = '#D9EC5B'
+  g.fillStyle = '#FF9A4D'
   ;[60, 110, 170, 85].forEach((h, i) => g.fillRect(90 + i * 40, 200 - h / 2, 22, h))
-  g.fillStyle = '#FFFFFF'; g.font = '600 64px Urbanist_600SemiBold, sans-serif'; g.fillText('eaves.', 280, 222)
+  g.fillStyle = '#FFFFFF'; g.font = '500 64px Newsreader_500Medium, serif'; g.fillText('eaves.', 280, 222)
   let y = 470
-  g.font = '600 80px Urbanist_600SemiBold, sans-serif'
+  g.font = '500 80px Newsreader_500Medium, serif'
   let line = ''
   for (const word of title.split(' ')) {
     if (g.measureText(`${line} ${word}`).width > 880 && line) { g.fillText(line, 90, y); y += 100; line = word } else line = `${line} ${word}`.trim()

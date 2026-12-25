@@ -1,3 +1,4 @@
+import { WORLD_ROWS } from './world/packs'
 import type { Lang } from '../core/places'
 
 export const SCENES = {
@@ -10,8 +11,7 @@ export const SCENE_IDS = Object.keys(SCENES) as Scene[]
 export interface Said { native: string; roman: string }
 export interface Phrase { id: string; scene: Scene; en: string; fil: string; register: 'polite' | 'neutral' }
 
-/** Languages with a phrase pack built into the app: no key and no internet needed. */
-export const PACK_LANGS = ['hi-IN', 'ta-IN', 'bn-IN', 'te-IN', 'mr-IN', 'kn-IN'] as const satisfies readonly Lang[]
+const INDIAN_PACKS = ['hi-IN', 'ta-IN', 'bn-IN', 'te-IN', 'mr-IN', 'kn-IN'] as const satisfies readonly Lang[]
 
 // Each row: scene | English | Filipino | then native=romanised for Hindi, Tamil, Bengali, Telugu, Marathi, Kannada.
 const ROWS = `
@@ -67,6 +67,19 @@ const table = ROWS.trim().split('\n').map(line => {
 })
 export const PHRASES: Phrase[] = table.map(t => t.phrase)
 
-export const PACKS: Partial<Record<Lang, Record<string, Said>>> = Object.fromEntries(PACK_LANGS.map((lang, i) => [
-  lang, Object.fromEntries(table.map(t => { const [native, roman] = t.said[i]!.split('=') as [string, string]; return [t.phrase.id, { native, roman }] })),
-]))
+const ids = table.map(t => t.phrase.id)
+const fromLines = (text: string) => Object.fromEntries(text.trim().split('\n').map((line, i) => {
+  const [native, roman] = line.split('=') as [string, string?]
+  return [ids[i]!, { native, roman: roman ?? native }]
+}))
+
+export const PACKS: Partial<Record<Lang, Record<string, Said>>> = {
+  ...Object.fromEntries(INDIAN_PACKS.map((lang, i) => [
+    lang, Object.fromEntries(table.map(t => { const [native, roman] = t.said[i]!.split('=') as [string, string]; return [t.phrase.id, { native, roman }] })),
+  ])),
+  ...Object.fromEntries(Object.entries(WORLD_ROWS).map(([lang, rows]) => [lang, fromLines(rows)])),
+  en: Object.fromEntries(table.map(t => [t.phrase.id, { native: t.phrase.en, roman: t.phrase.en }])),
+  tl: Object.fromEntries(table.map(t => [t.phrase.id, { native: t.phrase.fil, roman: t.phrase.fil }])),
+}
+/** Languages with a phrase pack built into the app: no key and no internet needed. */
+export const PACK_LANGS = Object.keys(PACKS) as Lang[]

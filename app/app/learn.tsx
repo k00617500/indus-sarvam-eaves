@@ -3,7 +3,8 @@ import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
-import { LANGUAGES } from '../../src/core/places'
+import { isIndian, LANGUAGES } from '../../src/core/places'
+import { canTranslate, canVoice, sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
 import { Bar, Button, Card, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { useRecording } from '../../src/features/useRecording'
@@ -34,7 +35,8 @@ export default function Learn() {
       // One at a time, to stay inside Sarvam's per-minute limit.
       for (const p of missing) {
         const native = await translate(p.en, 'en-IN', app.lang)
-        const roman = await romanise(native, app.lang)
+        // Sarvam writes Latin letters for the ten main languages only.
+        const roman = isIndian(app.lang) ? await romanise(native, app.lang) : native
         app.update(d => ({ book: { ...d.book, [`${app.lang}:${p.id}`]: { native, roman } } }))
       }
     } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
@@ -42,7 +44,7 @@ export default function Learn() {
 
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
-    <Screen title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
+    <Screen eyebrow="Practise" title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
       <Row>
         {SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => pick(s, '')} />)}
       </Row>
@@ -54,8 +56,10 @@ export default function Learn() {
       <Row><Bar value={done / inScene.length} label="Phrases you can say in this scene" /><T kind="small">{done} of {inScene.length} you can say</T></Row>
       {missing.length > 0 ? <Card>
         <T>There is no built-in {LANGUAGES[app.lang]} pack yet.</T>
-        <Button kind="primary" icon="download" label={busy ? 'Getting phrases…' : 'Translate these with Sarvam'} disabled={!app.hasKey || busy} onPress={load} />
-        {!app.hasKey && <Note text="Needs your own Sarvam key, added in Profile. Hindi, Tamil, Bengali, Telugu, Marathi and Kannada work without one." />}
+        {canTranslate(app.lang) ? <>
+          <Button kind="primary" icon="download" label={busy ? 'Getting phrases…' : 'Translate these with Sarvam'} disabled={!app.hasKey || busy} onPress={load} />
+          {!app.hasKey && <Note text="Needs your own Sarvam key, added in Profile." />}
+        </> : <Note text={`No lessons for ${LANGUAGES[app.lang]} yet, and Sarvam does not translate it. Pick another language in Explore.`} />}
         <Note text={error} bad />
       </Card> : <>
         <Row>
@@ -98,7 +102,7 @@ function Recall({ scene }: { scene: Scene }) {
     const asked = turn.current
     setNote('Listening…')
     try {
-      const { transcript } = await transcribe(clip, 'transcribe', app.lang)
+      const { transcript } = await transcribe(clip, 'transcribe', sarvamCode(app.lang))
       if (asked !== turn.current) return
       answer(similarity(transcript, line.native) >= 0.7, `Sarvam heard “${transcript}”.`)
     } catch (e) { setNote(errorText(e)) }
@@ -114,7 +118,7 @@ function Recall({ scene }: { scene: Scene }) {
       <Field label="Type it in Latin letters or the local script" value={typed} onChangeText={setTyped} autoCapitalize="none" />
       <Row>
         <Button kind="primary" label="Check" disabled={!typed.trim()} onPress={() => answer(Math.max(similarity(typed, line.roman), similarity(typed, line.native)) >= 0.75, '')} />
-        {app.hasKey && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : rec.start} />}
+        {app.hasKey && canVoice(app.lang) && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : rec.start} />}
       </Row>
       <Row>
         <Button kind="plain" label="Hint" disabled={hinted || revealed} onPress={() => setHinted(true)} />

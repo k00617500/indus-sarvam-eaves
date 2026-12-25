@@ -26,7 +26,7 @@ export default function Progress() {
   const stat = (value: number, label: string, glow: Glow) => <GlowCard glow={glow} style={{ flex: 1, minWidth: 140 }}><DotNumber value={value} label={label} color={c.onStage} /><T kind="small" color={c.stageMuted}>{label}</T></GlowCard>
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
-    <Screen title="Progress" lead={`${language}, counted from your own practice`}>
+    <Screen eyebrow="Your memory" title="Progress" lead={`${language}, counted from your own practice`}>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
         {stat(app.introduced, 'phrases tried', 'blue')}
         {stat(app.mastered, 'estimated solid', 'teal')}

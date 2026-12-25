@@ -19,7 +19,7 @@ export default function Phrasebook() {
   }))
   const match = (text: string) => text.toLowerCase().includes(q.trim().toLowerCase())
   return (
-    <Screen title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
+    <Screen eyebrow="Keep it" title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
       <Field label="Search in English or Filipino" value={q} onChangeText={setQ} />
       <Row>
         <Button label="All" selected={!onlySaved} onPress={() => setOnlySaved(false)} />

@@ -15,7 +15,7 @@ export default function Scan() {
   const router = useRouter()
   const [image, setImage] = useState('')
   const [turns, setTurns] = useState(0)
-  const [script, setScript] = useState<Lang | 'en'>(app.lang)
+  const [script, setScript] = useState<Lang>(OCR_PACKS[app.lang] ? app.lang : 'en')
   const [text, setText] = useState('')
   const [progress, setProgress] = useState<number | null>(null)
   const [sure, setSure] = useState<number | null>(null)
@@ -50,7 +50,7 @@ export default function Scan() {
   const found = detectScript(text)
   const pack = script === 'en' ? { mb: 3 } : OCR_PACKS[script]
   return (
-    <Screen title="Scan" lead="Signs, menus, labels and notices. Read on this device.">
+    <Screen eyebrow="Read it" title="Scan" lead="Signs, menus, labels and notices. Read on this device.">
       {ocrSupported ? <Row>
         <Button kind="primary" icon="camera" label="Take photo" onPress={() => pick(true)} />
         <Button icon="image" label="Choose photo" onPress={() => pick(false)} />
@@ -59,7 +59,7 @@ export default function Scan() {
         <Image source={{ uri: image }} accessibilityLabel="The photo to read" resizeMode="contain" style={{ width: '100%', height: 240, transform: [{ rotate: `${turns * 90}deg` }] }} />
         <T kind="label">What script is on it?</T>
         <Row>
-          {(['en', ...Object.keys(OCR_PACKS)] as (Lang | 'en')[]).map(k => <Button key={k} label={k === 'en' ? 'English' : LANGUAGES[k]} selected={script === k} onPress={() => setScript(k)} />)}
+          {(['en', ...Object.keys(OCR_PACKS)] as Lang[]).map(k => <Button key={k} label={LANGUAGES[k]} selected={script === k} onPress={() => setScript(k)} />)}
         </Row>
         <Row>
           <Button icon="rotate-cw" label="Rotate" disabled={progress !== null} onPress={() => setTurns((turns + 1) % 4)} />

@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene } from './content/phrases'
+import { addFix } from './core/fixes'
 import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core/data'
 import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from './core/learn'
-import { isLang, LANGUAGES, PLACES, type Lang } from './core/places'
+import { INDIAN, isLang, PLACES, type Lang } from './core/places'
 import { setKey } from './providers/sarvam'
 import { clearKey, loadKey, saveKey } from './platform/secret'
 import { loadData, saveData, wipeData } from './platform/storage'
 import { clearDownloads } from './platform/downloads'
 
-const LANGS = Object.keys(LANGUAGES) as Lang[]
+const LANGS = Object.keys(INDIAN) as Lang[]
 export const MASTERED = 0.9
 
 function useStore() {
@@ -86,6 +87,14 @@ function useStore() {
       update(d => ({
         heard: [...d.heard, h].slice(-20),
         words: isLang(h.language) ? { ...d.words, [h.language]: countWords(d.words[h.language] ?? {}, transcript) } : d.words,
+      }))
+    },
+    /** The person corrected the last clip. Trust them, and remember the mix-up. */
+    correctHeard(detected: string, actual: string, transcript: string) {
+      update(d => ({
+        heard: [...d.heard.slice(0, -1), { language: actual, probability: 0.99 }],
+        fixes: detected && detected !== actual ? addFix(d.fixes, detected, actual) : d.fixes,
+        words: isLang(actual) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
     async useKey(key: string, remember: boolean) { setKey(key); await saveKey(key.trim(), remember); setHasKey(!!key.trim()) },

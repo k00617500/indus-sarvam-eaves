@@ -14,7 +14,7 @@ export const SECTIONS: [string, string][] = [
 
 export default function Privacy() {
   const router = useRouter()
-  return <Screen title="Privacy and help">
+  return <Screen eyebrow="Plain words" title="Privacy and help">
     {SECTIONS.map(([h, t]) => <T key={h}><T kind="strong">{h}. </T>{t}</T>)}
     <Button label="Back" icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
   </Screen>

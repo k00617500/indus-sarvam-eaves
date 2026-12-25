@@ -28,7 +28,7 @@ writeFileSync('dist/register.js', `if ('serviceWorker' in navigator) navigator.s
     if (!navigator.serviceWorker.controller) return
     const b = document.createElement('button')
     b.textContent = 'A new version of eaves is ready. Tap to update.'
-    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:80px;z-index:9;padding:14px;border:0;border-radius:24px;background:#D9EC5B;color:#14160A;font:600 14px system-ui'
+    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:80px;z-index:9;padding:14px;border:0;border-radius:24px;background:#121211;color:#F4F4F1;font:500 14px system-ui'
     b.onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); worker.postMessage('update') }
     document.body.appendChild(b)
   }

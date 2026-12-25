@@ -18,6 +18,8 @@ export interface Data {
   profile: Profile
   theme: 'system' | 'light' | 'dark'
   heard: Hearing[]
+  /** What the person told us a detected language really was: fixes[detected][actual] = times. */
+  fixes: Record<string, Record<string, number>>
   words: Record<string, Record<string, number>>
   book: Record<string, Said>
   skills: Record<string, Skill>
@@ -29,7 +31,7 @@ export interface Data {
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'system',
   profile: { name: '', handle: '', native: 'Filipino', also: ['English'], target: '', purposes: [], level: 'beginner', minutes: 5, place: 'Delhi' },
-  heard: [], words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -69,6 +71,7 @@ export function parseData(json: string | null): Data | null {
     book: pick<Said>(d.book, v => texts(v, ['native', 'roman'])),
     skills: pick<Skill>(d.skills, v => isObject(v) && num(v.p, 0, 1) && num(v.tries, 0, 1e9) && num(v.last, 0, 1e15)),
     scenes: pick(Object.fromEntries(Object.entries(d.scenes).map(([k, v]) => [k, pick(v, b => isObject(b) && num(b.a, 1, 1e6) && num(b.b, 1, 1e6))])), isObject),
+    fixes: pick(Object.fromEntries(Object.entries(d.fixes).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     words: pick(Object.fromEntries(Object.entries(d.words).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && isLang(s.lang)),
     history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && isLang(h.lang)),

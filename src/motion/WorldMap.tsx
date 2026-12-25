@@ -13,7 +13,7 @@ export function WorldMap({ width }: { width: number }) {
   for (let i = 0; i < LAND.length; i += 4) dots.push(dot(LAND[i]!, LAND[i + 1]!, 2, '#7A7E88', `l${i}`))
   return <View accessible accessibilityLabel="A dotted world map marking Manila and five Indian cities" style={{ width, height, overflow: 'hidden' }}>
     {dots}
-    {CITIES.map(([name, lon, lat]) => dot(lon, lat, 6, '#D9EC5B', name))}
+    {CITIES.map(([name, lon, lat]) => dot(lon, lat, 6, '#FF9A4D', name))}
     {dot(...MANILA, 8, '#FFFFFF', 'mnl')}
   </View>
 }

@@ -1,6 +1,8 @@
 import Feather from '@expo/vector-icons/Feather'
 import { Slot, usePathname, useRouter, type Href } from 'expo-router'
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Animated, Easing, Platform, Pressable, useWindowDimensions, View } from 'react-native'
+import { useReducedMotion } from '../../src/motion/useReducedMotion'
 import { useTheme } from '../../src/design/theme'
 import { T, Wordmark, type Icon } from '../../src/design/ui'
 import { useApp } from '../../src/state'
@@ -12,6 +14,18 @@ const NAV: [Href, string, Icon, string[]][] = [
   ['/app/progress', 'Progress', 'bar-chart-2', ['/app/progress']],
   ['/app/settings', 'Profile', 'user', ['/app/settings']],
 ]
+
+/** Each destination fades and slides in as you move between pages. */
+function Page({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion()
+  const t = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    const run = Animated.timing(t, { toValue: 1, duration: reduced ? 0 : 320, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' })
+    run.start()
+    return () => run.stop()
+  }, [reduced])
+  return <Animated.View style={{ flex: 1, opacity: t, transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>
+}
 
 export default function Shell() {
   const c = useTheme()
@@ -35,7 +49,7 @@ export default function Shell() {
       </View>}
       <View style={{ flex: 1 }}>
         {storageError ? <T kind="small" color={c.danger} center>{storageError}</T> : null}
-        <Slot />
+        <Page key={path}><Slot /></Page>
       </View>
       {!wide && <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingVertical: 4 }}>{items}</View>}
     </View>)

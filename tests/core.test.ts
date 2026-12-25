@@ -1,3 +1,8 @@
+import { isIndian } from '../src/core/places'
+import { LANGUAGES, MOST_SPOKEN, NATIVE_NAMES } from '../src/core/places'
+import { addFix, usualFix } from '../src/core/fixes'
+import { nameOf } from '../src/core/languages'
+import { HEARD, searchWorld, WORLD } from '../src/core/world'
 import { describe, expect, it } from 'vitest'
 import { denoise, toWav } from '../src/core/denoise'
 import { PACK_LANGS, PACKS, PHRASES, SCENE_IDS } from '../src/content/phrases'
@@ -81,7 +86,7 @@ describe('learning', () => {
   })
   it('has every built-in phrase in every pack, in the right script', () => {
     expect(SCENE_IDS.every(id => PHRASES.filter(p => p.scene === id).length >= 4)).toBe(true)
-    for (const lang of PACK_LANGS) for (const p of PHRASES) {
+    for (const lang of PACK_LANGS.filter(isIndian)) for (const p of PHRASES) {
       const line = PACKS[lang]![p.id]!
       expect(line.roman.length, `${lang} ${p.id}`).toBeGreaterThan(1)
       expect(detectScript(line.native.replace('UPI', ''))!.langs, `${lang} ${p.id}`).toContain(lang)
@@ -115,5 +120,35 @@ describe('place and streak', () => {
     expect(streak(['2026-12-23', '2026-12-24', '2026-12-25'], '2026-12-25')).toBe(3)
     expect(streak(['2026-12-23', '2026-12-24'], '2026-12-25')).toBe(2)
     expect(streak(['2026-12-20'], '2026-12-25')).toBe(0)
+  })
+})
+
+describe('world catalogue and corrections', () => {
+  it('holds the world\'s languages and finds them by name, code and country', () => {
+    expect(WORLD.length).toBeGreaterThan(7000)
+    for (const iso of Object.keys(HEARD)) expect(WORLD.some(l => l.iso === iso), iso).toBe(true)
+    expect(searchWorld('tagalog').rows[0]!.iso).toBe('tgl')
+    expect(searchWorld('ceb').rows.some(l => l.name === 'Cebuano')).toBe(true)
+    expect(searchWorld('kenya').total).toBeGreaterThan(30)
+  })
+  it('names every language Sarvam hears', () => {
+    for (const code of Object.values(HEARD)) expect(nameOf(code), code).toBeTruthy()
+  })
+  it('remembers the most common correction', () => {
+    const fixes = addFix(addFix(addFix({}, 'hi-IN', 'mr-IN'), 'hi-IN', 'pa-IN'), 'hi-IN', 'mr-IN')
+    expect(usualFix(fixes, 'hi-IN')).toEqual({ code: 'mr-IN', times: 2 })
+    expect(usualFix(fixes, 'ta-IN')).toBeNull()
+  })
+})
+
+describe('the forty listed languages', () => {
+  it('lists each once, with its own name', () => {
+    expect(MOST_SPOKEN.length).toBe(40)
+    expect(new Set(MOST_SPOKEN).size).toBe(40)
+    for (const l of MOST_SPOKEN) expect(LANGUAGES[l] && NATIVE_NAMES[l], l).toBeTruthy()
+  })
+  it('gives every built-in pack a line for every phrase', () => {
+    expect(PACK_LANGS.length).toBeGreaterThanOrEqual(25)
+    for (const lang of PACK_LANGS) for (const p of PHRASES) expect(PACKS[lang]![p.id]?.native && PACKS[lang]![p.id]?.roman, `${lang} ${p.id}`).toBeTruthy()
   })
 })

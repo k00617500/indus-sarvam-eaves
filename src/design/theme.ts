@@ -1,14 +1,15 @@
 import { useColorScheme } from 'react-native'
 import { useApp } from '../state'
 
-// The reference images lead: near-black, large rounded cards that glow at the edges, dot numerals.
-export const dark = {
-  bg: '#08080B', card: '#141419', soft: '#1E1E26', ink: '#F4F3F8', muted: '#A3A1B2', line: '#292932',
-  accent: '#D9EC5B', onAccent: '#14160A', danger: '#FF8A73', stage: '#0B0B2A', onStage: '#FFFFFF', stageMuted: '#C9C6E6', dot: '#FFFFFF',
+// Editorial and quiet by default: warm paper, near-black ink, one orange accent used sparingly.
+// The glow cards from the owner's reference images stay as the dark, lit moments.
+export const light = {
+  bg: '#F3F3F1', card: '#FFFFFF', soft: '#EAEAE5', ink: '#121211', muted: '#63635F', line: '#EBEBE8',
+  accent: '#B4500A', onAccent: '#FFFFFF', danger: '#B0301A', stage: '#0B0B2A', onStage: '#FFFFFF', stageMuted: '#C9C6E6', dot: '#121211',
 }
-export const light: typeof dark = {
-  bg: '#F3F3F7', card: '#FFFFFF', soft: '#E9E8F1', ink: '#121218', muted: '#585766', line: '#DCDBE6',
-  accent: '#2B33B5', onAccent: '#FFFFFF', danger: '#B0301A', stage: '#0B0B2A', onStage: '#FFFFFF', stageMuted: '#C9C6E6', dot: '#121218',
+export const dark: typeof light = {
+  bg: '#0C0C0B', card: '#171716', soft: '#232321', ink: '#F2F2EF', muted: '#A3A39E', line: '#272725',
+  accent: '#FF8A3D', onAccent: '#1C0E02', danger: '#FF8A73', stage: '#0B0B2A', onStage: '#FFFFFF', stageMuted: '#C9C6E6', dot: '#FFFFFF',
 }
 export type Palette = typeof dark
 
@@ -24,6 +25,8 @@ export function useIsDark() {
   return theme === 'system' ? system !== 'light' : theme === 'dark'
 }
 export const useTheme = (): Palette => (useIsDark() ? dark : light)
-export const sans = 'Urbanist_500Medium'
-export const bold = 'Urbanist_700Bold'
-export const display = 'Urbanist_600SemiBold'
+/** Nothing heavier than medium (500). */
+export const sans = 'Urbanist_400Regular'
+export const medium = 'Urbanist_500Medium'
+export const serif = 'Newsreader_400Regular'
+export const display = 'Newsreader_500Medium'

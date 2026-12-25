@@ -23,7 +23,7 @@ export default function Discover() {
       </GlowCard>
     </Pressable>)
   return (
-    <Screen title={name ? `Hello, ${name}` : 'Hello'} lead={`${LANGUAGES[app.lang]} · ${NATIVE_NAMES[app.lang]} · near ${place}`}>
+    <Screen eyebrow="Discover" title={name ? `Hello, ${name}` : 'Hello'} lead={`${LANGUAGES[app.lang]} · ${NATIVE_NAMES[app.lang]} · near ${place}`}>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
         {action('/app/listen', 'mic', 'Listen', 'Catch what is being said', 'blue')}
         {action('/app/scan', 'camera', 'Scan', 'Read a sign or menu', 'violet')}

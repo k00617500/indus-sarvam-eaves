@@ -1,4 +1,6 @@
 /** Sarvam calls, shared by phone and web. Each person uses their own key. */
+import { isExtra } from '../core/languages'
+
 const API = 'https://api.sarvam.ai'
 let key = ''
 export const setKey = (k: string) => { key = k.trim() }
@@ -50,11 +52,17 @@ export function transcribe(file: Blob, mode: 'transcribe' | 'translate', languag
   return post<{ transcript: string; language_code: string | null; language_probability?: number }>('/speech-to-text', form)
 }
 
-/** Mayura: everyday spoken style between English and Indian languages. */
-export const translate = (input: string, from: string, to: string) =>
-  post<{ translated_text: string }>('/translate', {
-    input: input.slice(0, 1000), source_language_code: from, target_language_code: to, model: 'mayura:v1', mode: 'modern-colloquial',
+/**
+ * Mayura gives everyday spoken style between English and ten Indian languages.
+ * The other twelve need sarvam-translate:v1, which only writes formally.
+ */
+export const translate = (input: string, from: string, to: string) => {
+  const extra = isExtra(from) || isExtra(to)
+  return post<{ translated_text: string }>('/translate', {
+    input: input.slice(0, 1000), source_language_code: from, target_language_code: to,
+    model: extra ? 'sarvam-translate:v1' : 'mayura:v1', mode: extra ? 'formal' : 'modern-colloquial',
   }).then(o => o.translated_text)
+}
 
 /** Native script to Latin letters, so a visitor can read it aloud. */
 export const romanise = (input: string, language: string) =>

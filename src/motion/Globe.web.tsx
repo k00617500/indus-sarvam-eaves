@@ -20,7 +20,7 @@ export function Globe({ size }: { size: number }) {
       g.fillStyle = halo; g.fillRect(0, 0, size, size)
       g.fillStyle = '#05060A'; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill()
       const rim = g.createLinearGradient(c - r, c + r, c + r, c - r)
-      rim.addColorStop(0, '#BFF7FF'); rim.addColorStop(0.3, '#3DBE5A'); rim.addColorStop(0.7, 'rgba(61,190,90,0.15)'); rim.addColorStop(1, '#D9EC5B')
+      rim.addColorStop(0, '#BFF7FF'); rim.addColorStop(0.3, '#3DBE5A'); rim.addColorStop(0.7, 'rgba(61,190,90,0.15)'); rim.addColorStop(1, '#FF9A4D')
       g.strokeStyle = rim; g.lineWidth = 2; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke()
       eachLand((lon, lat) => {
         const p = project(lon, lat, turn, r * 0.94)

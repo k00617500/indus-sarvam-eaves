@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router'
 import { useWindowDimensions, View } from 'react-native'
 import { WorldMap } from '../../src/motion/WorldMap'
-import { LANGUAGES, NATIVE_NAMES, type Lang } from '../../src/core/places'
-import { PACK_LANGS } from '../../src/content/phrases'
+import { LANGUAGES, type Lang } from '../../src/core/places'
+import { LearnPicker } from '../../src/features/LearnPicker'
 import { Bar, Button, Card, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
+import { WorldLanguages } from '../../src/features/WorldLanguages'
 import { useApp } from '../../src/state'
 
 export default function Explore() {
@@ -13,7 +14,7 @@ export default function Explore() {
   const router = useRouter()
   const set = (target: Lang | '') => app.update(d => ({ profile: { ...d.profile, target } }))
   return (
-    <Screen title="Places and languages">
+    <Screen eyebrow="Explore" title="Places and languages">
       <View style={{ borderRadius: 32, overflow: 'hidden', backgroundColor: '#0E0F13', paddingVertical: 12 }}><WorldMap width={Math.min(680, width - 40 - (width >= 900 ? 220 : 0))} /></View>
       <Card>
         <T kind="heading">What you may hear near {app.data.profile.place}</T>
@@ -23,10 +24,9 @@ export default function Explore() {
       <Card><T kind="heading">Where are you?</T><PlacePicker /></Card>
       <Card>
         <T kind="heading">Language you are learning</T>
-        <Button label="Follow my location" selected={!app.data.profile.target} onPress={() => set('')} />
-        {(Object.keys(LANGUAGES) as Lang[]).map(l => <Button key={l} selected={app.data.profile.target === l}
-          label={`${LANGUAGES[l]} · ${NATIVE_NAMES[l]} · ${(PACK_LANGS as readonly Lang[]).includes(l) ? 'built-in phrases' : 'needs a key'}`} onPress={() => set(l)} />)}
+        <LearnPicker value={app.data.profile.target} auto="Follow my location" onPick={set} />
       </Card>
+      <WorldLanguages />
       <Button icon="arrow-left" label="Back to Discover" onPress={() => router.navigate('/app')} />
     </Screen>)
 }

@@ -1,10 +1,30 @@
 /** Languages Sarvam can hear, translate (Mayura) and speak (Bulbul). */
-export const LANGUAGES = {
+export const INDIAN = {
   'hi-IN': 'Hindi', 'bn-IN': 'Bengali', 'ta-IN': 'Tamil', 'te-IN': 'Telugu', 'mr-IN': 'Marathi',
   'gu-IN': 'Gujarati', 'kn-IN': 'Kannada', 'ml-IN': 'Malayalam', 'pa-IN': 'Punjabi', 'od-IN': 'Odia',
 } as const
+/** Every language a person can choose to learn. What eaves can do with each is in `support`. */
+export const LANGUAGES = {
+  ...INDIAN,
+  en: 'English', zh: 'Mandarin Chinese', es: 'Spanish', ar: 'Modern Standard Arabic', fr: 'French', pt: 'Portuguese', id: 'Indonesian',
+  'ur-IN': 'Urdu', ru: 'Russian', de: 'German', ja: 'Japanese', pcm: 'Nigerian Pidgin', arz: 'Egyptian Arabic', vi: 'Vietnamese',
+  sw: 'Swahili', ha: 'Hausa', tr: 'Turkish', pnb: 'Western Punjabi', tl: 'Tagalog', yue: 'Cantonese', wuu: 'Wu Chinese', fa: 'Persian (Farsi)',
+  ko: 'Korean', am: 'Amharic', th: 'Thai',
+  'as-IN': 'Assamese', 'mai-IN': 'Maithili', bho: 'Bhojpuri', raj: 'Rajasthani', 'ks-IN': 'Kashmiri', 'kok-IN': 'Konkani',
+} as const
 export type Lang = keyof typeof LANGUAGES
+export type IndianLang = keyof typeof INDIAN
+/** A language eaves knows how to teach or list. */
 export const isLang = (code: string): code is Lang => Object.hasOwn(LANGUAGES, code)
+/** One of the ten with translation, voice and speech checks. */
+export const isIndian = (code: string): code is IndianLang => Object.hasOwn(INDIAN, code)
+
+/** The thirty most spoken languages and ten more from India, in the order the owner listed them. */
+export const MOST_SPOKEN: Lang[] = [
+  'en', 'zh', 'hi-IN', 'es', 'ar', 'fr', 'bn-IN', 'pt', 'id', 'ur-IN', 'ru', 'de', 'ja', 'pcm', 'arz', 'mr-IN', 'vi', 'te-IN', 'sw', 'ha',
+  'tr', 'pnb', 'tl', 'ta-IN', 'yue', 'wuu', 'fa', 'ko', 'am', 'th',
+  'kn-IN', 'ml-IN', 'gu-IN', 'od-IN', 'as-IN', 'mai-IN', 'bho', 'raj', 'ks-IN', 'kok-IN',
+]
 
 /**
  * Rough starting guesses of what you hear in public in each place. These are
@@ -38,9 +58,17 @@ export const SPOTS = [
   ['Rajasthan, Uttar Pradesh, Bihar or Madhya Pradesh', 25.59, 85.14], ['Rajasthan, Uttar Pradesh, Bihar or Madhya Pradesh', 23.26, 77.41],
 ].map(([place, lat, lon]) => ({ place: place as string, lat: lat as number, lon: lon as number }))
 
-/** Languages a person may already know. Endonyms so each is recognisable to its speakers. */
-export const KNOWN = ['Filipino', 'English', 'Hiligaynon (Ilonggo)', 'Cebuano (Bisaya)', 'Ilocano (Ilokano)', 'Español', '中文', '日本語', '한국어', 'العربية', 'Français', 'Deutsch', 'Português', 'Русский', 'Bahasa Indonesia', 'ไทย', 'Tiếng Việt', 'हिन्दी', 'বাংলা', 'தமிழ்', 'తెలుగు', 'मराठी', 'ગુજરાતી', 'ಕನ್ನಡ', 'മലയാളം', 'ਪੰਜਾਬੀ', 'ଓଡ଼ିଆ', 'اردو'] as const
 export const NATIVE_NAMES: Record<Lang, string> = {
   'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी',
   'gu-IN': 'ગુજરાતી', 'kn-IN': 'ಕನ್ನಡ', 'ml-IN': 'മലയാളം', 'pa-IN': 'ਪੰਜਾਬੀ', 'od-IN': 'ଓଡ଼ିଆ',
+  en: 'English', zh: '中文', es: 'Español', ar: 'العربية', fr: 'Français', pt: 'Português', id: 'Bahasa Indonesia', 'ur-IN': 'اردو',
+  ru: 'Русский', de: 'Deutsch', ja: '日本語', pcm: 'Naijá', arz: 'مصرى', vi: 'Tiếng Việt', sw: 'Kiswahili', ha: 'Hausa', tr: 'Türkçe',
+  pnb: 'پنجابی', tl: 'Tagalog', yue: '廣東話', wuu: '吴语', fa: 'فارسی', ko: '한국어', am: 'አማርኛ', th: 'ไทย',
+  'as-IN': 'অসমীয়া', 'mai-IN': 'मैथिली', bho: 'भोजपुरी', raj: 'राजस्थानी', 'ks-IN': 'کٲشُر', 'kok-IN': 'कोंकणी',
 }
+
+/** Languages a person may already know. Filipino and Philippine languages first. */
+export const KNOWN: string[] = ['Filipino', 'English', 'Hiligaynon (Ilonggo)', 'Cebuano (Bisaya)', 'Ilocano (Ilokano)', 'Punjabi',
+  ...MOST_SPOKEN.filter(l => l !== 'en' && l !== 'tl').map(l => LANGUAGES[l])]
+/** So a search for 中文 or Español finds the English name. */
+export const NATIVE_OF: Record<string, string> = Object.fromEntries((Object.keys(LANGUAGES) as Lang[]).map(l => [LANGUAGES[l], NATIVE_NAMES[l]]))

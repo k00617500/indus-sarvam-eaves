@@ -29,7 +29,7 @@ export function WorldMap({ width }: { width: number }) {
         g.beginPath(); g.moveTo(from.x, from.y); g.quadraticCurveTo(mx, my, to.x, to.y); g.stroke()
         const t = reduced ? 1 : (time / 2600 + i / CITIES.length) % 1
         const x = (1 - t) ** 2 * from.x + 2 * (1 - t) * t * mx + t * t * to.x, y = (1 - t) ** 2 * from.y + 2 * (1 - t) * t * my + t * t * to.y
-        g.shadowColor = '#D9EC5B'; g.shadowBlur = 12; dot(x, y, 2.5, '#FFFFFF'); dot(to.x, to.y, 2.5, '#D9EC5B'); g.shadowBlur = 0
+        g.shadowColor = '#FF9A4D'; g.shadowBlur = 12; dot(x, y, 2.5, '#FFFFFF'); dot(to.x, to.y, 2.5, '#FF9A4D'); g.shadowBlur = 0
       })
       g.shadowColor = '#FFFFFF'; g.shadowBlur = 14; dot(from.x, from.y, 3.5, '#FFFFFF'); g.shadowBlur = 0
       if (!reduced && visible) frame = requestAnimationFrame(draw)

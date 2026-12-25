@@ -8,6 +8,7 @@ import { Globe } from '../src/motion/Globe'
 import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../src/features/ProfileFields'
+import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useApp } from '../src/state'
 
 const STEPS = [
@@ -36,6 +37,7 @@ export default function Onboarding() {
       <Row style={{ flexWrap: 'nowrap', gap: 16 }}>
         <Bar value={(step + 1) / STEPS.length} label="Setup progress" />
         <T kind="small">{step + 1} of {STEPS.length}</T>
+        <ThemeToggle />
       </Row>
       {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} /></View>}
       <Reveal key={step} style={{ gap: 12 }}>

@@ -28,7 +28,7 @@ export default function Settings() {
     app.update(() => data); setBackup(''); setNote('Backup restored.')
   }
   return (
-    <Screen title="Profile" lead="Everything here stays on this device.">
+    <Screen eyebrow="Yours" title="Profile" lead="Everything here stays on this device.">
       <Row>{SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(open === s ? '' : s)} />)}</Row>
       {open ? <Card>
         {open === 'You' && <AboutFields />}

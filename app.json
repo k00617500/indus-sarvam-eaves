@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#08080B",
+        "backgroundColor": "#0B0B0C",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -22,8 +22,8 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "name": "eaves",
-      "themeColor": "#08080B",
-      "backgroundColor": "#08080B",
+      "themeColor": "#0B0B0C",
+      "backgroundColor": "#0B0B0C",
       "bundler": "metro",
       "output": "single"
     },
