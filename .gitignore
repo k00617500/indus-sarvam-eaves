@@ -44,3 +44,4 @@ public/ocr/
 .env
 .env.*
 !.env.example
+*.bundle

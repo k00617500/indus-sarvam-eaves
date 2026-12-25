@@ -32,10 +32,20 @@ export function WorldMap({ width }: { width: number }) {
         g.shadowColor = '#D9EC5B'; g.shadowBlur = 12; dot(x, y, 2.5, '#FFFFFF'); dot(to.x, to.y, 2.5, '#D9EC5B'); g.shadowBlur = 0
       })
       g.shadowColor = '#FFFFFF'; g.shadowBlur = 14; dot(from.x, from.y, 3.5, '#FFFFFF'); g.shadowBlur = 0
-      if (!reduced) frame = requestAnimationFrame(draw)
+      if (!reduced && visible) frame = requestAnimationFrame(draw)
     }
+    // Stop while scrolled away or behind another screen, and start again when seen.
+    let visible = true
+    const seen = new IntersectionObserver(([e]) => {
+      const now = !!e?.isIntersecting
+      if (now === visible) return
+      visible = now
+      cancelAnimationFrame(frame)
+      if (now) frame = requestAnimationFrame(draw)
+    })
+    seen.observe(canvas)
     frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+    return () => { cancelAnimationFrame(frame); seen.disconnect() }
   }, [width, reduced])
   return <canvas ref={ref} role="img" aria-label="A dotted world map with lines of light from Manila to Delhi, Mumbai, Chennai, Kolkata and Bengaluru" style={{ width, height, display: 'block' }} />
 }

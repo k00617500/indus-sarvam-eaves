@@ -65,7 +65,7 @@ Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The 
 <details>
 <summary><b>On an Android phone</b></summary>
 
-Open the [Android APK workflow](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml), pick the newest successful run and download `eaves-apk`. It is signed with a debug key, for testing only.
+Open the [Android APK workflow](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml), press **Run workflow**, then download `eaves-apk` from that run. It is signed with a debug key, for testing only.
 
 </details>
 <details>
