@@ -1,8 +1,8 @@
+import { DotWave } from '../../src/motion/DotWave'
 import { SignalArt } from '../../src/motion/SignalArt'
 import { Swipe } from '../../src/motion/Swipe'
 import { Reveal } from '../../src/motion/Reveal'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { PACKS, PHRASES } from '../../src/content/phrases'
 import { topWords } from '../../src/core/learn'
 import { alternatives, usualFix } from '../../src/core/fixes'
@@ -155,9 +155,7 @@ export default function Listen() {
         <Row style={{justifyContent:'space-between'}}>
           <T kind="label">{phase}</T><T kind="label">{rec.recording ? rec.seconds+' / 28 s' : '28 s max'}</T>
         </Row>
-        {rec.recording ? <View style={{height:116,flexDirection:'row',gap:4,alignItems:'center',justifyContent:'center'}}>
-          {Array.from({length:27},(_,j)=><View key={j} style={{backgroundColor:c.ink,borderRadius:2,width:4,height:4+100*rec.level*Math.sin(Math.PI*j/26)*(.6+.4*Math.cos(j*5))}} />)}
-        </View> : <SignalArt scan={false} width={content >= 1000 ? 290 : 210} />}
+        {rec.recording ? <DotWave level={rec.level} color={c.ink} /> : <SignalArt scan={false} width={content >= 1000 ? 290 : 210} />}
         {!pending && !rec.recording && <Check label="Everyone speaking agrees to be recorded" checked={consent} onPress={()=>setConsent(v=>!v)} />}
         {pending ? <Row style={{justifyContent:'center'}}>
           <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />

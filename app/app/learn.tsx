@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Animated, Easing, Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
 import { isIndian, LANGUAGES } from '../../src/core/places'
@@ -12,6 +12,7 @@ import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { romanise, transcribe, translate } from '../../src/providers/sarvam'
 import { Swipe } from '../../src/motion/Swipe'
+import { useReducedMotion } from '../../src/motion/useReducedMotion'
 import { MASTERED, useApp } from '../../src/state'
 
 type Kind = 'cards' | 'recall' | 'choose' | 'match' | 'test'
@@ -222,14 +223,19 @@ function Cards({ scene }: { scene: Scene }) {
   return <>
     <Row><Bar value={at / deck.length} label="Cards done" /><T kind="small">{at + 1} of {deck.length}</T></Row>
     <Swipe key={card.id} left={{ label: 'Still learning', icon: 'rotate-ccw', run: () => grade(false) }} right={{ label: 'I know it', icon: 'check', run: () => grade(true) }}>
-      <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 260, justifyContent: 'center', alignItems: 'center' }}>
-        {flipped ? <><T kind="title" center>{card.en}</T></> : <><T kind="script" center>{line.native}</T><T kind="small" center>{line.roman}</T></>}
-        <Row style={{ justifyContent: 'center' }}>
-          <Button icon="refresh-cw" label="Flip" onPress={() => { setFlipped(!flipped); setSeen(true) }} />
-          <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />
-        </Row>
-        <Note text={error} />
-      </Card>
+      <Turn flipped={flipped}>
+        <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 340, justifyContent: 'space-between', alignItems: 'center', paddingVertical: 28 }}>
+          <T kind="eyebrow">{flipped ? 'Meaning' : LANGUAGES[app.lang]}</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Flip the card" onPress={() => { setFlipped(!flipped); setSeen(true) }} style={{ alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', gap: 8 }}>
+            {flipped ? <T kind="title" center>{card.en}</T> : <><T kind="title" center style={{ lineHeight: 60 }}>{line.native}</T><T kind="small" center>{line.roman}</T></>}
+          </Pressable>
+          <Row style={{ justifyContent: 'center' }}>
+            <Button icon="refresh-cw" label="Flip" onPress={() => { setFlipped(!flipped); setSeen(true) }} />
+            <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />
+          </Row>
+          <Note text={error} />
+        </Card>
+      </Turn>
     </Swipe>
     <Row style={{ justifyContent: 'center' }}>
       <Button icon="rotate-ccw" label="Still learning" onPress={() => grade(false)} />
@@ -293,4 +299,17 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
     })}
     {!two && <Button label={all ? 'Show this lesson only' : 'All lessons'} icon={all ? 'chevron-up' : 'chevron-down'} onPress={() => setAll(!all)} />}
   </View>
+}
+
+/** A quick turn each time the card is flipped. */
+function Turn({ flipped, children }: { flipped: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion()
+  const t = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    t.setValue(reduced ? 1 : 0)
+    const run = Animated.timing(t, { toValue: 1, duration: 360, easing: Easing.out(Easing.cubic), useNativeDriver: false })
+    run.start()
+    return () => run.stop()
+  }, [flipped, reduced])
+  return <Animated.View style={{ transform: [{ perspective: 900 }, { rotateY: t.interpolate({ inputRange: [0, 1], outputRange: ['70deg', '0deg'] }) }] }}>{children}</Animated.View>
 }

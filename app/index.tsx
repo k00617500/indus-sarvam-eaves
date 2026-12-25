@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router'
+import { Demo } from '../src/features/Demo'
+import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
 import { Platform, useWindowDimensions, View } from 'react-native'
 import { LANGUAGES } from '../src/core/places'
@@ -16,12 +17,6 @@ import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useInstall } from '../src/platform/install'
 import { useApp } from '../src/state'
 
-const FEATURES = [
-  ['mic', 'Listen', 'Record a short clip, with permission. Eaves names the likely language, shows the meaning and picks words worth keeping.'],
-  ['camera', 'Scan', 'Photograph a sign or menu. The text is read by AI, or offline in your browser, and you can correct it before translating.'],
-  ['repeat', 'Translate', 'Say it in English or Filipino. Show the answer full screen, or play it aloud.'],
-  ['book-open', 'Learn', 'Short practice that brings back what you miss and picks the next scene for you.'],
-] as const
 const examples = ['es' as const, 'ja' as const, ...PACK_LANGS.filter(l => !['es', 'ja', 'en'].includes(l))]
 
 function Market() {
@@ -86,12 +81,8 @@ export default function Landing() {
     </View>
     <HelloTicker />
     <View style={{ flexDirection: wide ? 'row' : 'column', gap: 32 }}>
-      <View style={{ flex: wide ? 1.3 : undefined, gap: 18 }}>
-        <T kind="title">From listening to speaking</T>
-        {FEATURES.map(([icon, name, text], i) => <Reveal key={name} index={i} style={{ flexDirection: 'row', gap: 16, paddingTop: 18, borderTopWidth: 1, borderColor: c.line }}>
-          <Glyph name={icon} size={26} color={c.accent} />
-          <View style={{ flex: 1, gap: 4 }}><T kind="heading">{name}</T><T color={c.muted}>{text}</T></View>
-        </Reveal>)}
+      <View style={{ flex: wide ? 1.3 : undefined }}>
+        <Demo onTry={name => router.push(app.data.onboarded ? (`/app/${name}` as Href) : '/onboarding')} />
       </View>
       <View style={{ flex: wide ? 1 : undefined, justifyContent: 'center' }}><Market /></View>
     </View>
