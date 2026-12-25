@@ -30,15 +30,33 @@ export function Globe({ size }: { size: number }) {
         g.fillRect(c + p.x - d / 2, c + p.y - d / 2, d, d)
       })
     }
+    // Drag to spin it by hand; it keeps a little momentum, then drifts on.
+    let angle = -95, speed = 0, held: number | null = null
+    const down = (e: PointerEvent) => { held = e.clientX; speed = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing' }
+    const move = (e: PointerEvent) => {
+      if (held === null) return
+      speed = (e.clientX - held) * 0.45; held = e.clientX; angle += speed
+      if (reduced) draw(angle)
+    }
+    const up = () => { held = null; canvas.style.cursor = 'grab' }
+    canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
     const tick = (now: number) => {
-      if (visible && now - last > 33) { last = now; draw(-95 + (now / 1000) * 7) }
+      if (visible && now - last > 33) {
+        if (held === null) { speed *= 0.93; angle += speed + Math.min(0.1, (now - last) / 1000) * 7 }
+        last = now; draw(angle)
+      }
       frame = requestAnimationFrame(tick)
     }
     // Rest when scrolled out of sight.
     const seen = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting })
     seen.observe(canvas)
     if (reduced) draw(-95); else frame = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(frame); seen.disconnect() }
+    return () => {
+      cancelAnimationFrame(frame); seen.disconnect()
+      canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up)
+    }
   }, [size, reduced])
-  return <canvas ref={ref} aria-hidden style={{ width: size, height: size, display: 'block' }} />
+  return <canvas ref={ref} aria-hidden style={{ width: size, height: size, display: 'block', cursor: 'grab', touchAction: 'pan-y' }} />
 }

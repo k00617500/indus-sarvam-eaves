@@ -147,3 +147,9 @@ There is no eaves server, account or analytics. Progress stays on your device. A
 See the [QA report](docs/QA_REPORT.md), [costs](docs/COSTS.md) and [next steps](NEXT_STEPS.md). Questions or a wrong phrase? [Open an issue](https://github.com/k00617500/indus-sarvam-eaves/issues).
 
 Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`. Sign reading: [Tesseract.js](https://github.com/naptha/tesseract.js). Font: Urbanist (OFL).
+
+## Languages and credits
+
+- Forty most-used and Indian languages can be picked to learn. Lessons are built in for most; the rest need your Sarvam key or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
+- The world language list (7,800+ entries) comes from [Glottolog](https://glottolog.org) via `glottolog-cldf`, licensed CC BY 4.0.
+- Fonts: Newsreader and Urbanist, both under the SIL Open Font License.

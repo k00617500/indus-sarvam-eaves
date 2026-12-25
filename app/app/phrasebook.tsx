@@ -17,9 +17,12 @@ export default function Phrasebook() {
   const toggle = (native: string, roman: string, meaning: string) => app.update(d => ({
     saved: has(native) ? d.saved.filter(s => !(s.native === native && s.lang === lang)) : [...d.saved, { native, roman, meaning, lang, at: Date.now() }],
   }))
+  /** The last thing removed, so a stray swipe can be taken back. */
+  const [removed, setRemoved] = useState<{ native: string; roman: string; meaning: string } | null>(null)
+  const flip = (native: string, roman: string, meaning: string) => { setRemoved(has(native) ? { native, roman, meaning } : null); toggle(native, roman, meaning) }
   const match = (text: string) => text.toLowerCase().includes(q.trim().toLowerCase())
   return (
-    <Screen eyebrow="Keep it" title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
+    <Screen width={1080} eyebrow="Keep it" title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
       <Field label="Search in English or Filipino" value={q} onChangeText={setQ} />
       <Row>
         <Button label="All" selected={!onlySaved} onPress={() => setOnlySaved(false)} />
@@ -27,13 +30,14 @@ export default function Phrasebook() {
       </Row>
       <Note text="Built-in phrases are polite forms and have not yet been checked by native speakers." />
       <Note text={error} bad />
-      {onlySaved ? (saved.length ? <Card>{saved.filter(s => match(s.meaning)).map(s => <PhraseRow key={s.native} {...s} saved onSave={() => toggle(s.native, s.roman, s.meaning)} onHear={() => say(s.native, lang)} />)}</Card>
+      {removed && !has(removed.native) ? <Row><T kind="small">Removed from saved.</T><Button icon="corner-up-left" label="Undo" onPress={() => { toggle(removed.native, removed.roman, removed.meaning); setRemoved(null) }} /></Row> : null}
+      {onlySaved ? (saved.length ? <Card>{saved.filter(s => match(s.meaning)).map(s => <PhraseRow key={s.native} {...s} saved onSave={() => flip(s.native, s.roman, s.meaning)} onHear={() => say(s.native, lang)} />)}</Card>
         : <Card><T>Nothing saved yet. Tap the bookmark on a phrase, or save words after listening.</T></Card>)
         : SCENE_IDS.map(scene => {
           const rows = PHRASES.filter(p => p.scene === scene && app.said(p) && (match(p.en) || match(p.fil)))
           return rows.length ? <Card key={scene}>
             <T kind="heading">{SCENES[scene]}</T>
-            {rows.map(p => { const line = app.said(p)!; return <PhraseRow key={p.id} {...line} meaning={`${p.en} · ${p.fil}`} saved={has(line.native)} onSave={() => toggle(line.native, line.roman, p.en)} onHear={() => say(line.native, lang)} /> })}
+            {rows.map(p => { const line = app.said(p)!; return <PhraseRow key={p.id} {...line} meaning={`${p.en} · ${p.fil}`} saved={has(line.native)} onSave={() => flip(line.native, line.roman, p.en)} onHear={() => say(line.native, lang)} /> })}
           </Card> : null
         })}
       {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>No built-in {LANGUAGES[lang]} pack. Open Learn to translate scenes with your Sarvam key.</T></Card>}

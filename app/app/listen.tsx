@@ -7,7 +7,7 @@ import { usualFix } from '../../src/core/fixes'
 import { nameOf } from '../../src/core/languages'
 import { INDIAN, isIndian, LANGUAGES, type Lang } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Columns, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
 import { Pulse } from '../../src/motion/Pulse'
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useRecording } from '../../src/features/useRecording'
@@ -68,36 +68,13 @@ export default function Listen() {
   const canRecord = consent && app.hasKey && !busy
 
   return (
-    <Screen eyebrow="Hear it" title="Listen" lead="A short clip, recorded only when you tap.">
-      <GlowCard glow="blue" style={{ minHeight: 360 }}>
-        <View style={{ alignItems: 'center', paddingVertical: 12, gap: 16 }}>
-        <View accessibilityLiveRegion="polite"><T kind="heading" color={c.onStage} center>{rec.recording ? `Recording · ${rec.seconds}s of 28` : pending ? 'Clip ready' : 'Ready'}</T></View>
-        {/* Bars follow the real microphone level. */}
-        <View accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 56 }}>
-          {[0.3, 0.55, 0.8, 1, 0.8, 0.55, 0.3].map((w, i) => <View key={i} style={{ width: 6, borderRadius: 3, height: 6 + (rec.recording ? rec.level * w * 50 : 0), backgroundColor: c.onStage }} />)}
-        </View>
-        <View style={{ width: 88, height: 88, alignItems: 'center', justifyContent: 'center', marginVertical: 20 }}>
-        <Pulse size={88} color={c.onStage} fast={rec.recording} />
-        <Pressable accessibilityRole="button" accessibilityLabel={rec.recording ? 'Stop recording' : 'Start recording'} disabled={!rec.recording && !canRecord} onPress={rec.recording ? rec.stop : () => { setError(''); setPending(null); void rec.start() }}
-          style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: rec.recording || canRecord ? 1 : 0.4 }}>
-          <Feather name={rec.recording ? 'square' : 'mic'} size={32} color={c.onAccent} />
-        </Pressable>
-        </View>
-        {rec.recording && <Button label="Discard" onPress={rec.cancel} />}
-        <Check color={c.onStage} label="The people I record are fine with it" checked={consent} onPress={() => setConsent(!consent)} />
-        </View>
-      </GlowCard>
-      {!app.hasKey && <Card tone="soft">
-        <T kind="strong">Listening needs your own Sarvam key</T>
-        <T kind="small">Speech is recognised by Sarvam, not on this device. Add a key in Profile, or choose the language yourself and use the built-in phrasebook.</T>
-      </Card>}
-      {pending && <Row>
-        <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />
-        <Button label="Discard" disabled={!!busy} onPress={() => setPending(null)} />
-      </Row>}
-      <Note text={busy} />
-      <Note text={error} bad />
-
+    <Screen eyebrow="Hear it" title="Listen" lead="A short clip, recorded only when you tap." width={1080}>
+      <Columns side={<>
+        {!result && <Card tone="soft">
+          <T kind="eyebrow">{busy ? 'Working' : 'What you will get'}</T>
+          <T kind="heading">{busy || 'The language, the meaning and words to keep.'}</T>
+          <T kind="small">Results appear here. Tell eaves when it is wrong and it remembers.</T>
+        </Card>}
       {result && <Card>
         <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>
         <T kind="title">{nameOf(result.code) ?? 'Not one eaves recognises'}</T>
@@ -139,5 +116,36 @@ export default function Listen() {
         <T kind="small">Counted on this device from your {LANGUAGES[app.lang]} clips.</T>
         <Row>{top.map(([w, n]) => <T key={w}>{w} <T kind="small">×{n}</T></T>)}</Row>
       </Card>}
+      </>}>
+      <GlowCard glow="blue" style={{ minHeight: 360 }}>
+        <View style={{ alignItems: 'center', paddingVertical: 12, gap: 16 }}>
+        <View accessibilityLiveRegion="polite"><T kind="heading" color={c.onStage} center>{rec.recording ? `Recording · ${rec.seconds}s of 28` : pending ? 'Clip ready' : 'Ready'}</T></View>
+        {/* Bars follow the real microphone level. */}
+        <View accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 56 }}>
+          {[0.3, 0.55, 0.8, 1, 0.8, 0.55, 0.3].map((w, i) => <View key={i} style={{ width: 6, borderRadius: 3, height: 6 + (rec.recording ? rec.level * w * 50 : 0), backgroundColor: c.onStage }} />)}
+        </View>
+        <View style={{ width: 88, height: 88, alignItems: 'center', justifyContent: 'center', marginVertical: 20 }}>
+        <Pulse size={88} color={c.onStage} fast={rec.recording} />
+        <Pressable accessibilityRole="button" accessibilityLabel={rec.recording ? 'Stop recording' : 'Start recording'} disabled={!rec.recording && !canRecord} onPress={rec.recording ? rec.stop : () => { setError(''); setPending(null); void rec.start() }}
+          style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: rec.recording || canRecord ? 1 : 0.4 }}>
+          <Feather name={rec.recording ? 'square' : 'mic'} size={32} color={c.onAccent} />
+        </Pressable>
+        </View>
+        {rec.recording && <Button label="Discard" onPress={rec.cancel} />}
+        <Check color={c.onStage} label="The people I record are fine with it" checked={consent} onPress={() => setConsent(!consent)} />
+        </View>
+      </GlowCard>
+      {!app.hasKey && <Card tone="soft">
+        <T kind="strong">Listening needs your own Sarvam key</T>
+        <T kind="small">Speech is recognised by Sarvam, not on this device. Add a key in Profile, or choose the language yourself and use the built-in phrasebook.</T>
+      </Card>}
+      {pending && <Row>
+        <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />
+        <Button label="Discard" disabled={!!busy} onPress={() => setPending(null)} />
+      </Row>}
+      <Note text={busy} />
+      <Note text={error} bad />
+
+      </Columns>
     </Screen>)
 }

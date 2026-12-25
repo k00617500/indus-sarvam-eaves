@@ -7,7 +7,7 @@ import { INDIAN, isIndian, isLang, LANGUAGES, type Lang } from '../../src/core/p
 import { detectScript } from '../../src/core/script'
 import { canTranslate, sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
-import { Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Check, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { peek, taken } from '../../src/features/handoff'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
@@ -85,7 +85,7 @@ export default function Translate() {
 
   const isSaved = !!out && app.data.saved.some(s => s.native === out.native && s.lang === out.lang)
   return (
-    <Screen eyebrow="Say it" title="Translate" lead={from === 'local' ? `${LANGUAGES[lang]} to English` : `${from === 'fil' ? 'Filipino' : 'English'} to ${targetName}`} width={960}>
+    <Screen eyebrow="Say it" title="Translate" lead={from === 'local' ? `${LANGUAGES[lang]} to English` : `${from === 'fil' ? 'Filipino' : 'English'} to ${targetName}`} width={1080}>
       <Row>
         <Button label="English" selected={from === 'en'} onPress={() => { setFrom('en'); setOut(null) }} />
         <Button label="Filipino" selected={from === 'fil'} onPress={() => { setFrom('fil'); setOut(null) }} />
@@ -98,25 +98,13 @@ export default function Translate() {
       </Row>}
       {!can && !extra && <Note text={`Sarvam does not translate ${LANGUAGES[lang]}. The built-in phrases below still work.`} />}
       {isExtra(extra) && <Note text={`${targetName} translation is formal, and eaves has no voice or lessons for it.`} />}
-      <Row style={{ alignItems: 'flex-start', gap: 16 }}>
-        <View style={{ flex: 1, minWidth: 280, gap: 12 }}>
-          <Field label={from === 'local' ? 'What they wrote' : 'What you want to say'} value={text} onChangeText={setText} multiline maxLength={500}
-            placeholder={from === 'fil' ? 'Magkano po ito?' : from === 'en' ? 'How much is this?' : ''} />
-          <Row>
-            <Button kind="primary" label={busy ? 'Working…' : 'Translate'} disabled={!app.hasKey || busy || !text.trim() || (!extra && !can)} onPress={() => run()} />
-            <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? `Stop · ${rec.seconds}s` : from === 'local' ? 'Record their reply' : 'Speak'} disabled={!rec.recording && (!app.hasKey || busy || (from === 'local' && !consent))} onPress={rec.recording ? rec.stop : rec.start} />
-          </Row>
-          {from === 'local' && <Check label="The person I record is fine with it. The clip is sent to Sarvam when I stop." checked={consent} onPress={() => setConsent(!consent)} />}
-          {!app.hasKey && <Note text="Without a Sarvam key, type a few words and pick a built-in phrase below." />}
-          {from === 'fil' && app.hasKey && <Note text="Filipino goes through English first, so check the English line." />}
-          {matches.length > 0 && !extra && <Card tone="soft">
-            <T kind="label">Built-in phrases</T>
-            {matches.map(({ p }) => <Button key={p.id} kind="plain" label={from === 'fil' ? p.fil : p.en} disabled={!app.said(p)} onPress={() => usePhrase(p)} style={{ justifyContent: 'flex-start', paddingHorizontal: 0 }} />)}
-            {!app.said(matches[0]!.p) && <Note text={`No built-in ${LANGUAGES[lang]} pack yet. This needs a key.`} />}
-          </Card>}
-        </View>
-        <View style={{ flex: 1, minWidth: 280, gap: 12 }}>
+      <Columns side={<>
           <Note text={error || sayError} bad />
+          {!out && <Card tone="soft">
+            <T kind="eyebrow">{busy ? 'Working' : 'Your translation'}</T>
+            <T kind="heading">{busy ? 'One moment…' : `It will appear here in ${targetName}.`}</T>
+            <T kind="small">Show it full screen to the person in front of you, play it aloud, or save it.</T>
+          </Card>}
           {out && <Card>
             <T kind="script">{out.native}</T>
             {out.roman ? <T color={c.muted}>{out.roman}</T> : null}
@@ -137,8 +125,22 @@ export default function Translate() {
             </Pressable>)}
             <Button kind="plain" label="Clear recent" onPress={() => app.update(() => ({ history: [] }))} />
           </Card>}
-        </View>
-      </Row>
+      </>}>
+          <Field label={from === 'local' ? 'What they wrote' : 'What you want to say'} value={text} onChangeText={setText} multiline maxLength={500}
+            placeholder={from === 'fil' ? 'Magkano po ito?' : from === 'en' ? 'How much is this?' : ''} />
+          <Row>
+            <Button kind="primary" label={busy ? 'Working…' : 'Translate'} disabled={!app.hasKey || busy || !text.trim() || (!extra && !can)} onPress={() => run()} />
+            <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? `Stop · ${rec.seconds}s` : from === 'local' ? 'Record their reply' : 'Speak'} disabled={!rec.recording && (!app.hasKey || busy || (from === 'local' && !consent))} onPress={rec.recording ? rec.stop : rec.start} />
+          </Row>
+          {from === 'local' && <Check label="The person I record is fine with it. The clip is sent to Sarvam when I stop." checked={consent} onPress={() => setConsent(!consent)} />}
+          {!app.hasKey && <Note text="Without a Sarvam key, type a few words and pick a built-in phrase below." />}
+          {from === 'fil' && app.hasKey && <Note text="Filipino goes through English first, so check the English line." />}
+          {matches.length > 0 && !extra && <Card tone="soft">
+            <T kind="label">Built-in phrases</T>
+            {matches.map(({ p }) => <Button key={p.id} kind="plain" label={from === 'fil' ? p.fil : p.en} disabled={!app.said(p)} onPress={() => usePhrase(p)} style={{ justifyContent: 'flex-start', paddingHorizontal: 0 }} />)}
+            {!app.said(matches[0]!.p) && <Note text={`No built-in ${LANGUAGES[lang]} pack yet. This needs a key.`} />}
+          </Card>}
+      </Columns>
       <Modal visible={big} onRequestClose={() => setBig(false)} animationType="none" accessibilityViewIsModal>
         <ScrollView style={{ backgroundColor: c.stage }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 28, gap: 20 }}>
           <T kind="hero" color={c.onStage} center style={{ fontFamily: undefined, fontSize: 48, lineHeight: 66 }}>{out?.native}</T>

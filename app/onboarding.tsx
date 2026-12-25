@@ -5,6 +5,8 @@ import { LANGUAGES, NATIVE_NAMES } from '../src/core/places'
 import { Bar, Button, Card, Row, T } from '../src/design/ui'
 import { useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
+import { HelloTurn } from '../src/motion/Hello'
+import { Swipe } from '../src/motion/Swipe'
 import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../src/features/ProfileFields'
@@ -40,15 +42,19 @@ export default function Onboarding() {
         <ThemeToggle />
       </Row>
       {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} /></View>}
-      <Reveal key={step} style={{ gap: 12 }}>
-        <T kind={step === 0 ? 'hero' : 'title'}>{title}</T>
-        <T color={c.muted}>{lead}</T>
-      </Reveal>
-      {step === 1 && <AboutFields />}
-      {step === 2 && <LanguageFields />}
-      {step === 3 && <PurposeFields />}
-      {step === 4 && <PlacePicker />}
-      {step === 5 && <PreferenceFields />}
+      <Swipe left={step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
+        right={step > 0 ? { label: 'Back', icon: 'arrow-left', run: () => go(step - 1) } : undefined}>
+        <Reveal key={step} style={{ gap: 12, paddingVertical: 8 }}>
+          <T kind={step === 0 ? 'hero' : 'title'}>{title}</T>
+          <T color={c.muted}>{lead}</T>
+          {step === 0 && <HelloTurn />}
+        </Reveal>
+      </Swipe>
+      {step === 1 && <Reveal key="f1" index={2}><AboutFields /></Reveal>}
+      {step === 2 && <Reveal key="f2" index={2}><LanguageFields /></Reveal>}
+      {step === 3 && <Reveal key="f3" index={2}><PurposeFields /></Reveal>}
+      {step === 4 && <Reveal key="f4" index={2}><PlacePicker /></Reveal>}
+      {step === 5 && <Reveal key="f5" index={2}><PreferenceFields /></Reveal>}
       {step === 6 && <Card tone="soft">
         <T kind="heading">{p.name ? `Welcome, ${p.name}` : 'Welcome'}</T>
         <T>Learning {LANGUAGES[app.lang]} ({NATIVE_NAMES[app.lang]}){p.target ? '' : ', suggested from your location'}.</T>

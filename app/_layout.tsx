@@ -9,7 +9,10 @@ import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { useIsDark, useTheme } from '../src/design/theme'
+import { installEffects } from '../src/platform/fx'
 import { Provider } from '../src/state'
+
+installEffects()
 
 const Loading = () => <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator accessibilityLabel="Loading eaves" /></View>
 

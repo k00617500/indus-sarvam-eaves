@@ -50,7 +50,7 @@ export default function Scan() {
   const found = detectScript(text)
   const pack = script === 'en' ? { mb: 3 } : OCR_PACKS[script]
   return (
-    <Screen eyebrow="Read it" title="Scan" lead="Signs, menus, labels and notices. Read on this device.">
+    <Screen width={1080} eyebrow="Read it" title="Scan" lead="Signs, menus, labels and notices. Read on this device.">
       {ocrSupported ? <Row>
         <Button kind="primary" icon="camera" label="Take photo" onPress={() => pick(true)} />
         <Button icon="image" label="Choose photo" onPress={() => pick(false)} />

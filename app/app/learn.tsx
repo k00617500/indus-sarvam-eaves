@@ -6,10 +6,11 @@ import { similarity } from '../../src/core/learn'
 import { isIndian, LANGUAGES } from '../../src/core/places'
 import { canTranslate, canVoice, sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { romanise, transcribe, translate } from '../../src/providers/sarvam'
+import { Swipe } from '../../src/motion/Swipe'
 import { MASTERED, useApp } from '../../src/state'
 
 type Kind = 'recall' | 'choose' | 'match'
@@ -44,16 +45,8 @@ export default function Learn() {
 
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
-    <Screen eyebrow="Practise" title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
-      <Row>
-        {SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => pick(s, '')} />)}
-      </Row>
-      <Row>
-        <Button icon="shuffle" label="Choose for me" onPress={() => { const n = app.recommend(); pick(n.scene, n.why) }} />
-        <Button icon="book" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} />
-      </Row>
-      <Note text={why} />
-      <Row><Bar value={done / inScene.length} label="Phrases you can say in this scene" /><T kind="small">{done} of {inScene.length} you can say</T></Row>
+    <Screen width={1080} eyebrow="Practise" title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
+      <Columns side={<>
       {missing.length > 0 ? <Card>
         <T>There is no built-in {LANGUAGES[app.lang]} pack yet.</T>
         {canTranslate(app.lang) ? <>
@@ -71,6 +64,17 @@ export default function Learn() {
         {kind === 'choose' && <Choose key={app.lang + scene} scene={scene} />}
         {kind === 'match' && <Match key={app.lang + scene} scene={scene} />}
       </>}
+      </>}>
+      <Row>
+        {SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => pick(s, '')} />)}
+      </Row>
+      <Row>
+        <Button icon="shuffle" label="Choose for me" onPress={() => { const n = app.recommend(); pick(n.scene, n.why) }} />
+        <Button icon="book" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} />
+      </Row>
+      <Note text={why} />
+      <Row><Bar value={done / inScene.length} label="Phrases you can say in this scene" /><T kind="small">{done} of {inScene.length} you can say</T></Row>
+      </Columns>
     </Screen>)
 }
 
@@ -108,9 +112,11 @@ function Recall({ scene }: { scene: Scene }) {
     } catch (e) { setNote(errorText(e)) }
   }, setNote)
 
+  const skip = () => { setNote(''); move() }
   return (
+    <Swipe left={{ label: 'Skip', icon: 'skip-forward', run: skip }} right={{ label: 'Skip', icon: 'skip-forward', run: skip }}>
     <Card>
-      <T kind="small">Say or type this in {LANGUAGES[app.lang]}</T>
+      <T kind="small">Say or type this in {LANGUAGES[app.lang]}. Swipe the card to skip.</T>
       <T kind="title">{phrase.en}</T>
       <T kind="small">{phrase.fil}</T>
       {hinted && !revealed && <T color={c.muted}>Starts with “{line.roman.split(' ')[0]}…”</T>}
@@ -124,10 +130,11 @@ function Recall({ scene }: { scene: Scene }) {
         <Button kind="plain" label="Hint" disabled={hinted || revealed} onPress={() => setHinted(true)} />
         <Button kind="plain" label="Reveal" disabled={revealed} onPress={() => setRevealed(true)} />
         <Button kind="plain" icon="volume-2" label="Hear" onPress={() => { setHinted(true); void say(line.native, app.lang) }} />
-        <Button kind="plain" label="Skip" onPress={() => { setNote(''); move() }} />
+        <Button kind="plain" label="Skip" onPress={skip} />
       </Row>
       <Note text={note || sayError} />
-    </Card>)
+    </Card>
+    </Swipe>)
 }
 
 /** Recognition, tracked separately from recall. */
@@ -141,7 +148,9 @@ function Choose({ scene }: { scene: Scene }) {
   const [q, setQ] = useState(() => make())
   const [picked, setPicked] = useState('')
   const line = app.said(q.right)!
+  const next = () => { setQ(make(q.right.id)); setPicked('') }
   return (
+    <Swipe left={picked ? { label: 'Next', icon: 'arrow-right', run: next } : undefined}>
     <Card>
       <T kind="small">Someone says this to you. What does it mean?</T>
       <T kind="script">{line.native}</T>
@@ -149,8 +158,9 @@ function Choose({ scene }: { scene: Scene }) {
       {q.options.map(o => <Button key={o.id} label={o.en} selected={!!picked && o.id === q.right.id} kind={picked === o.id && o.id !== q.right.id ? 'danger' : 'quiet'}
         onPress={() => { if (picked) return; setPicked(o.id); app.practise(q.right.id, 'recognise', o.id === q.right.id, scene) }} />)}
       {picked ? <><Note text={picked === q.right.id ? 'Correct.' : `Not quite. It means “${q.right.en}”.`} />
-        <Button kind="primary" label="Next" onPress={() => { setQ(make(q.right.id)); setPicked('') }} /></> : null}
-    </Card>)
+        <Button kind="primary" label="Next" onPress={next} /></> : null}
+    </Card>
+    </Swipe>)
 }
 
 function Match({ scene }: { scene: Scene }) {

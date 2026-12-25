@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
-import { ScrollView, useWindowDimensions, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Animated, ScrollView, useWindowDimensions, View } from 'react-native'
 import { PHRASES } from '../src/content/phrases'
 import { PACKS } from '../src/content/phrases'
 import { Button, GlowCard, Note, Row, T, Wordmark } from '../src/design/ui'
 import { dark, useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
+import { HelloTicker, HelloTurn } from '../src/motion/Hello'
+import { fx } from '../src/motion/fx'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
 import { ThemeToggle } from '../src/features/ThemeToggle'
@@ -28,15 +30,22 @@ export default function Landing() {
   const page = Math.min(1040, width) - 48
   const { how, install } = useInstall()
   const [showHow, setShowHow] = useState(false)
+  const scrolled = useRef(new Animated.Value(0)).current
+  const progress = useRef(new Animated.Value(0)).current
   const open = () => router.push(app.data.onboarded ? '/app' : '/onboarding')
   const sample = PHRASES.find(p => p.id === 'market0')!
   const said = PACKS['hi-IN']![sample.id]!
   return (
-    <ScrollView contentContainerStyle={{ width: '100%', maxWidth: 1040, alignSelf: 'center', padding: 24, gap: 48 }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Wordmark />
-        <Row><ThemeToggle /><Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} /><Button label="Open Eaves" onPress={open} /></Row>
-      </Row>
+    <ScrollView stickyHeaderIndices={[0]} scrollEventThrottle={16}
+      onScroll={e => { const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent; scrolled.setValue(contentOffset.y); progress.setValue(contentOffset.y / Math.max(1, contentSize.height - layoutMeasurement.height)) }}>
+      <View {...fx('glass')} style={{ backgroundColor: c.bg + 'CC' }}>
+        <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1040, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'nowrap' }}>
+          <Wordmark />
+          <Row style={{ flexWrap: 'nowrap' }}><ThemeToggle />{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" onPress={open} /></Row>
+        </Row>
+        <View style={{ height: 2, overflow: 'hidden' }}><Animated.View style={{ height: 2, width: '100%', backgroundColor: c.accent, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0], extrapolate: 'clamp' }) }] }} /></View>
+      </View>
+      <View style={{ width: '100%', maxWidth: 1040, alignSelf: 'center', padding: 24, gap: 48, overflow: 'hidden' }}>
       <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 0 : 8, alignItems: wide ? 'center' : 'stretch' }}>
         <View style={{ flex: wide ? 1.15 : undefined, gap: 16, zIndex: 1 }}>
           <Reveal><T kind="eyebrow">Eaves for the first days</T></Reveal>
@@ -45,12 +54,16 @@ export default function Landing() {
           <Reveal index={2}><Row><Button kind="primary" icon="arrow-right" label="Open Eaves" onPress={open} />
             <Button icon="download" label="Install Eaves" onPress={() => (install ? install() : setShowHow(true))} /></Row></Reveal>
           {showHow && <Note text={how} />}
+          <Reveal index={3}><HelloTurn /></Reveal>
           <T kind="small">Free to open. No account.</T>
         </View>
         <Reveal index={2} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
-          <View style={{ borderRadius: 999, backgroundColor: dark.bg }}><Globe size={wide ? Math.min(480, page * 0.47) : Math.min(360, page)} /></View>
+          {/* The globe lags a little behind as you scroll past. */}
+          <Animated.View style={{ borderRadius: 999, backgroundColor: dark.bg, transform: [{ translateY: scrolled.interpolate({ inputRange: [0, 600], outputRange: [0, wide ? 90 : 30], extrapolate: 'clamp' }) }] }}><Globe size={wide ? Math.min(480, page * 0.47) : Math.min(360, page)} /></Animated.View>
+          <T kind="small" style={{ marginTop: 8 }}>Drag the globe to spin it.</T>
         </Reveal>
       </View>
+      <Reveal><HelloTicker /></Reveal>
       <View style={{ backgroundColor: '#0E0F13', borderRadius: 36, overflow: 'hidden', paddingVertical: 24, gap: 8, alignItems: 'center' }}>
         <T kind="eyebrow" color="#FF9A4D" center>Where it starts</T>
         <T kind="title" color="#FFFFFF" center style={{ paddingHorizontal: 20 }}>From Manila to anywhere in India</T>
@@ -90,5 +103,6 @@ export default function Landing() {
         <T kind="small">eaves · a hackathon project</T>
         <Row><Button kind="plain" label="Help and privacy" onPress={() => router.push('/privacy')} /></Row>
       </Row>
+      </View>
     </ScrollView>)
 }
