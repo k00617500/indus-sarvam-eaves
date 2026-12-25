@@ -7,6 +7,7 @@ import { Children, useEffect, useRef, type ReactNode } from 'react'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { ThemeToggle } from '../features/ThemeToggle'
+import { usePathname, useRouter } from 'expo-router'
 import { Animated, Easing, Platform, Pressable, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import { display, semibold, sans, serif, useTheme } from './theme'
 
@@ -118,8 +119,11 @@ export function Screen({ children, title, eyebrow, lead, width = 720 }: { childr
   const big = screen >= 900
   const pad = big ? 36 : 18
   const maxWidth = width + pad * 2
+  const router = useRouter()
+  const path = usePathname().replace(/\/$/, '')
   return <GlassPage initialHeight={big ? 102 : 82} header={
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: big ? 18 : 12 }}>
+      {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>
         {eyebrow && <T kind="eyebrow">{eyebrow}</T>}
         <T kind="title" style={{ fontSize: big ? 44 : 32, lineHeight: big ? 48 : 36 }}>{title}</T>

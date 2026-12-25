@@ -66,7 +66,7 @@ function useStore() {
     dueCount: PHRASES.filter(p => due(p.id)).length,
     streak: streak([...new Set(data.attempts.map(a => dayKey(a.at)))], dayKey(Date.now())),
     /** An answer given after a reveal is recorded but never counts as remembering it. */
-    practise(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false) {
+    practise(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false, picked?: string) {
       update(d => {
         const k = `${lang}:${id}:${mode}`, at = Date.now()
         const was = d.skills[k] ?? { p: BKT.start, tries: 0, last: 0, v: BKT.version }
@@ -74,7 +74,7 @@ function useStore() {
         const beta = (scene && d.scenes[lang]?.[scene]) || { a: 1, b: 1 }
         return {
           skills: { ...d.skills, [k]: { p: assisted && correct ? was.p : trace(was.p, good), tries: was.tries + 1, last: at, v: BKT.version } },
-          attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at }].slice(-1000),
+          attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at, was: was.p, picked }].slice(-1000),
           scenes: scene ? { ...d.scenes, [lang]: { ...d.scenes[lang], [scene]: { a: beta.a + +good, b: beta.b + +!good } } } : d.scenes,
         }
       })

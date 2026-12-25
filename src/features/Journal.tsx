@@ -2,9 +2,11 @@ import * as Picker from 'expo-image-picker'
 import * as Documents from 'expo-document-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { useEffect, useState } from 'react'
-import { Image, Platform, View } from 'react-native'
+import { Image, Platform, Text, View } from 'react-native'
 import { pinLabel, type Point } from '../core/map'
-import { clearDraft, peekPost, postText, readPost, type Post } from '../core/posts'
+import { useTheme } from '../design/theme'
+import { Avatar } from './Avatar'
+import { clearDraft, peekPost, postText, readPost, tagsIn, type Post } from '../core/posts'
 import { LANGUAGES } from '../core/places'
 import { Button, Card, Field, Note, Row, T } from '../design/ui'
 import { exportPost, readFile } from '../platform/postFile'
@@ -13,11 +15,24 @@ import { loadPosts, savePosts } from '../platform/storage'
 import { useApp } from '../state'
 import { PinMap } from './PinMap'
 
-function PostView({ item }: { item: Post }) {
+/** #tags and @mentions stand out and can be tapped to filter. */
+function Rich({ text, onTag }: { text: string; onTag?: (t: string) => void }) {
+  const c = useTheme()
+  return <T>{text.split(/([#@][\p{L}\p{M}\p{N}_]+)/u).map((part, i) => /^[#@]./u.test(part)
+    ? <Text key={i} accessibilityRole="link" onPress={() => onTag?.(part.toLowerCase())} style={{ color: c.accent }}>{part}</Text> : part)}</T>
+}
+
+function PostView({ item, onTag, avatar }: { item: Post; onTag?: (t: string) => void; avatar?: string }) {
   return <View style={{ gap: 8 }}>
-    <T kind="small">{new Date(item.at).toLocaleString()}{item.pin ? ' · ' + pinLabel(item.pin) : ''}</T>
-    {item.photo && <Image accessibilityLabel="Post photo" source={{ uri: item.photo }} resizeMode="contain" style={{ width: '100%', height: 240, borderRadius: 16 }} />}
-    {!!item.caption && <T>{item.caption}</T>}
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <Avatar uri={avatar} name={item.by ?? 'You'} size={40} />
+      <View style={{ flex: 1 }}>
+        <T kind="strong">{item.by ?? 'You'}</T>
+        <T kind="small">{new Date(item.at).toLocaleString()}{item.pin ? ' · ' + pinLabel(item.pin) : ''}</T>
+      </View>
+    </View>
+    {!!item.caption && <Rich text={item.caption} onTag={onTag} />}
+    {item.photo && <Image accessibilityLabel="Post photo" source={{ uri: item.photo }} resizeMode="contain" style={{ width: '100%', height: 260, borderRadius: 16 }} />}
     {!!item.phrase && <><T kind="label">{item.language}</T><T kind="script">{item.phrase}</T></>}
   </View>
 }
@@ -36,6 +51,14 @@ export function Journal() {
   const [busy, setBusy] = useState(true)
   const [remove, setRemove] = useState<number>()
   const latest = app.data.history[0]
+  const { name, handle, avatar } = app.data.profile
+  const me = (handle ? '@' + handle.replace(/^@/, '') : name).slice(0, 60)
+  const [query, setQuery] = useState('')
+  const [replying, setReplying] = useState<number>()
+  const [reply, setReply] = useState('')
+  const shown = posts.filter(p => !query.trim() || [p.by, p.caption, p.phrase, p.language, ...(p.replies ?? []).map(r => r.text)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const tags = tagsIn(posts.flatMap(p => [p.caption, ...(p.replies ?? []).map(r => r.text)])).slice(0, 8)
+  const change = (item: Post, patch: Partial<Post>, message = '') => update(posts.map(p => (p === item ? { ...p, ...patch } : p)), message)
   useEffect(() => {
     clearDraft()
     void loadPosts().then(raw => {
@@ -80,17 +103,17 @@ export function Journal() {
     } catch { setNote('Choose a valid Eaves post file under 520 KB.') }
   }
   const post = async () => {
-    const item = readPost({ at: Date.now(), caption: caption.trim(), phrase: phrase.trim(), language: phrase.trim() ? language : '', pin, photo })
+    const item = readPost({ at: Date.now(), caption: caption.trim(), phrase: phrase.trim(), language: phrase.trim() ? language : '', pin, photo, by: me || undefined })
     if (!item) return setNote('Add a caption or phrase and check your photo.')
     if (await update([item, ...posts], 'Saved on this device.')) {
       setPin(undefined); setCaption(''); setPhrase(''); setLanguage(''); setPhoto(undefined)
     }
   }
+  const [map, setMap] = useState(false)
   return <>
-    <Card><PinMap pin={pin} onPin={setPin} /></Card>
     <Card>
-      <T kind="heading">New post</T>
-      <Field label="Caption" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today?" />
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar uri={avatar} name={me || 'You'} size={40} /><T kind="strong">{me || 'You'}</T></View>
+      <Field label="Start a thread" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today? Use #tags and @mentions" />
       {photo && <Image accessibilityLabel="Selected photo" source={{uri:photo}} style={{ width:'100%', height:200 }} resizeMode="contain" />}
       <Row>
         <Button icon="image" disabled={busy} label={photo ? 'Remove photo' : 'Add photo'} onPress={() => photo ? setPhoto(undefined) : void choosePhoto()} />
@@ -98,12 +121,16 @@ export function Journal() {
       </Row>
       <Field label="Translation (optional)" value={phrase} maxLength={1000} onChangeText={setPhrase} placeholder="A phrase in any language" />
       {!!phrase && <Field label="Language" value={language} maxLength={100} onChangeText={setLanguage} />}
+      <Button icon="map-pin" label={map ? 'Close map' : pin ? 'Change pin' : 'Pin my place'} onPress={() => setMap(!map)} />
+      {map && <PinMap pin={pin} onPin={setPin} />}
       {pin && <T kind="small">Includes the approximate pin at {pinLabel(pin)}.</T>}
-      <Button kind="primary" label="Post to my timeline" disabled={busy || !(caption.trim() || phrase.trim())} onPress={() => void post()} />
+      <Button kind="primary" label="Post" disabled={busy || !(caption.trim() || phrase.trim())} onPress={() => void post()} />
       <T kind="small">Private until you share. A post file contains the photo, text and optional pin shown. Anyone with the file can open it in Eaves.</T>
     </Card>
-    <Row style={{justifyContent:'space-between'}}><T kind="heading">My timeline</T>
+    <Row style={{justifyContent:'space-between'}}><T kind="heading">Your threads</T>
       <Button icon="upload" label="Open post file" disabled={busy} onPress={() => void importPost()} /></Row>
+    {posts.length > 1 && <Field label="Search threads" value={query} onChangeText={setQuery} placeholder="Words, #tags or @people" />}
+    {tags.length > 0 && <Row>{tags.map(t => <Button key={t} label={t} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Row>}
     <Note text={note} />
     {incoming && <Card tone="soft">
       <T kind="label">Shared post preview</T><PostView item={incoming} />
@@ -111,13 +138,24 @@ export function Journal() {
       <Button label="Dismiss" onPress={() => setIncoming(undefined)} /></Row>
     </Card>}
     {!posts.length && !busy && <T kind="small">Your first post will appear here. Open a shared Eaves post file to add it to your timeline.</T>}
-    {posts.map(item => <Card key={item.at}>
-      <PostView item={item} />
+    {shown.map(item => <Card key={item.at}>
+      {item.reposted && <T kind="small">↻ You reposted this</T>}
+      <PostView item={item} onTag={setQuery} avatar={item.by === (me || undefined) ? avatar : undefined} />
+      {item.replies?.map(r => <View key={r.at} style={{ flexDirection: 'row', gap: 10, paddingLeft: 8 }}>
+        <Avatar uri={avatar} name={me || 'You'} size={28} /><View style={{ flex: 1 }}><Rich text={r.text} onTag={setQuery} /></View>
+      </View>)}
       <Row>
-        <Button icon="share" label={Platform.OS === 'web' ? 'Save post file' : 'Share post file'} onPress={() => void exportPost(JSON.stringify(item)).catch(() => setNote('Sharing was canceled or unavailable.'))} />
-        <Button icon="copy" label={Platform.OS === 'web' ? 'Copy text' : 'Share text'} onPress={() => void copyText(postText(item)).then(() => setNote('Text copied or shared.'), () => setNote('Could not share the text.'))} />
-        <Button icon="trash-2" kind="danger" disabled={busy} label={remove === item.at ? 'Confirm delete' : 'Delete'} onPress={() => remove === item.at ? void update(posts.filter(p => p !== item),'Post removed.') : setRemove(item.at)} />
+        <Button kind="plain" icon="heart" label={item.liked ? 'Liked' : 'Like'} selected={item.liked} disabled={busy} onPress={() => void change(item, { liked: !item.liked })} />
+        <Button kind="plain" icon="message-circle" label={item.replies?.length ? `Reply · ${item.replies.length}` : 'Reply'} onPress={() => { setReplying(replying === item.at ? undefined : item.at); setReply('') }} />
+        <Button kind="plain" icon="repeat" label={item.reposted ? 'Undo repost' : 'Repost'} disabled={busy} onPress={() => void change(item, { reposted: !item.reposted })} />
+        <Button kind="plain" icon="share" label="Share" onPress={() => void exportPost(JSON.stringify(item)).catch(() => setNote('Sharing was canceled or unavailable.'))} />
+        <Button kind="plain" icon="copy" label="Copy" onPress={() => void copyText(postText(item)).then(() => setNote('Copied.'), () => setNote('Could not copy the text.'))} />
+        <Button kind="plain" icon="trash-2" disabled={busy} label={remove === item.at ? 'Confirm delete' : 'Delete'} onPress={() => remove === item.at ? void update(posts.filter(p => p !== item),'Post removed.') : setRemove(item.at)} />
       </Row>
+      {replying === item.at && <>
+        <Field label="Your reply" value={reply} maxLength={500} onChangeText={setReply} />
+        <Button kind="primary" label="Reply" disabled={busy || !reply.trim()} onPress={() => void change(item, { replies: [...(item.replies ?? []), { at: Date.now(), text: reply.trim() }] }).then(ok => { if (ok) { setReply(''); setReplying(undefined) } })} />
+      </>}
     </Card>)}
   </>
 }

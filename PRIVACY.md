@@ -12,7 +12,7 @@
 
 **Map & posts.** Posts are stored locally and excluded from profile backups. A shared post file includes the caption, timestamp, phrase, language and any photo or approximate pin you attach. Review before sharing. Recipients can forward their copies. Delete all my data clears the timeline on this device.
 
-**Downloads.** The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.
+**Downloads.** Opening the live map loads map pictures from CARTO (OpenStreetMap data), which then sees your IP address and the area shown. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.
 
 **Limits.** Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers.
 

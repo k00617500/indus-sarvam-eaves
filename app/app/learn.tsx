@@ -13,7 +13,7 @@ import { transcribe, translate } from '../../src/providers/sarvam'
 import { Swipe } from '../../src/motion/Swipe'
 import { MASTERED, useApp } from '../../src/state'
 
-type Kind = 'recall' | 'choose' | 'match'
+type Kind = 'cards' | 'recall' | 'choose' | 'match' | 'test'
 const shuffle = <X,>(x: X[]) => x.map(v => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1])
 
 export default function Learn() {
@@ -22,7 +22,7 @@ export default function Learn() {
   const params = useLocalSearchParams<{ scene?: string }>()
   const [first] = useState(() => app.recommend())
   const scene: Scene = SCENE_IDS.includes(params.scene as Scene) ? (params.scene as Scene) : first.scene
-  const [kind, setKind] = useState<Kind>('recall')
+  const [kind, setKind] = useState<Kind>('cards')
   const [why, setWhy] = useState(first.why)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -52,10 +52,14 @@ export default function Learn() {
         <Note text={error} bad />
       </Card> : <>
         <Row>
+          <Button label="Flashcards" selected={kind === 'cards'} onPress={() => setKind('cards')} />
           <Button label="Say it" selected={kind === 'recall'} onPress={() => setKind('recall')} />
           <Button label="Understand it" selected={kind === 'choose'} onPress={() => setKind('choose')} />
           <Button label="Match" selected={kind === 'match'} onPress={() => setKind('match')} />
+          <Button label="Test" selected={kind === 'test'} onPress={() => setKind('test')} />
         </Row>
+        {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}
+        {kind === 'test' && <Test key={app.lang + scene} scene={scene} />}
         {kind === 'recall' && <Recall key={app.lang + scene} scene={scene} />}
         {kind === 'choose' && <Choose key={app.lang + scene} scene={scene} />}
         {kind === 'match' && <Match key={app.lang + scene} scene={scene} />}
@@ -154,7 +158,7 @@ function Choose({ scene }: { scene: Scene }) {
       <T kind="script">{line.native}</T>
       <T kind="small">{line.roman}</T>
       {q.options.map(o => <Button key={o.id} label={o.en} selected={!!picked && o.id === q.right.id} kind={picked === o.id && o.id !== q.right.id ? 'danger' : 'quiet'}
-        onPress={() => { if (picked) return; setPicked(o.id); app.practise(q.right.id, 'recognise', o.id === q.right.id, scene) }} />)}
+        onPress={() => { if (picked) return; setPicked(o.id); app.practise(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id) }} />)}
       {picked ? <><Note text={picked === q.right.id ? 'Correct.' : `Not quite. It means “${q.right.en}”.`} />
         <Button kind="primary" label="Next" onPress={next} /></> : null}
     </Card>
@@ -190,4 +194,72 @@ function Match({ scene }: { scene: Scene }) {
       <Note text={note} />
       {solved.length === board.left.length && <Button kind="primary" label="More" onPress={() => { setBoard(make()); setSolved([]); setMissed([]); setNote('') }} />}
     </Card>)
+}
+
+/** Flashcards: tap to flip, swipe right if you know it, left if you are still learning. */
+function Cards({ scene }: { scene: Scene }) {
+  const app = useApp()
+  const { say, error } = useSay()
+  const [deck, setDeck] = useState(() => weakestFirst(PHRASES.filter(p => p.scene === scene), id => app.mastery(id, 'recognise')))
+  const [at, setAt] = useState(0)
+  const [flipped, setFlipped] = useState(false)
+  const [known, setKnown] = useState(0)
+  const card = deck[at]
+  const restart = (list: Phrase[]) => { setDeck(shuffle(list)); setAt(0); setKnown(0); setFlipped(false) }
+  if (!card) return <Card tone="aqua">
+    <T kind="heading">Deck finished</T>
+    <T>You knew {known} of {deck.length}.</T>
+    <Button kind="primary" icon="shuffle" label="Shuffle and go again" onPress={() => restart(deck)} />
+  </Card>
+  const line = app.said(card)!
+  const grade = (knew: boolean) => {
+    app.practise(card.id, 'recognise', knew, scene, false)
+    setKnown(known + +knew); setAt(at + 1); setFlipped(false)
+  }
+  return <>
+    <Row><Bar value={at / deck.length} label="Cards done" /><T kind="small">{at + 1} of {deck.length}</T></Row>
+    <Swipe key={card.id} left={{ label: 'Still learning', icon: 'rotate-ccw', run: () => grade(false) }} right={{ label: 'I know it', icon: 'check', run: () => grade(true) }}>
+      <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 260, justifyContent: 'center', alignItems: 'center' }}>
+        {flipped ? <><T kind="title" center>{card.en}</T></> : <><T kind="script" center>{line.native}</T><T kind="small" center>{line.roman}</T></>}
+        <Row style={{ justifyContent: 'center' }}>
+          <Button icon="refresh-cw" label="Flip" onPress={() => setFlipped(!flipped)} />
+          <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />
+        </Row>
+        <Note text={error} />
+      </Card>
+    </Swipe>
+    <Row style={{ justifyContent: 'center' }}>
+      <Button icon="rotate-ccw" label="Still learning" onPress={() => grade(false)} />
+      <Button kind="primary" icon="check" label="I know it" onPress={() => grade(true)} />
+    </Row>
+  </>
+}
+
+/** A scored test over the whole scene, with no hints and feedback at the end. */
+function Test({ scene }: { scene: Scene }) {
+  const app = useApp()
+  const inScene = PHRASES.filter(p => p.scene === scene)
+  const make = () => shuffle(inScene).slice(0, 8).map(right => ({ right, options: shuffle([right, ...shuffle(inScene.filter(p => p.id !== right.id)).slice(0, 3)]) }))
+  const [quiz, setQuiz] = useState(make)
+  const [picks, setPicks] = useState<string[]>([])
+  const q = quiz[picks.length]
+  if (!q) {
+    const right = quiz.filter((x, i) => picks[i] === x.right.id).length
+    return <Card tone="blue">
+      <T kind="title">{Math.round(right / quiz.length * 100)}%</T>
+      <T>{right} of {quiz.length} correct</T>
+      {quiz.map((x, i) => <T key={x.right.id} kind="small">{picks[i] === x.right.id ? '✓' : '✕'} {app.said(x.right)!.roman} · {x.right.en}</T>)}
+      <Button kind="primary" label="New test" onPress={() => { setQuiz(make()); setPicks([]) }} />
+    </Card>
+  }
+  const line = app.said(q.right)!
+  return <Card>
+    <T kind="small">Question {picks.length + 1} of {quiz.length}</T>
+    <T kind="script">{line.native}</T>
+    <T kind="small">{line.roman}</T>
+    {q.options.map(o => <Button key={o.id} label={o.en} onPress={() => {
+      app.practise(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id)
+      setPicks([...picks, o.id])
+    }} />)}
+  </Card>
 }

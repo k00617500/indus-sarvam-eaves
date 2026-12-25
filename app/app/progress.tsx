@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Image, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
-import { dayKey } from '../../src/core/data'
+import { dayKey, type Attempt } from '../../src/core/data'
+import { topWords } from '../../src/core/learn'
+import { evaluate, lastDays, mixups } from '../../src/core/insights'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
 import { DotNumber } from '../../src/design/DotNumber'
@@ -34,6 +36,7 @@ export default function Progress() {
         {stat(app.streak, 'day streak', 'rose')}
       </Row>
       {!mine.length && <Card tone="soft"><T>Nothing here yet. Your first practice will show up.</T></Card>}
+      {mine.length > 0 && <Insights attempts={mine} words={app.data.words[app.lang] ?? {}} />}
       <Card>
         <T kind="heading">By scene</T>
         {SCENE_IDS.map(s => {
@@ -68,4 +71,45 @@ export default function Progress() {
         <Note text={note} />
       </Card>}
     </Screen>)
+}
+
+function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<string, number> }) {
+  const c = useTheme()
+  const days = lastDays(attempts, Date.now(), 14)
+  const top = Math.max(1, ...days.map(d => d.total))
+  const m = evaluate(attempts)
+  const mixed = mixups(attempts)
+  const heard = topWords(words)
+  const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`)
+  const cell = (n: number, label: string, good: boolean) => <View style={{ flex: 1, minHeight: 78, borderRadius: 16, padding: 10, justifyContent: 'center', alignItems: 'center', backgroundColor: good ? c.tint : c.soft }}>
+    <T kind="heading">{n}</T><T kind="small" center>{label}</T></View>
+  return <>
+    <Card>
+      <T kind="heading">Answers, last 14 days</T>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120 }}>
+        {days.map(d => <View key={d.day} accessible accessibilityLabel={`${d.day}: ${d.right} right of ${d.total}`} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+          <View style={{ height: `${d.total / top * 100}%`, borderRadius: 4, overflow: 'hidden', backgroundColor: c.line, justifyContent: 'flex-end' }}>
+            <View style={{ height: `${d.total ? d.right / d.total * 100 : 0}%`, backgroundColor: c.accent }} />
+          </View>
+        </View>)}
+      </View>
+      <T kind="small">Bar height is answers that day. The filled part is what you got right. {attempts.filter(a => a.correct).length} of {attempts.length} right overall.</T>
+    </Card>
+    <Card>
+      <T kind="heading">Confusion matrix: is the estimate right?</T>
+      <T kind="small">Before each answer the model expects a hit (estimate 50% or more) or a miss. This compares that with what happened, over {m.n} answers.</T>
+      <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.tp, 'expected right, was right', true)}{cell(m.fp, 'expected right, missed', false)}</Row>
+      <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.fn, 'expected miss, was right', false)}{cell(m.tn, 'expected miss, missed', true)}</Row>
+      <T>Accuracy {pct(m.accuracy)} · Precision {pct(m.precision)} · Recall {pct(m.recall)} · F1 {pct(m.f1)}</T>
+      <T kind="small">Brier score {m.brier === null ? '–' : m.brier.toFixed(2)} (0 is perfect).</T>
+    </Card>
+    {mixed.length > 0 && <Card>
+      <T kind="heading">Phrases you mix up</T>
+      {mixed.map(x => <T key={x.key} kind="small" color={c.ink}>“{PHRASES.find(p => p.id === x.asked)?.en}” taken for “{PHRASES.find(p => p.id === x.picked)?.en}” · {x.times}×</T>)}
+    </Card>}
+    {heard.length > 0 && <Card>
+      <T kind="heading">Words you hear most</T>
+      <T>{heard.map(w => Array.isArray(w) ? `${w[0]} (${w[1]})` : typeof w === 'string' ? w : Object.values(w).join(' ')).join(' · ')}</T>
+    </Card>}
+  </>
 }

@@ -1,3 +1,4 @@
+import { ProfilePhoto } from '../../src/features/ProfilePhoto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { parseData } from '../../src/core/data'
@@ -26,6 +27,7 @@ export default function Settings() {
   }
   return (
     <Screen eyebrow="Yours" title="Profile" lead="Everything here stays on this device.">
+      <ProfilePhoto />
       <Row>{SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(open === s ? '' : s)} />)}</Row>
       {open ? <Card>
         {open === 'You' && <AboutFields />}
@@ -38,7 +40,7 @@ export default function Settings() {
       <Card tone="blue">
         <T kind="heading">Sarvam AI</T>
         <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
-        <T kind="small">Recordings, text and photos you submit for AI processing go through Cloudflare to Sarvam.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway on Vercel to Sarvam.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
 

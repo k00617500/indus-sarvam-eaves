@@ -8,7 +8,7 @@ export const SECTIONS: [string, string][] = [
   ['Camera and photos', 'Taking a photo does not upload it. Read with AI sends a resized copy. Offline reading stays in the browser. If your device has no voice for a language, your browser’s online voice may read it, and its provider receives the text. When a phone uses device speech, the phone\u2019s own voice engine does it, and some engines use the network.'],
   ['Location', 'Live GPS works on the map after you turn it on. The position stays in memory until you stop or leave. Choosing a pin rounds it to 0.1 degrees before you attach it to a post.'],
   ['Posts', 'Posts and photos stay on your device until you share. Anyone who receives your post file can see and forward your text, photo and approximate pin. Deleting your copy cannot erase shared copies.'],
-  ['Downloads', 'The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.'],
+  ['Downloads', 'Opening the live map loads map pictures from CARTO, which then sees your IP address and the area shown. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.'],
   ['Limits', 'Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers.'],
   ['Policy', 'Dated 25 December 2026.'],
 ]

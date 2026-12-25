@@ -102,7 +102,7 @@ export default function Landing() {
     </Card>
     <View style={{ gap: 8, maxWidth: 720 }}>
       <T kind="heading">Your privacy</T>
-      <T>Progress stays on your device. Built-in phrases and practice work offline once loaded. Online tools send the text, recordings or photos you submit through Cloudflare to Sarvam.</T>
+      <T>Progress stays on your device. Built-in phrases and practice work offline once loaded. Online tools send the text, recordings or photos you submit through the eaves gateway on Vercel to Sarvam.</T>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>
       <Wordmark /><Button kind="plain" label="Help and privacy" onPress={() => router.push('/privacy')} />

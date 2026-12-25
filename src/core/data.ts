@@ -5,12 +5,14 @@ import { isLang, PLACES, type Lang } from './places'
 
 export type Mode = 'recognise' | 'produce'
 export interface Skill { p: number; tries: number; last: number; v: number }
-export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean; assisted: boolean; scene: Scene | null; at: number }
+export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean; assisted: boolean; scene: Scene | null; at: number; /** Estimate just before answering, to check the model. */ was?: number; /** The wrong phrase chosen, if any. */ picked?: string }
 export interface Saved extends Term { lang: Lang; at: number }
 export interface Translation { lang: Lang; source: string; native: string; roman: string; at: number }
 export interface Profile {
   name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
+  /** A small photo kept on this device. */
+  avatar?: string
 }
 export interface Data {
   version: 2
@@ -29,7 +31,7 @@ export interface Data {
   history: Translation[]
 }
 export const EMPTY: Data = {
-  version: 2, onboarded: false, theme: 'system',
+  version: 2, onboarded: false, theme: 'dark',
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
   heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
 }
@@ -63,6 +65,7 @@ export function parseData(json: string | null): Data | null {
   if (typeof profile.target !== 'string' || (profile.target && !isLang(profile.target))) profile.target = ''
   const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter(isLang) : []
   profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
+  if (profile.avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar)) delete profile.avatar
   if (typeof profile.native !== 'string') profile.native = ''
   profile.also = Array.isArray(profile.also) ? [...new Set(profile.also.filter(k => typeof k === 'string' && k !== profile.native))] : []
   if (!Array.isArray(profile.purposes)) profile.purposes = []
