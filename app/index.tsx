@@ -1,23 +1,26 @@
 import { Preview } from '../src/features/Preview'
 import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
-import { Platform, Pressable, useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import { GlassPage } from '../src/design/GlassPage'
 import { Button, Note, Row, T, Wordmark } from '../src/design/ui'
 import { useTheme } from '../src/design/theme'
-import { Globe, greeting } from '../src/motion/Globe'
+import { Globe } from '../src/motion/Globe'
+import { PINS } from '../src/motion/pins'
+import { LANGUAGES } from '../src/core/places'
+import { PlayerBar } from '../src/features/Player'
+import { say } from '../src/features/useSay'
 import { HelloTicker } from '../src/motion/Hello'
 import { Cross } from '../src/motion/Cross'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
-import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useInstall } from '../src/platform/install'
 import { useApp } from '../src/state'
 
 const TOOLS = [
-  ['Listen', 'Record a short clip, with permission. Eaves names the likely language, shows the meaning and picks words worth keeping.'],
-  ['Scan', 'Photograph a sign or menu. The text is read by AI, or offline in your browser, and you can correct it before translating.'],
-  ['Translate', 'Say it in English or Filipino. Show the answer full screen, or play it aloud.'],
+  ['Listen', 'Record what you hear. Eaves names the language, writes the words down, shows the meaning and keeps the recording on your device.'],
+  ['Scan', 'Point the camera at signs or a menu. Each text gets its own box, language and translation, and you can correct it.'],
+  ['Translate', 'Type or speak in any language. Read the answer, show it full screen, or play it in your own voice.'],
   ['Learn', 'Short practice that brings back what you miss and picks the next scene for you.'],
 ] as const
 
@@ -34,11 +37,12 @@ export default function Landing() {
   const [showHow, setShowHow] = useState(false)
   const [tool, setTool] = useState(0)
   const [city, setCity] = useState(-1)
+  const pin = PINS[city]
   const open = () => router.push(app.data.onboarded ? '/app' : '/onboarding')
-  return <GlassPage header={
+  return <View style={{ flex: 1 }}><GlassPage bare header={
     <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: pad, paddingVertical: 12, flexWrap: 'nowrap' }}>
       <Wordmark />
-      <Row style={{ flexWrap: 'nowrap' }}><ThemeToggle />{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
+      <Row style={{ flexWrap: 'nowrap' }}>{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
     </Row>
   } content={{ maxWidth: 1180, paddingHorizontal: pad, paddingVertical: wide ? 48 : 32, gap: wide ? 58 : 34, overflow: 'hidden' }}>
     <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 12 : 16, alignItems: wide ? 'center' : 'stretch' }}>
@@ -53,8 +57,11 @@ export default function Landing() {
         </Reveal>
       </View>
       <Reveal index={1} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
-        <Globe size={short ? Math.max(180, height - 130) : wide ? page * .43 : Math.min(296, page)} show={city} />
-        {Platform.OS === 'web' && <Button kind="plain" icon="globe" label={city < 0 ? 'Drag to spin, or tap to meet a city' : greeting(city)} onPress={() => setCity(city + 1)} />}
+        <Globe size={short ? Math.max(180, height - 130) : wide ? Math.min(500, page * .43) : Math.min(320, page)} show={city} onPick={i => setCity(i === city ? -1 : i)} />
+        <View accessibilityLiveRegion="polite" style={{ minHeight: 76, alignItems: 'center', gap: 4 }}>
+          {pin ? <><T kind="label">{pin.city}, {pin.country}</T><Row style={{ justifyContent: 'center' }}><Button kind="plain" icon="volume-2" label={`${pin.hello} · ${LANGUAGES[pin.lang]}`} onPress={() => void say(pin.hello, pin.lang)} /><Button kind="plain" icon="chevron-right" label="Next place" onPress={() => setCity((city + 1) % PINS.length)} /></Row></>
+            : <Button kind="plain" icon="map-pin" label="Drag to spin. Tap a pin to meet a place" onPress={() => setCity(0)} />}
+        </View>
       </Reveal>
     </View>
     <HelloTicker />
@@ -75,7 +82,7 @@ export default function Landing() {
     <View style={{ gap: 18 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <T kind="title">Pin where you heard it</T>
-        <Button label="Open the map" icon="map-pin" onPress={() => router.push('/app/map')} />
+        <Button label="Open the map" icon="map-pin" onPress={() => router.push('/app/maps')} />
       </Row>
       <WorldMap width={page} />
     </View>
@@ -86,11 +93,11 @@ export default function Landing() {
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
         <T kind="heading">Yours stays yours</T>
-        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Listening, scanning, open translation and spoken phrases go through the eaves service on Vercel to Sarvam, and only then is audio, a photo or text sent. Community posts are public and stored on Vercel. Map pictures come from CARTO.</T>
+        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam and Google Gemini. Community posts are public. Street maps come from OpenStreetMap.</T>
       </View>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>
       <Wordmark /><Button kind="plain" label="Help and privacy" onPress={() => router.push('/privacy')} />
     </Row>
-  </GlassPage>
+  </GlassPage><PlayerBar /></View>
 }

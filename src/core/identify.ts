@@ -1,0 +1,109 @@
+/**
+ * Which language are these words in? Runs on the device: the writing system first, then a small trained
+ * model inside each writing system that several languages share. Trained by training/train_identify.py.
+ */
+export interface Guess { code: string; share: number }
+interface Model { langs: string[]; vocab: string; scale: number; weights: string[]; index?: Map<string, number> }
+
+const SCRIPTS: [RegExp, string | string[]][] = [
+  [/[\u3040-\u30ff]/gu, 'ja'], [/[\uac00-\ud7af]/gu, 'ko'], [/\p{Script=Han}/gu, 'zh'], [/\p{Script=Greek}/gu, 'el'], [/\p{Script=Hebrew}/gu, 'he'],
+  [/\p{Script=Thai}/gu, 'th'], [/\p{Script=Ethiopic}/gu, 'am'], [/\p{Script=Gurmukhi}/gu, 'pa-IN'], [/\p{Script=Gujarati}/gu, 'gu-IN'], [/\p{Script=Oriya}/gu, 'od-IN'],
+  [/\p{Script=Tamil}/gu, 'ta-IN'], [/\p{Script=Telugu}/gu, 'te-IN'], [/\p{Script=Kannada}/gu, 'kn-IN'], [/\p{Script=Malayalam}/gu, 'ml-IN'],
+  [/\p{Script=Khmer}/gu, 'km'], [/\p{Script=Lao}/gu, 'lo'], [/\p{Script=Myanmar}/gu, 'my'], [/\p{Script=Sinhala}/gu, 'si'], [/\p{Script=Georgian}/gu, 'ka'], [/\p{Script=Armenian}/gu, 'hy'],
+  [/\p{Script=Latin}/gu, ['Latin']], [/\p{Script=Cyrillic}/gu, ['Cyrillic']], [/\p{Script=Arabic}/gu, ['Arabic']], [/\p{Script=Devanagari}/gu, ['Devanagari']], [/\p{Script=Bengali}/gu, ['Bengali']],
+]
+let models: Promise<Record<string, Model>> | undefined
+const load = () => (models ??= import('../content/identify.json').then(m => ((m as { default?: unknown }).default ?? m) as Record<string, Model>))
+
+/** Must stay identical to clean() in training/train_identify.py. */
+const clean = (text: string) => ' ' + text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\s]/gu, ' ').split(/\s+/u).filter(Boolean).join(' ') + ' '
+function grams(text: string) {
+  const t = [...clean(text)], out = clean(text).split(' ').filter(Boolean).map(w => '=' + w)
+  for (let n = 1; n <= 4; n++) for (let i = 0; i + n <= t.length; i++) { const g = t.slice(i, i + n).join(''); if (g !== ' ') out.push(g) }
+  return out
+}
+
+function score(model: Model, text: string): Guess[] {
+  model.index ??= new Map(model.vocab.split('\t').map((g, i) => [g, i]))
+  const total = model.langs.map(() => 0)
+  let known = 0
+  for (const g of grams(text)) {
+    const at = model.index.get(g)
+    if (at === undefined) continue
+    known++
+    model.weights.forEach((row, l) => { total[l]! += (row.charCodeAt(at) - 160) * model.scale })
+  }
+  // Nigerian Pidgin shares most words with English, so it needs one of its own words.
+  const pidgin = model.langs.indexOf('pcm')
+  if (pidgin >= 0 && !/\b(dey|abeg|wetin|sabi|una|wahala|wey|don|dem)\b/i.test(text)) total[pidgin]! -= 60
+  // Every letter is counted in about five overlapping pieces, so the evidence is divided to keep the shares honest.
+  const top = Math.max(...total), power = total.map(v => Math.exp((v - top) / 5)), sum = power.reduce((a, b) => a + b, 0)
+  return known ? model.langs.map((code, i) => ({ code, share: power[i]! / sum })).sort((a, b) => b.share - a.share) : []
+}
+
+/** Likely languages, best first. Empty when there are no letters. */
+export async function identify(text: string): Promise<Guess[]> {
+  const found = SCRIPTS.map(([range, is]) => ({ is, n: text.match(range)?.length ?? 0 })).filter(s => s.n)
+  if (!found.length) return []
+  // Japanese mixes in Chinese characters, so any kana decides it.
+  if (found.some(s => s.is === 'ja') && !found.some(s => s.is === 'ko')) return [{ code: 'ja', share: 1 }]
+  const best = found.sort((a, b) => b.n - a.n)[0]!
+  if (typeof best.is === 'string') return [{ code: best.is, share: 1 }]
+  const model = (await load())[best.is[0]!]
+  return model ? score(model, text).filter(g => g.share >= .005).slice(0, 5) : []
+}
+
+export interface Piece { text: string; code: string }
+/** Splits speech that moves between languages. A piece needs four words and clear evidence to count as a switch. */
+export async function pieces(text: string): Promise<Piece[]> {
+  const whole = (await identify(text))[0]
+  if (!whole) return []
+  const out: Piece[] = []
+  for (const line of text.split(/(?<=[.!?।？！。,;])\s+/u)) {
+    const words = line.split(/\s+/)
+    const guess = words.length >= 4 || /[^\u0000-\u024f]/u.test(line) ? (await identify(line))[0] : undefined
+    const code = guess && guess.share > .9 ? guess.code : out.at(-1)?.code ?? whole.code
+    const last = out.at(-1)
+    if (last?.code === code) last.text += ' ' + line; else out.push({ text: line, code })
+  }
+  return out
+}
+
+/** One shape for every service's code: "fil-PH" and "tgl" are both "tl", "hi" is "hi-IN". */
+export function sameCode(raw: string): string {
+  const code = raw.trim(), short = code.toLowerCase().split(/[-_]/)[0]!
+  const alias: Record<string, string> = { fil: 'tl', tgl: 'tl', cmn: 'zh', yue: 'yue', iw: 'he', in: 'id', or: 'od-IN', od: 'od-IN', msa: 'ms', arb: 'ar', swh: 'sw', eng: 'en', spa: 'es', fra: 'fr', deu: 'de', por: 'pt', ita: 'it', jpn: 'ja', kor: 'ko' }
+  const indian = ['hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'as', 'ur', 'ne', 'kok', 'ks', 'sd', 'sa', 'sat', 'mni', 'brx', 'mai', 'doi']
+  return alias[short] ?? (indian.includes(short) ? short + '-IN' : short)
+}
+
+/** What each listener reported about one clip. */
+export interface Reports {
+  /** Sarvam Saaras. It knows Indian languages and English only, and writes anything else as if it were one of them. */
+  sarvam?: { transcript: string; code: string; sure: number } | null
+  /** Gemini, which hears many more languages. */
+  gemini?: { transcript: string; languages: { code: string; confidence: number }[] } | null
+}
+const SAARAS = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN', 'od-IN', 'en', 'as-IN', 'ur-IN', 'ne-IN', 'kok-IN', 'ks-IN', 'sd-IN', 'sa-IN', 'sat-IN', 'mni-IN', 'brx-IN', 'mai-IN', 'doi-IN'])
+export const heardBySarvam = (code: string) => SAARAS.has(code)
+
+/** Weighs every opinion. The shares add up to 1, and two that disagree leave a low share for the winner. */
+export async function decideLanguage({ sarvam, gemini }: Reports): Promise<Guess[]> {
+  const votes = new Map<string, number>()
+  const vote = (code: string, weight: number) => { if (code && weight > 0) votes.set(code, (votes.get(code) ?? 0) + weight) }
+  const words = gemini?.transcript || sarvam?.transcript || ''
+  const read = await identify(words), first = read[0]
+  const count = words.trim().split(/\s+/).length
+  // A word or two says little; a sentence says a lot.
+  for (const g of read) vote(g.code, g.share * Math.min(1, count / 6))
+  for (const l of gemini?.languages.slice(0, 5) ?? []) vote(sameCode(l.code), 1.4 * Math.max(0, Math.min(1, l.confidence)))
+  if (sarvam?.code) {
+    const code = sameCode(sarvam.code)
+    // Its "English" is trusted only if the words it wrote read as English too.
+    const own = first && !gemini ? read.find(g => g.code === code)?.share ?? 0 : 1
+    const other = gemini?.languages[0] && !SAARAS.has(sameCode(gemini.languages[0].code))
+    vote(code, sarvam.sure * (other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
+  }
+  const sum = [...votes.values()].reduce((a, b) => a + b, 0)
+  return [...votes].map(([code, v]) => ({ code, share: v / sum })).sort((a, b) => b.share - a.share).slice(0, 5)
+}

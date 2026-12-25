@@ -2,13 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { Linking, Text, TextInput, View } from 'react-native'
 import { tagsIn } from '../core/posts'
 import { sans, useTheme } from '../design/theme'
-import { Button, Card, Chips, Field, IconButton, Note, Row, T } from '../design/ui'
+import { Button, Card, Chips, Field, IconButton, Note, Row, T, useLayout } from '../design/ui'
 import { act, loadFeed, newSecret, type FeedView } from '../providers/social'
 import type { Action } from '../../worker/social'
 import { useApp } from '../state'
 import { useRouter } from 'expo-router'
 import { Avatar } from './Avatar'
+import { ChallengeRail } from './ChallengeRail'
 import { Challenges } from './Challenges'
+import { Hold } from './Hold'
+import { handOff } from './handoff'
+import { copyText } from '../platform/share'
+import { nameOf } from '../core/languages'
 import { LANGUAGES } from '../core/places'
 import { act as move } from '../motion/fx'
 import { SearchBar } from './SearchBar'
@@ -72,7 +77,9 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const addTag = (t: string) => setText(v => (v.toLowerCase().includes(t.toLowerCase()) || v.length + t.length > 498 ? v : (v.trimEnd() + ' ' + t).trimStart() + ' '))
   const tweet = (words: string) => void Linking.openURL('https://x.com/intent/post?text=' + encodeURIComponent(words + ' @SarvamAI @SarvamForDevs #SarvamYearEndHackathon'))
   const tag = (t: string) => <Button key={t} label={t} onPress={() => addTag(t)} />
-  return <>
+  const { content } = useLayout()
+  const wide = content >= 880
+  const main = <>
     <Card>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         <Avatar uri={avatar} name={name || 'You'} size={44} />
@@ -82,14 +89,14 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
           {tab === 'feed' && <>
             <TextInput accessibilityLabel="Write a post" value={text} onChangeText={setText} multiline maxLength={500} placeholder="What did you learn today?" placeholderTextColor={c.muted}
               style={{ minHeight: 76, borderRadius: 12, fontFamily: sans, fontSize: 18, lineHeight: 27, color: c.ink, textAlignVertical: 'top' }} />
-            {attach && latest && <View style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12 }}><T kind="small">{LANGUAGES[latest.lang]}</T><T kind="script">{latest.native}</T></View>}
+            {attach && latest && <View style={{ borderLeftWidth: 2, borderColor: c.accent, paddingLeft: 12 }}><T kind="small">{nameOf(latest.lang)}</T><T kind="script">{latest.native}</T></View>}
             {popular.length > 0 && <><T kind="small">Popular tags</T><Chips>{popular.map(tag)}</Chips></>}
             <T kind="small">Suggested tags</T><Chips>{starters.slice(0, 6).map(tag)}</Chips>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', borderTopWidth: 1, borderColor: c.rim, paddingTop: 12 }}>
               <IconButton icon="image" label="Post a photo on this device" onPress={() => router.push('/app/journal')} />
               {latest && <IconButton icon="repeat" active={attach} label={attach ? 'Remove my last translation' : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
               <T kind="small" style={{ marginLeft: 'auto' }}>{text.length} / 500</T>
-              <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => { if (!sent) void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? LANGUAGES[latest.lang] : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } }) }} />
+              <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => { if (!sent) void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? nameOf(latest.lang) ?? '' : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } }) }} />
             </View>
             <T kind="small">Anyone using eaves can read your post and handle. Photos stay on this device, under On this device.</T>
           </>}
@@ -101,7 +108,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
       </View>
       <Note text={note} />
     </Card>
-    {tab === 'duels' && <Challenges duels={feed?.duels ?? []} busy={busy} send={send} />}
+    {tab === 'duels' && <Challenges duels={feed?.duels} busy={busy} send={send} />}
     {tab === 'board' && <Card>
       <T kind="heading">Leaderboard</T>
       {!feed?.board.length && <T kind="small">No scores yet. Be the first.</T>}
@@ -119,10 +126,16 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
       {shown.length > 1 && <View {...move('hop')} style={{ flexDirection: 'row', gap: 8 }}><Button label="Latest" selected={sort === 'new'} onPress={() => setSort('new')} /><Button label="Top" selected={sort === 'top'} onPress={() => setSort('top')} /></View>}
       {feed && !shown.length && <T kind="small">{q ? 'Nothing matches.' : 'No posts yet. Start the first thread.'}</T>}
       {shown.map(p => <Card key={p.id}>
+        <Hold title={`@${p.by}`} acts={[
+          { label: 'Reply', icon: 'message-circle', run: () => { setReplying(p.id); setReply(`@${p.by} `) } },
+          { label: 'Copy', icon: 'copy', run: () => void copyText([p.text, p.phrase].filter(Boolean).join('\n')) },
+          { label: 'Open in Translate', icon: 'repeat', run: () => { handOff(p.phrase || p.text, 'unknown'); router.push('/app/translate') } },
+          p.mine ? { label: 'Delete post', icon: 'trash-2', danger: true, confirm: 'The post and its replies are removed for everyone. This cannot be undone.', run: () => void send({ type: 'delete', id: p.id }, 'Deleted.') }
+            : { label: 'Report post', icon: 'flag', danger: true, run: () => void send({ type: 'report', id: p.id }, 'Reported.') }]}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Avatar uri={p.mine ? avatar : undefined} name={p.by} size={40} />
           <View style={{ flex: 1 }}><T kind="strong">@{p.by}</T><T kind="small">{new Date(p.at).toLocaleString()}</T></View>
-        </View>
+        </View></Hold>
         {!!p.text && <Rich text={p.text} onTag={setQuery} />}
         {!!p.phrase && <><T kind="label">{p.language}</T><T kind="script">{p.phrase}</T></>}
         {p.replies.map(r => <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingLeft: 8 }}>
@@ -133,8 +146,6 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
           <Button kind="plain" icon="message-circle" label={`${p.replies.length}`} onPress={() => { setReplying(replying === p.id ? '' : p.id); setReply(`@${p.by} `) }} />
           <Button kind="plain" icon="repeat" label={`${p.reposts}`} selected={p.reposted} disabled={busy} onPress={() => void send({ type: 'repost', id: p.id })} />
           {p.mine && <Button kind="plain" icon="twitter" label="Share on X" onPress={() => tweet([p.text, p.phrase].filter(Boolean).join(' ').slice(0, 180))} />}
-          {p.mine ? <Button kind="plain" icon="trash-2" label="Delete" disabled={busy} onPress={() => void send({ type: 'delete', id: p.id }, 'Deleted.')} />
-            : <Button kind="plain" icon="flag" label="Report" disabled={busy} onPress={() => void send({ type: 'report', id: p.id }, 'Reported.')} />}
         </Row>
         {replying === p.id && <>
           <Field label="Your reply" value={reply} onChangeText={setReply} maxLength={300} />
@@ -144,4 +155,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
     </>}
     {account && tab === 'feed' && <Button kind="danger" label={leaving ? 'Tap again to remove it all' : 'Remove everything I shared'} disabled={busy} onPress={() => { if (leaving) void send({ type: 'leave' }, 'Your public posts, replies, challenges and score are removed.'); setLeaving(!leaving) }} />}
   </>
+  if (tab !== 'feed') return main
+  return wide ? <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}><View style={{ flex: 1, minWidth: 0, gap: 16 }}>{main}</View><View style={{ width: 320, gap: 16 }}><ChallengeRail feed={feed} /></View></View>
+    : <><ChallengeRail feed={feed} />{main}</>
 }

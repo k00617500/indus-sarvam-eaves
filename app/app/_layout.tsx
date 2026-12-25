@@ -7,6 +7,7 @@ import { Glyph, type Icon } from '../../src/design/Glyph'
 import { GROUPS, groupOf, toggleMenu } from '../../src/design/menu'
 import { sans, useTheme } from '../../src/design/theme'
 import { Mark, T, useLayout } from '../../src/design/ui'
+import { PlayerBar } from '../../src/features/Player'
 import { Avatar } from '../../src/features/Avatar'
 import { useReducedMotion } from '../../src/motion/useReducedMotion'
 import { useApp } from '../../src/state'
@@ -122,6 +123,7 @@ export default function Shell() {
       <View style={{ flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: side ? 24 : 0, backgroundColor: side ? c.panel : c.bg }}>
         {app.storageError ? <T kind="small" color={c.danger} center>{app.storageError}</T> : null}
         <Page key={path} from={before.current.from}><Slot /></Page>
+        <PlayerBar />
       </View>
       {!side && <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingVertical: 4 }}>
         {width > 0 && <Marker index={index} wide={false} step={step} />}{items}

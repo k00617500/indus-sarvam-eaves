@@ -11,14 +11,14 @@ const release = process.argv.includes('--cloudflare')
 const output = release ? '.expo/cloudflare' : 'dist'
 const base = release ? '' : process.env.EAVES_BASE || ''
 rmSync(output, { recursive: true, force: true })
-execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdio: 'inherit', env: { ...process.env, EAVES_BASE: base, EXPO_PUBLIC_OCR_PACKS: JSON.stringify(packs) } })
+execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdio: 'inherit', env: { ...process.env, EAVES_BASE: base, EXPO_PUBLIC_LOCAL_GATEWAY:base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'1':'0', EXPO_PUBLIC_OCR_PACKS: JSON.stringify(packs) } })
 
 // The router's sample icons are never shown, so they are left out.
 rmSync(join(output, 'assets/node_modules/expo-router'), { recursive: true, force: true })
 rmSync(join(output, 'metadata.json'), { force: true })
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
-html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.basemaps.cartocdn.com; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
+html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Hear it. Understand it. Speak it.">
   <link rel="manifest" href="${base}/manifest.webmanifest">

@@ -4,13 +4,14 @@ import { Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
 import { isIndian, LANGUAGES } from '../../src/core/places'
-import { canVoice, sarvamCode } from '../../src/core/support'
+import { sarvamCode } from '../../src/core/support'
 import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
 import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T, Chips, useLayout } from '../../src/design/ui'
+import { forget } from '../../src/platform/audio'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { romanise, transcribe, translate } from '../../src/providers/sarvam'
+import { hear, romanise, translate } from '../../src/providers/sarvam'
 import { play } from '../../src/platform/sound'
 import { Turn } from '../../src/motion/Turn'
 import { Swipe } from '../../src/motion/Swipe'
@@ -106,11 +107,11 @@ function Recall({ scene }: { scene: Scene }) {
     move()
   }
   const rec = useRecording(async clip => {
-    setNote('Listening…')
+    setNote('Listening…'); forget(clip.uri)
     try {
-      const { transcript } = await transcribe(clip, 'transcribe', sarvamCode(app.lang))
+      const heard = await hear(clip, app.lang), transcript = heard.sarvam?.transcript || heard.gemini?.transcript || ''
       if (askedAt.current !== turn.current) return
-      answer(similarity(transcript, line.native) >= 0.7, `Sarvam heard “${transcript}”.`)
+      answer(similarity(transcript, line.native) >= 0.7, `Heard “${transcript}”.`)
     } catch (e) { setNote(errorText(e)) }
   }, setNote)
   cancelRec.current = rec.cancel
@@ -127,7 +128,7 @@ function Recall({ scene }: { scene: Scene }) {
       <Field label="Type it in Latin letters or the local script" value={typed} onChangeText={setTyped} autoCapitalize="none" />
       <Row>
         <Button kind="primary" label="Check" disabled={!typed.trim()} onPress={() => answer(Math.max(similarity(typed, line.roman), similarity(typed, line.native)) >= 0.75, '')} />
-        {canVoice(app.lang) && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : () => { askedAt.current = turn.current; void rec.start() }} />}
+        <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : () => { askedAt.current = turn.current; void rec.start() }} />
       </Row>
       <Row>
         <Button kind="plain" label="Hint" disabled={hinted || revealed} onPress={() => setHinted(true)} />
@@ -135,7 +136,7 @@ function Recall({ scene }: { scene: Scene }) {
         <Button kind="plain" icon="volume-2" label="Hear" onPress={() => { setHinted(true); void say(line.native, app.lang) }} />
         <Button kind="plain" label="Skip" onPress={skip} />
       </Row>
-      {canVoice(app.lang) && <T kind="small">Say it sends your recording to Sarvam when you stop.</T>}
+      <T kind="small">Say it sends your recording to Sarvam and Google when you stop.</T>
       <Note text={note || sayError} />
     </Card>
     </Swipe>)
@@ -297,7 +298,7 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
       const done = list.every(p => Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')) >= MASTERED)
       const on = s === scene
       return <Pressable key={s} accessibilityRole="button" accessibilityLabel={SCENES[s]} accessibilityState={{ selected: on }} onPress={() => onPick(s)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: on ? c.tint : c.card, opacity: pressed ? 0.7 : 1 })}>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: on ? c.tint : c.card, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
           <Glyph name={done ? 'check' : on ? 'play' : 'star'} size={18} color={on || done ? c.accent : c.muted} />
         </View>

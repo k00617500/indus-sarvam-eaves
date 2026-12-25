@@ -22,9 +22,9 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 ## Tour
 
-![Discover in light mode](docs/media/discover.png)
+![Translate a phrase](docs/media/translate-web.png)
 
-[Dark mode](docs/media/discover-dark.png) · [Landing page](docs/media/landing.png) · [World map](docs/media/map.png)
+[Street map](docs/media/manila-web.png) · [Progress](docs/media/progress-web.png)
 
 ## The story
 
@@ -54,6 +54,8 @@ npm install
 $env:EAVES_BASE='/eaves'; npm run build:web
 ```
 
+By default the preview uses the hosted API. For a local AI gateway, use Node 24 with a private `.env` file containing `SARVAM_KEY`. In a separate terminal run `npm run gateway:local`. Set `$env:EAVES_LOCAL_GATEWAY='1'` before building with the XAMPP base above. Only http://localhost can call that loopback server. It counts requests in .expo and runs independently of the hosted quota. Community still uses the hosted feed. Keep the gateway running while testing. Never include secrets in public Expo variables.
+
 Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The folder must be named `eaves`.
 
 </details>
@@ -72,33 +74,36 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 
 ## Features
 
-| | On your device | With [Sarvam](https://indus.sarvam.ai), built in |
+| | On your device | Online, through the gateway |
 |---|---|---|
-| **Listen** | | Likely language, meaning, words worth learning |
-| **Scan** | Read signs on the device, 10 Indian scripts and English (web) | Signs, menus, forms and pages |
-| **Translate** | 42 built-in phrases, full-screen "show them" card | English or Filipino input for supported pairs |
-| **Learn** | Say it, understand it, match, in 25 languages | Sarvam voices, spoken answers, additional supported languages |
-| **Progress** | Estimates, history, share card | |
+| **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
+| **Scan** | Print reader for 10 Indian scripts and English (web) | A box, language and translation for each sign or label |
+| **Translate** | 42 built-in phrases, language detection as you type | More than 100 languages, typed or spoken |
+| **Your voice** | Samples stay here | Hear translations in your own voice (Sarvam and Google, both beta) |
+| **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
+| **Learn** | Say it, understand it, match, in 25 languages | AI voices, spoken answers |
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - 41 featured language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
-- Map & posts uses CARTO in light and dark, drawn as pixels, and a built-in outline without a key. Tap anywhere to pin a location or turn on live GPS. Share an individual post as a file and open it on another device. That timeline is local. Community is the public feed, with popular tags and a leaderboard.
+- Maps starts with a bundled pixel map. Select a city to zoom to street tiles from OpenStreetMap. Live GPS is optional. The private journal stores photos, text and rounded pins. Community supports public threads, five-question challenges and self-reported scores.
 
 ## Built with Sarvam
 
-Every online feature runs on Sarvam, through one small gateway ([`api/gateway.ts`](api/gateway.ts)).
+Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)).
 
 | Sarvam product | What it does in eaves | Code |
 |---|---|---|
-| **Saaras** v4 | Turns a clip into text, names the language, and gives the English meaning | [`listen.tsx`](app/app/listen.tsx) |
-| **Sarvam Prism** | Second opinion on the language with a probability for each, and the situation it is about, which becomes the next lesson | [`policy.ts`](worker/policy.ts) |
+| **Saaras** v4 | Turns a clip into text, names the language, and gives the English meaning | [`gateway.ts`](worker/gateway.ts) |
 | **Sarvam 105B** | Picks the words worth learning, and translates pairs the translation models do not cover | [`policy.ts`](worker/policy.ts) |
 | **Mayura and Sarvam Translate** | Translation and Latin-letter spelling | [`translate.tsx`](app/app/translate.tsx) |
+| **Voice clone** (beta) | Reads a translation in the person's own voice, for 11 Indian languages and English | [`gateway.ts`](worker/gateway.ts) |
 | **Bulbul** v4 | Says phrases aloud | [`useSay.ts`](src/features/useSay.ts) |
 | **Token Factory** (Gemma 4) | Reads a sign from a photo | [`scan.tsx`](app/app/scan.tsx) |
-| **Document AI** | Reads a menu, form or full page in reading order | [`gateway.ts`](api/gateway.ts) |
+| **Document AI** | Reads a menu, form or full page in reading order | [`gateway.ts`](worker/gateway.ts) |
 
-If a Sarvam language model fails, the gateway asks Google Gemini the same question, when a key for it is set.
+**Google Gemini** covers what Sarvam does not: it listens beside Saaras for languages outside India, marks each block of text in a photo, and translates and speaks non-Indian languages. If one service fails, the other is tried where it can do the job.
+
+**Language detection** combines three answers: Saaras, Gemini and a small Naive Bayes model on the device, trained on 32 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
 
 Offline lessons are built in for Hindi, Tamil, Bengali, Telugu, Marathi and Kannada. Listening and translation also cover the other Indian languages Sarvam supports.
 
@@ -107,11 +112,12 @@ Offline lessons are built in for Hindi, Tamil, Bengali, Telugu, Marathi and Kann
 ```mermaid
 flowchart LR
   A[Tap record, with permission] --> B[Noise gate on device]
-  B --> C[Sarvam Saaras: language and text]
-  C --> P[Sarvam Prism: second opinion and situation]
-  P --> F
-  C --> D[Bayes: place guess + evidence]
-  C --> E[Translation and useful words]
+  B --> C[Sarvam Saaras]
+  B --> P[Google Gemini]
+  C --> L[On-device language check picks one]
+  P --> L
+  L --> D[Bayes: place guess + evidence]
+  L --> E[Translation and useful words]
   E --> F[Practice]
   F --> G[Knowledge Tracing per phrase]
   G --> H[Thompson sampling picks the next scene]
@@ -148,16 +154,18 @@ docs/           architecture, costs, QA, security, release
 
 ## Privacy
 
-There is no account or analytics. Progress stays on your device. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the Sarvam key, keeps call counts and short-lived scrambled network addresses for the rate limit, and stops at 100 calls a day and 10 a minute per visitor. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
+There is no account or analytics. Progress stays on your device. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the keys, keeps call counts and short-lived scrambled network addresses for the rate limit, and stops at 100 calls a day and 10 a minute per visitor. Eaves never identifies who is speaking, and copies a voice only for its owner, who ticks a box and says so aloud. Details in [PRIVACY.md](PRIVACY.md).
 
 **Never commit a key.** `.env` is ignored.
 
 ## Status
 
-- [x] 38 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 50 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
-- [ ] Prism and Document AI with a real key
+- [ ] Filipino, Cebuano and Ilocano speech with real keys
+- [ ] Own-voice speech with real keys
+- [ ] Document AI with a real key
 - [ ] A test with a real microphone and camera
 - [ ] A test on a real phone
 - [ ] Native-speaker check of the phrase packs

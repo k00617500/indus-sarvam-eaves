@@ -6,6 +6,7 @@ export const INDIAN = {
 /** Every language a person can choose to learn. What eaves can do with each is in `support`. */
 export const LANGUAGES = {
   ...INDIAN,
+  ceb: 'Cebuano', hil: 'Hiligaynon', ilo: 'Ilocano', it: 'Italian', nl: 'Dutch', sv: 'Swedish', pl: 'Polish', uk: 'Ukrainian', el: 'Greek', ms: 'Malay', he: 'Hebrew', fi: 'Finnish',
   en: 'English', zh: 'Mandarin Chinese', es: 'Spanish', ar: 'Modern Standard Arabic', fr: 'French', pt: 'Portuguese', id: 'Indonesian',
   'ur-IN': 'Urdu', ru: 'Russian', de: 'German', ja: 'Japanese', pcm: 'Nigerian Pidgin', arz: 'Egyptian Arabic', vi: 'Vietnamese',
   sw: 'Swahili', ha: 'Hausa', tr: 'Turkish', pnb: 'Western Punjabi', tl: 'Tagalog', yue: 'Cantonese', wuu: 'Wu Chinese', fa: 'Persian (Farsi)',
@@ -67,6 +68,7 @@ export const SPOTS = [
 ].map(([place, lat, lon]) => ({ place: place as string, lat: lat as number, lon: lon as number }))
 
 export const NATIVE_NAMES: Record<Lang, string> = {
+  ceb:'Bisaya', hil:'Ilonggo', ilo:'Ilokano', it:'Italiano', nl:'Nederlands', sv:'Svenska', pl:'Polski', uk:'Українська', el:'Ελληνικά', ms:'Bahasa Melayu', he:'עברית', fi:'Suomi',
   'hi-IN': 'हिन्दी', 'bn-IN': 'বাংলা', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'mr-IN': 'मराठी',
   'gu-IN': 'ગુજરાતી', 'kn-IN': 'ಕನ್ನಡ', 'ml-IN': 'മലയാളം', 'pa-IN': 'ਪੰਜਾਬੀ', 'od-IN': 'ଓଡ଼ିଆ',
   en: 'English', zh: '中文', es: 'Español', ar: 'العربية', fr: 'Français', pt: 'Português', id: 'Bahasa Indonesia', 'ur-IN': 'اردو',
@@ -77,6 +79,6 @@ export const NATIVE_NAMES: Record<Lang, string> = {
 
 /** Languages a person may already know. Filipino and Philippine languages first. */
 export const KNOWN: string[] = ['Filipino', 'English', 'Hiligaynon (Ilonggo)', 'Cebuano (Bisaya)', 'Ilocano (Ilokano)', 'Punjabi',
-  ...MOST_SPOKEN.filter(l => l !== 'en').map(l => LANGUAGES[l])]
+  ...Object.values(LANGUAGES).filter(l => !['English', 'Tagalog', 'Hiligaynon', 'Cebuano', 'Ilocano', 'Punjabi'].includes(l))]
 /** So a search for 中文 or Español finds the English name. */
 export const NATIVE_OF: Record<string, string> = Object.fromEntries((Object.keys(LANGUAGES) as Lang[]).map(l => [LANGUAGES[l], NATIVE_NAMES[l]]))

@@ -28,3 +28,14 @@ export function countryAt(p: Point) {
     return inside
   })?.name
 }
+
+/** A point inside the largest part of a country, for turning the map to it. */
+export function middleOf(name: string): Point | undefined {
+  const shape = shapes.find(s => s.name === name)
+  if (!shape) return
+  const size = (r: number[][]) => Math.abs(r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]!; return a + p[0]! * q[1]! - q[0]! * p[1]! }, 0))
+  const ring = [...(shape.rings as number[][][])].sort((a, b) => size(b) - size(a))[0]!
+  const mid = (k: number) => (Math.min(...ring.map(p => p[k]!)) + Math.max(...ring.map(p => p[k]!))) / 2
+  return { lon: mid(0) - 180, lat: 90 - mid(1) }
+}
+export const COUNTRIES = shapes.map(s => s.name).filter(n => n !== 'Antarctica').sort()

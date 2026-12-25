@@ -21,3 +21,8 @@ export const wipeData = () => run<void>('readwrite', s => s.clear())
 
 export const loadPosts = () => run<string | undefined>('readonly', s => s.get('posts'))
 export const savePosts = (json: string) => run<void>('readwrite', s => s.put(json, 'posts'))
+
+/** Sound is kept apart from the rest, so saving progress stays quick. */
+export const loadItem = (key: string) => run<string | undefined>('readonly', s => s.get(key)).then(v => v ?? null)
+export const saveItem = (key: string, value: string) => run<void>('readwrite', s => s.put(value, key))
+export const dropItem = (key: string) => run<void>('readwrite', s => s.delete(key))

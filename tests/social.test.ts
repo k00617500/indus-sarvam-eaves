@@ -47,11 +47,18 @@ it('keeps the score to beat hidden until the rival has played once', () => {
   expect(apply(f, { type: 'challenge', handle: 'mk', lang: 'hi-IN', ids: ids.slice(1), score: 4 }, 'me', 'v1', 1_000_000)).toBe('score')
   f = run(f, { type: 'challenge', handle: 'mk', to: '@Ann', lang: 'hi-IN', ids, score: 4 })
   const id = f.duels![0]!.id
-  expect(view(f, 'ann').duels[0]).toMatchObject({ forMe: true, score: null, answers: [] })
-  expect(view(f, 'bob').duels).toHaveLength(0)
+  expect(view(f, 'ann', 1_000_000).duels[0]).toMatchObject({ forMe: true, score: null, answers: [] })
+  expect(view(f, 'bob', 1_000_000).duels).toHaveLength(0)
   expect(apply(f, { type: 'answer', handle: 'bob', id, score: 5 }, 'bob', 'v3', 1_000_000)).toBe('not-yours')
   f = run(f, { type: 'answer', handle: 'ann', id, score: 5 }, 'ann', 'v2')
-  expect(view(f, 'ann').duels[0]).toMatchObject({ played: true, score: 4 })
+  expect(view(f, 'ann', 1_000_000).duels[0]).toMatchObject({ played: true, score: 4 })
   expect(apply(f, { type: 'answer', handle: 'ann', id, score: 5 }, 'ann', 'v2', 1_000_000)).toBe('played')
   expect(run(f, { type: 'leave', handle: 'mk' }).duels).toHaveLength(0)
+})
+it('closes a challenge at its deadline and then shows the result', () => {
+  const f = run(EMPTY_FEED, { type: 'challenge', handle: 'mk', lang: 'hi-IN', ids: ['greet0', 'greet1', 'way0', 'way1', 'ride0'], score: 4, days: 1 })
+  const id = f.duels![0]!.id, later = 1_000_000 + 86_400_001
+  expect(view(f, 'ann', 1_000_000).duels[0]).toMatchObject({ over: false, score: null })
+  expect(apply(f, { type: 'answer', handle: 'ann', id, score: 5 }, 'ann', 'v2', later)).toBe('ended')
+  expect(view(f, 'ann', later).duels[0]).toMatchObject({ over: true, score: 4 })
 })

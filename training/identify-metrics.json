@@ -1,0 +1,109 @@
+{
+ "languages": [
+  "ar",
+  "as-IN",
+  "bho",
+  "bn-IN",
+  "ceb",
+  "de",
+  "en",
+  "es",
+  "fa",
+  "fi",
+  "fr",
+  "ha",
+  "hi-IN",
+  "hil",
+  "id",
+  "ilo",
+  "it",
+  "mai-IN",
+  "mr-IN",
+  "ms",
+  "nl",
+  "pcm",
+  "pl",
+  "pnb",
+  "pt",
+  "ru",
+  "sv",
+  "sw",
+  "tl",
+  "tr",
+  "uk",
+  "ur-IN",
+  "vi"
+ ],
+ "words_per_piece": 8,
+ "pieces": 2580,
+ "accuracy": 0.9698,
+ "recall": {
+  "ar": 1.0,
+  "as-IN": 1.0,
+  "bho": 0.833,
+  "bn-IN": 1.0,
+  "ceb": 0.917,
+  "de": 1.0,
+  "en": 0.992,
+  "es": 0.962,
+  "fa": 1.0,
+  "fi": 1.0,
+  "fr": 0.977,
+  "ha": 0.978,
+  "hi-IN": 0.955,
+  "hil": 1.0,
+  "id": 0.887,
+  "ilo": 1.0,
+  "it": 0.986,
+  "mai-IN": 1.0,
+  "mr-IN": 1.0,
+  "ms": 0.333,
+  "nl": 0.962,
+  "pcm": 0.917,
+  "pl": 1.0,
+  "pnb": 1.0,
+  "pt": 0.951,
+  "ru": 0.986,
+  "sv": 0.985,
+  "sw": 1.0,
+  "tl": 0.986,
+  "tr": 0.947,
+  "uk": 1.0,
+  "ur-IN": 0.97,
+  "vi": 0.986
+ },
+ "mixed": [
+  [
+   "id as en",
+   8
+  ],
+  [
+   "ms as id",
+   8
+  ],
+  [
+   "pt as es",
+   6
+  ],
+  [
+   "id as ms",
+   6
+  ],
+  [
+   "hi-IN as bho",
+   5
+  ],
+  [
+   "ceb as tl",
+   4
+  ],
+  [
+   "tr as en",
+   4
+  ],
+  [
+   "fr as en",
+   3
+  ]
+ ]
+}

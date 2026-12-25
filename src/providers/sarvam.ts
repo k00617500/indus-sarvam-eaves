@@ -1,7 +1,7 @@
-/** The mobile and local builds share the published gateway. */
 import { isDemo } from '../platform/demo'
 import { canTranslate } from '../core/support'
-/** Same origin on the live site. The local preview and the phone app point at the live gateway. */
+import type { Clip } from '../core/clip'
+/** Community always uses the hosted API. XAMPP builds may opt into a loopback AI gateway. */
 const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'
 export const API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname) ? '' : LIVE) + '/api'
 
@@ -14,45 +14,57 @@ const friendly: Record<number, string> = {
   403: 'Online services are unavailable. Try a built-in phrase.',
   502: 'No reliable result came back. Try a clearer photo or shorter input.',
   429: 'Too many requests. Wait a minute and try again.',
-  503: 'Sarvam is busy. Try again in a moment.',
+  503: 'The speech or translation service is temporarily unavailable. Try again shortly.',
 }
 
-async function post<T>(path: string, body: object | FormData): Promise<T> {
+async function post<T>(path: string, body: object | FormData, signal?: AbortSignal): Promise<T> {
   if (isDemo) throw new SarvamError('Sending is switched off in this preview. Open Eaves to use it.', 0)
   const form = body instanceof FormData
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), 60_000)
+  const timer = setTimeout(() => abort.abort(), 60_000), cancel = () => abort.abort()
+  signal?.addEventListener('abort', cancel)
   let res: Response
   try {
-    res = await fetch(API + path, {
+    const gateway = typeof location !== 'undefined' && location.origin==='http://localhost' && process.env.EXPO_PUBLIC_LOCAL_GATEWAY==='1'
+      ? 'http://127.0.0.1:48163/api' : API
+    res = await fetch(gateway + path, {
       method: 'POST',
       headers: { 'x-eaves': '1', ...(form ? {} : { 'content-type': 'application/json' }) },
       body: form ? body : JSON.stringify(body),
       signal: abort.signal,
     })
   } catch {
-    throw new SarvamError('Could not reach Sarvam. Check your connection.', 0)
+    throw new SarvamError(signal?.aborted ? 'Canceled' : 'Could not reach the service. Check your connection and try again.', 0)
   } finally {
-    clearTimeout(timer)
+    clearTimeout(timer); signal?.removeEventListener('abort', cancel)
   }
   if (!res.ok) {
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
+    if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
+    if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
     if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
     throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
   }
   return res.json() as Promise<T>
 }
 
-/** Saaras: up to 30 seconds. "transcribe" keeps the language, "translate" returns English. */
-export function transcribe(file: Blob, mode: 'transcribe' | 'translate', language = 'unknown') {
-  const form = new FormData()
-  const type = file.type.split(';')[0] || 'audio/wav'
-  form.append('file', file, `clip.${type.includes('webm') ? 'webm' : type.includes('mp4') ? 'mp4' : 'wav'}`)
-  form.append('model', 'saaras:v4')
-  form.append('mode', mode)
-  form.append('language_code', language)
-  return post<{ transcript: string; language_code: string | null; language_probability?: number }>('/speech-to-text', form)
+export interface Listening {
+  sarvam: { transcript: string; code: string; sure: number } | null
+  gemini: { transcript: string; roman: string; english: string; languages: { code: string; confidence: number }[]; segments: { text: string; code: string }[] } | null
 }
+/** Sends one recording. Sarvam and Gemini listen at the same time and both answers come back. */
+export function hear(clip: Clip, language = 'unknown', signal?: AbortSignal) {
+  const form = new FormData()
+  form.append('file', clip.file, 'clip.wav')
+  form.append('language_code', language === 'en' ? 'en-IN' : language)
+  return post<Listening>('/hear', form, signal)
+}
+export interface Region { box: number[] | null; text: string; code: string; confidence: number | null; clear: boolean; translation: string }
+/** Finds each block of text in a photo, with its place, language and translation. */
+export const see = (input: string, to: string, signal?: AbortSignal) => post<{ regions: Region[]; about: string; by: string }>('/see', { input, to }, signal)
+/** Speech in the person's own voice. `voice` is the Google key, needed outside Indian languages and English. */
+export const myVoice = (text: string, to: string, sample: string, voice = '') => post<{ audio: string; by: string }>('/my-voice', { input: text.slice(0, 1000), to, sample, voice })
+export const enrolVoice = (sample: string, consent: string) => post<{ voice: string }>('/enrol', { sample, consent }).then(o => o.voice)
 
 /** Language pairs outside Mayura use a constrained translation task. */
 export const translate = (input: string, from: string, to: string) => {
@@ -69,11 +81,10 @@ export const translate = (input: string, from: string, to: string) => {
 export const romanise = (input:string, from:string) =>
   post<{transliterated_text:string}>('/transliterate',{ input:input.slice(0,1000),from }).then(o => o.transliterated_text)
 export const tts = (text:string, to:string) =>
-  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to }).then(o => o.audios[0] ?? '')
+  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); return o.audios[0] })
 export interface Term { native: string; roman: string; meaning: string }
 export const usefulTerms = (transcript:string, from:string) =>
   post<{terms:Term[]}>('/terms',{ input:transcript.slice(0,3000),from }).then(o => o.terms.slice(0,5))
-export const scanImage = (input:string) => post<{text:string; language:string; clear:boolean; by?:string}>('/scan',{input})
 /** Document AI: a menu, form or full page, in reading order. */
 export const scanPage = (input: string) => post<{ text: string; language: string; clear: boolean; by?: string }>('/document', { input })
 interface Choice { choice: string; confidence: number; probabilities: Record<string, number> }

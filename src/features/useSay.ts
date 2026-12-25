@@ -1,25 +1,26 @@
-import { useState } from 'react'
-import { playBase64 } from '../platform/audio'
-import { speakOnDevice } from '../platform/speak'
-import { canVoice, sarvamCode } from '../core/support'
+import { nameOf } from '../core/languages'
+import { sarvamCode } from '../core/support'
 import { tts } from '../providers/sarvam'
+import { canMine, sayMine } from './myVoice'
+import { playTrack, type Loaded, type Track } from './player'
 
-export function useSay() {
-  const [error, setError] = useState('')
-  const cache = useState(() => new Map<string, string>())[0]
-  async function say(text: string, lang: string) {
-    setError('')
-    try {
-      if (canVoice(lang)) {
-        const id = `${lang}|${text}`
-        const audio = cache.get(id) ?? (await tts(text, sarvamCode(lang)))
-        cache.set(id, audio)
-        await playBase64(audio)
-      } else if (!(await speakOnDevice(text, lang))) setError('No matching voice is installed. Enable this language in your device’s speech settings.')
-    } catch (e) {
-      if (!(await speakOnDevice(text, lang).catch(() => false))) setError(errorText(e))
+const cache = new Map<string, Loaded>()
+const keep = (id: string, value: Loaded) => { cache.set(id, value); if (cache.size > 40) cache.delete(cache.keys().next().value!); return value }
+/** Text read aloud: the person's own voice when it is on, then a standard voice, then the device itself. It always says which. */
+export function speechOf(text: string, lang: string, standard = false): Track {
+  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' : 'std'}|${lang}|${text}`
+  return { id, title: text, load: async () => {
+    const old = cache.get(id)
+    if (old) return old
+    let missed = ''
+    if (mine) try { return keep(id, { sound: { base64: await sayMine(text, lang) }, note: 'Your voice, made by AI' }) } catch { missed = 'Your voice did not work this time. ' }
+    try { return keep(id, { sound: { base64: await tts(text, sarvamCode(lang)) }, note: missed + 'Standard AI voice' }) }
+    catch (e) {
+      // Offline, or over the daily limit: the device can still read many languages.
+      return { device: { text, lang }, note: `${missed}Voice on this device. ${e instanceof Error ? e.message : ''}`.trim() }
     }
-  }
-  return { say, error }
+  } }
 }
+export const say = (text: string, lang: string) => playTrack({ ...speechOf(text, lang), note: nameOf(lang) ?? undefined })
+export const useSay = () => ({ say, error: '' })
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.')

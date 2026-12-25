@@ -7,7 +7,6 @@ import { Children, useEffect, useRef, type ReactNode } from 'react'
 import { act, fx } from '../motion/fx'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
-import { ThemeToggle } from '../features/ThemeToggle'
 import { usePathname, useRouter, type Href } from 'expo-router'
 import { Animated, Easing, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
 import { groupOf, useMenuOpen } from './menu'
@@ -20,10 +19,10 @@ const kinds = {
 } as const
 const tracking: Partial<Record<keyof typeof kinds, number>> = { hero: -1.4, title: -0.9, heading: -0.3 }
 
-export function T({ children, kind = 'body', color, style, center }: { children: ReactNode; kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; center?: boolean }) {
+export function T({ children, kind = 'body', color, style, center, lines }: { children: ReactNode; /** Cut off after this many lines. */ lines?: number; kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; center?: boolean }) {
   const c = useTheme()
   const [fontSize, lineHeight, fontFamily] = kinds[kind]
-  return <Text accessibilityRole={kind === 'hero' || kind === 'title' ? 'header' : undefined}
+  return <Text numberOfLines={lines} accessibilityRole={kind === 'hero' || kind === 'title' ? 'header' : undefined}
     style={[{ fontSize, lineHeight, fontFamily, letterSpacing: tracking[kind], color: color ?? (kind === 'small' || kind === 'eyebrow' ? c.muted : c.ink) },
       center && { textAlign: 'center' }, style]}>{children}</Text>
 }
@@ -56,7 +55,7 @@ export function Button({ label, onPress, icon, kind = 'quiet', disabled, selecte
   const fg = kind === 'primary' ? '#12160A' : selected ? c.bg : kind === 'danger' ? c.danger : c.ink
   return (
     <Pressable {...(kind === 'quiet' ? act('fill') : kind === 'plain' && !icon ? act('pen') : {})} accessibilityRole="button" accessibilityLabel={sent ?? label} accessibilityState={{ disabled: !!disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 48, maxWidth: '100%', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1, transform: Platform.OS === 'web' ? undefined : [{ scale: pressed ? 0.96 : 1 }], borderWidth: kind === 'danger' || (kind === 'quiet' && !selected) ? 1 : 0, borderColor: kind === 'danger' ? c.danger : c.rim }, style]}>
+      style={({ pressed }) => [{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 11, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1, transform: Platform.OS === 'web' ? undefined : [{ scale: pressed ? 0.96 : 1 }], borderWidth: kind === 'danger' || (kind === 'quiet' && !selected) ? 1 : 0, borderColor: kind === 'danger' ? c.danger : c.rim }, style]}>
       {sent ? <View {...act('sent')} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Glyph name="check" size={18} color={fg} /><Label text={sent} color={fg} roll={false} /></View> : <>
         {icon && (icon.startsWith('arrow') ? <Arrow name={icon} color={fg} /> : <Glyph name={icon} size={18} color={fg} />)}
         <Label text={label} color={fg} roll={kind === 'primary'} />
@@ -67,7 +66,7 @@ export function Button({ label, onPress, icon, kind = 'quiet', disabled, selecte
 export function IconButton({ icon, label, onPress, active }: { icon: Icon; label: string; onPress: () => void; active?: boolean }) {
   const c = useTheme()
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? c.ink : c.pane, borderWidth: 1, borderColor: c.rim }}>
+    style={{ width: 48, height: 48, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? c.ink : c.pane, borderWidth: 1, borderColor: c.rim }}>
     {icon.startsWith('arrow') ? <Arrow name={icon} size={20} color={active ? c.bg : c.ink} /> : <Glyph name={icon} size={20} color={active ? c.bg : c.ink} />}
   </Pressable>
 }
@@ -76,14 +75,14 @@ export const Card = ({ children, tone, style }: { children: ReactNode; tone?: To
   const c = useTheme()
   // Light is kept for the few cards that matter. Everything else is a clear pane.
   const lit = !!tone && tone !== 'base' && tone !== 'soft'
-  return <View {...fx(lit ? 'tilt' : 'card')} style={[{ backgroundColor: lit ? c.card : c.pane, overflow: 'hidden', borderRadius: 30, padding: 22, gap: 10 }, !lit && { borderWidth: 1, borderColor: c.rim }, style]}>
+  return <View {...fx(lit ? 'tilt' : 'card')} style={[{ backgroundColor: lit ? c.card : c.pane, overflow: 'hidden', borderRadius: 16, padding: 22, gap: 10 }, !lit && { borderWidth: 1, borderColor: c.rim }, style]}>
     {lit && <Surface tone={tone} />}{children}
   </View>
 }
 /** A clear pane with a thin lit rim. */
 export const Glass = ({ children, move, style }: { children: ReactNode; move?: 'trace' | 'brackets'; style?: StyleProp<ViewStyle> }) => {
   const c = useTheme()
-  return <View {...(move ? act(move) : {})} style={[{ backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim, borderRadius: 30, padding: 22, gap: 10 }, style]}>{children}</View>
+  return <View {...(move ? act(move) : {})} style={[{ backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim, borderRadius: 16, padding: 22, gap: 10 }, style]}>{children}</View>
 }
 export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
   <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }, style]}>{children}</View>)
@@ -177,7 +176,8 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
       <View style={{ flex: 1, gap: 3 }}>
         <T kind="title" style={{ fontSize: short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
       </View>
-      <ThemeToggle />
+      {path.startsWith('/app') && path !== '/app/scan' && <IconButton label="Scan text" icon="camera" onPress={() => router.push('/app/scan')} />}
+      {path.startsWith('/app') && path !== '/app/listen' && <IconButton label="Listen to speech" icon="mic" onPress={() => router.push('/app/listen')} />}
     </View>
   } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: short ? 24 : 64, gap: 16 }}>
     {near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}

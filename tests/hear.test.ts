@@ -1,0 +1,53 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { EMERGENCY, EXTRA, SIGNS, SITUATIONS } from '../src/content/guide'
+import { PHRASES } from '../src/content/phrases'
+import { handle } from '../worker/gateway'
+import { cutWav } from '../worker/wav'
+
+/** Mono 16-bit speech-shaped silence. */
+function wav(seconds: number) {
+  const size = seconds * 32_000, v = new DataView(new ArrayBuffer(44 + size)), put = (at: number, s: string) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)))
+  put(0, 'RIFF'); v.setUint32(4, 36 + size, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, 16_000, true); v.setUint32(28, 32_000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); put(36, 'data'); v.setUint32(40, size, true)
+  return new Uint8Array(v.buffer)
+}
+const hear = async (seconds: number, take = async (_: string, _units?: number) => 'ok' as const) => {
+  const form = new FormData(); form.set('file', new File([wav(seconds)], 'a.wav', { type: 'audio/wav' })); form.set('language_code', 'unknown')
+  const made = new Request('https://eaves.test/api/gateway?path=hear', { method: 'POST', body: form }), body = await made.arrayBuffer()
+  return handle(new Request(made.url, { method: 'POST', headers: { 'content-type': made.headers.get('content-type')!, 'x-eaves': '1', 'content-length': String(body.byteLength) }, body }), take)
+}
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+
+it('cuts a long recording into parts that together last as long as the original', () => {
+  const parts = cutWav(wav(65), 28)!
+  expect(parts).toHaveLength(3)
+  expect(parts.reduce((n, p) => n + p.length - 44, 0)).toBe(65 * 32_000)
+})
+it('asks both services at once, counts every part, and survives one failing', async () => {
+  vi.stubEnv('SARVAM_KEY', 's'); vi.stubEnv('GEMINI_KEY', 'g')
+  const heard = { transcript: 'Magandang umaga', roman: '', english: 'Good morning', languages: [{ code: 'tl', confidence: .9 }], segments: [] }
+  let sarvam = 0, units = 0
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('sarvam')) { sarvam++; return Response.json({ transcript: 'magandang umaga', language_code: 'en-IN', language_probability: .8 }) }
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(heard) }] } }] })
+  })
+  const out = await (await hear(40, async (_, n) => { units = n ?? 0; return 'ok' })).json() as { sarvam: { code: string }; gemini: typeof heard }
+  expect([sarvam, units, out.sarvam.code, out.gemini.languages[0]!.code]).toEqual([2, 2, 'en-IN', 'tl'])
+  vi.stubGlobal('fetch', async (url: string) => url.includes('sarvam') ? new Response('', { status: 500 }) : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(heard) }] } }] }))
+  expect(await (await hear(2)).json()).toMatchObject({ sarvam: null, gemini: { transcript: 'Magandang umaga' } })
+  vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
+  expect((await hear(2)).status).toBe(502)
+})
+it('never says a voice was enrolled unless the provider returned a key', async () => {
+  vi.stubEnv('GEMINI_KEY', 'g')
+  const b64 = Buffer.from(wav(3)).toString('base64'), body = JSON.stringify({ sample: b64, consent: b64 })
+  vi.stubGlobal('fetch', async () => Response.json({}))
+  const out = await handle(new Request('https://eaves.test/api/gateway?path=enrol', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => 'ok')
+  expect(out.status).toBe(502)
+})
+it('has only real phrase ids and complete signs in the offline guide', () => {
+  const ids = new Set(PHRASES.map(p => p.id))
+  expect([...SITUATIONS.flatMap(s => [...s.say, ...s.hear]), ...Object.values(EXTRA).flatMap(x => Object.keys(x))].filter(id => !ids.has(id))).toEqual([])
+  expect(Object.values(SIGNS).flatMap(s => Object.values(s)).every(Boolean)).toBe(true)
+  expect(SITUATIONS).toHaveLength(10); expect(EMERGENCY.length).toBeGreaterThan(15)
+})

@@ -5,7 +5,7 @@ This is a summary. Replace it with the full document if you have the file.
 - **Promise:** Hear it. Understand it. Speak it. The world speaks. Now you can, too.
 - **Cost and access:** free to use, no sign-up and no analytics. Built-in phrases and practice work without the network.
 - **Sarvam:** built in through one small gateway on Vercel that holds the key as a secret, capped at 100 calls a day and 10 a minute per visitor (MK's decision, 25 December 2026, replacing the no-backend and own-key rules). Community posts and scores are shared only when the person taps.
-- **Privacy:** record only on tap, with permission and a visible timer. Keep no raw audio. No speaker identification or cloning. Coarse location, only on request. Never post automatically.
+- **Privacy:** record only on tap, with permission and a visible timer. Recordings are kept on the device only, never on the server. No speaker identification. A voice may be cloned only by its owner, after a tick and a spoken consent, and it can be deleted at any time (MK's decision, 25 December 2026). Coarse location, only on request. Never post automatically.
 - **Honesty:** no fake results, confidence, metrics or testimonials. Say what is unsupported or untested.
 - **Learning:** Bayesian Knowledge Tracing per phrase and mode (.2, .12, .2, .1, assumed). Thompson sampling per scene. Reveals never count as recall.
 - **Design:** minimal, not cartoonish, easy to understand. The owner's reference images lead over the paper and olive palette (owner's decision, 25 December 2026).

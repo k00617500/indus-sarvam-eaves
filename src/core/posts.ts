@@ -40,6 +40,6 @@ export const postText = (p: Post) => [p.caption, p.phrase && [p.language, p.phra
 
 // Translation handoff stays in memory and never goes in a URL.
 let draft: Pick<Post, 'language' | 'phrase' | 'pin'> | undefined
-export function preparePost(language: string, phrase: string, pin?: Point) { draft = { language, phrase: phrase.slice(0,1000), pin } }
+export function preparePost(language: string, phrase: string, pin?: Point) { draft = { pin:pin && roundPin(pin), language, phrase: phrase.slice(0,1000) } }
 export function peekPost() { return draft }
 export function clearDraft() { draft = undefined }

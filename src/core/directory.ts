@@ -2,6 +2,7 @@ import { LANGUAGES, MOST_SPOKEN, NATIVE_NAMES, type Lang } from './places'
 
 // Approximate speaker counts and ordering supplied for the featured collection.
 export const directory: Record<Lang, [string, string?]> = {
+  ceb:['Philippines'],hil:['Philippines'],ilo:['Philippines'],it:['Italy'],nl:['Netherlands, Belgium'],sv:['Sweden'],pl:['Poland'],uk:['Ukraine'],el:['Greece'],ms:['Malaysia'],he:['Israel'],fi:['Finland'],
   en: ['Worldwide', '1.49B'], zh: ['East Asia', '1.18B'], 'hi-IN': ['South Asia', '611M'],
   es: ['Europe, Latin America', '561M'], ar: ['Middle East, North Africa', '335M'],
   fr: ['Europe, Africa, Americas', '334M'], 'bn-IN': ['Bangladesh, India', '274M'],
@@ -18,6 +19,6 @@ export const directory: Record<Lang, [string, string?]> = {
 const alias: Partial<Record<Lang, string>> = { tl: 'Filipino', 'od-IN': 'Oriya', yue: 'Yue Chinese', fa: 'Iranian Persian' }
 export function featured(query: string) {
   const q = query.trim().toLowerCase()
-  return [...MOST_SPOKEN, 'pa-IN' as const].filter(l =>
+  return [...new Set([...MOST_SPOKEN,'pa-IN' as const,...Object.keys(LANGUAGES) as Lang[]])].filter(l =>
     [LANGUAGES[l], NATIVE_NAMES[l], directory[l][0], alias[l], l].some(t => t?.toLowerCase().includes(q)))
 }

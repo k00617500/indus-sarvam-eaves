@@ -1,1 +1,5 @@
 .env*
+*.bundle
+demo/
+.wrangler/
+.expo/

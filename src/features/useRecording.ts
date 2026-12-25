@@ -1,25 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 import { play } from '../platform/sound'
+import type { Clip } from '../core/clip'
 import { useRecorder } from '../platform/audio'
+import { player } from './player'
 
-/** A recorder with a visible timer that throws the audio away if you switch away. */
-export function useRecording(onClip: (clip: Blob) => void, onError: (m: string) => void) {
-  const rec = useRecorder(onClip, onError)
+/** A recorder that stops by itself if you switch away, so it never listens unseen. What was said so far is kept. */
+export function useRecording(onClip: (clip: Clip) => void, onError: (m: string) => void, limit?: number) {
+  const rec = useRecorder(onClip, onError, limit)
+  const stop = useRef(rec.stop)
+  stop.current = rec.stop
   const starting = useRef(false)
   /** Changes whenever the person leaves or cancels, so a start still waiting for the tone is dropped. */
   const token = useRef(0)
   useEffect(() => () => { token.current++ }, [])
-  const [seconds, setSeconds] = useState(0)
   useEffect(() => {
-    if (!rec.recording) return setSeconds(0)
-    const tick = setInterval(() => setSeconds(s => s + 1), 1000)
-    const sub = AppState.addEventListener('change', state => { if (state === 'background') rec.cancel() })
-    return () => { clearInterval(tick); sub.remove() }
+    if (!rec.recording) return
+    const sub = AppState.addEventListener('change', state => { if (state === 'background') stop.current() })
+    return () => sub.remove()
   }, [rec.recording])
-  return { ...rec, seconds, start: async () => {
+  return { ...rec, start: async () => {
     if (starting.current || rec.recording) return
     starting.current = true
+    player.stop()
     // Let the tone finish first, so it is not in the clip.
     const mine = token.current
     try {

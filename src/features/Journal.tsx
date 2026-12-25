@@ -1,3 +1,4 @@
+import { nameOf } from '../core/languages'
 import * as Picker from 'expo-image-picker'
 import * as Documents from 'expo-document-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
@@ -119,7 +120,7 @@ export function Journal() {
       {photo && <Image accessibilityLabel="Selected photo" source={{uri:photo}} style={{ width:'100%', height:200 }} resizeMode="contain" />}
       <Row>
         <Button icon="image" disabled={busy} label={photo ? 'Remove photo' : 'Add photo'} onPress={() => photo ? setPhoto(undefined) : void choosePhoto()} />
-        {latest && !phrase && <Button label="Add last translation" icon="repeat" onPress={() => { setPhrase(latest.native.slice(0,1000)); setLanguage(LANGUAGES[latest.lang]) }} />}
+        {latest && !phrase && <Button label="Add last translation" icon="repeat" onPress={() => { setPhrase(latest.native.slice(0,1000)); setLanguage(nameOf(latest.lang) ?? latest.lang) }} />}
       </Row>
       <Field label="Translation (optional)" value={phrase} maxLength={1000} onChangeText={setPhrase} placeholder="A phrase in any language" />
       {!!phrase && <Field label="Language" value={language} maxLength={100} onChangeText={setLanguage} />}

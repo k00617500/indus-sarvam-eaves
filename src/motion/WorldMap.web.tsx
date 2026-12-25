@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../design/theme'
 import { CITIES } from './geo'
-import { MapCredit, mercator, PixelTile } from './PixelTile'
+import { mercator, PixelTile } from './PixelTile'
 import { useReducedMotion } from './useReducedMotion'
 
 const TOP = mercator(0, 78).y, BOTTOM = mercator(0, -57).y, Z = 2, COUNT = 2 ** Z
 const FROM = new Map([[4, 0], [2, 1], [6, 3], [8, 5], [10, 7]])
 
-/** The CARTO world map drawn as pixels, with routes moving between cities. */
+/** The bundled world map drawn as pixels, with routes moving between cities. */
 export function WorldMap({ width }: { width: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const reduced = useReducedMotion()
@@ -56,6 +56,5 @@ export function WorldMap({ width }: { width: number }) {
   return <div role="img" aria-label="A pixel world map with routes between cities worldwide" style={{ position: 'relative', width, height, overflow: 'hidden', isolation: 'isolate', borderRadius: 18 }}>
     {near && tiles}
     <canvas ref={ref} style={{ width, height, display: 'block', position: 'relative' }} />
-    {near && <MapCredit />}
   </div>
 }

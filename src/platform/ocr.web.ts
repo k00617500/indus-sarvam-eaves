@@ -3,26 +3,23 @@ import { createWorker } from 'tesseract.js'
 export const ocrSupported = true
 export const OCR_PACKS: Record<string, { file: string; mb: number }> = JSON.parse(process.env.EXPO_PUBLIC_OCR_PACKS ?? '{}')
 
-/** Turn a quarter at a time, shrink very large photos, and drop colour. */
-export async function rotate(uri: string, turns: number): Promise<string> {
+/** Shrink very large photos and drop colour, which the reader finds easier. */
+export async function readable(uri: string): Promise<string> {
   const image = new Image()
   image.src = uri
   await image.decode()
   const scale = Math.min(1, 1800 / Math.max(image.width, image.height))
   const w = Math.round(image.width * scale), h = Math.round(image.height * scale)
   const canvas = document.createElement('canvas')
-  const side = turns % 2
-  canvas.width = side ? h : w; canvas.height = side ? w : h
+  canvas.width = w; canvas.height = h
   const ctx = canvas.getContext('2d')!
-  ctx.translate(canvas.width / 2, canvas.height / 2)
-  ctx.rotate((turns % 4) * Math.PI / 2)
   ctx.filter = 'grayscale(1) contrast(1.15)'
-  ctx.drawImage(image, -w / 2, -h / 2, w, h)
+  ctx.drawImage(image, 0, 0, w, h)
   return canvas.toDataURL('image/png')
 }
 
 /** Tesseract, served from this site: the photo never leaves the browser. */
-export async function readText(uri: string, pack: string, onProgress: (p: number) => void, signal: AbortSignal) {
+export async function readText(uri: string, pack: string, onProgress: (p: number) => void, signal: AbortSignal): Promise<{ text: string; confidence: number; box: number[] }[]> {
   const base = new URL(`${process.env.EXPO_BASE_URL ?? ''}/ocr`, location.origin).href
   const worker = await createWorker(pack, 1, {
     workerPath: `${base}/worker.min.js`, corePath: `${base}/core`, langPath: `${base}/lang`, workerBlobURL: false,
@@ -32,8 +29,12 @@ export async function readText(uri: string, pack: string, onProgress: (p: number
   if (signal.aborted) { stop(); throw new Error('Canceled') }
   signal.addEventListener('abort', stop)
   try {
-    const { data } = await worker.recognize(uri)
-    return { text: data.text.trim(), confidence: data.confidence / 100 }
+    const { data } = await worker.recognize(uri, {}, {text:true,blocks:true})
+    const image = new Image()
+    image.src=uri
+    await image.decode()
+    return (data.blocks ?? []).flatMap(b => b.paragraphs).map(p => ({ text: p.text.trim(), confidence: p.confidence / 100,
+      box: [p.bbox.x0 / image.width, p.bbox.y0 / image.height, p.bbox.x1 / image.width, p.bbox.y1 / image.height] })).filter(p => /[\p{L}\p{N}]{2}/u.test(p.text) && p.confidence > .5)
   } finally {
     signal.removeEventListener('abort', stop)
     if (!signal.aborted) await worker.terminate()

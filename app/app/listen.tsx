@@ -1,188 +1,158 @@
-import { DotWave } from '../../src/motion/DotWave'
-import { SignalArt } from '../../src/motion/SignalArt'
-import { Swipe } from '../../src/motion/Swipe'
-import { Reveal } from '../../src/motion/Reveal'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { PACKS, PHRASES, SCENES, type Scene } from '../../src/content/phrases'
-import { topWords } from '../../src/core/learn'
+import { PACKS, PHRASES } from '../../src/content/phrases'
+import type { Clip } from '../../src/core/clip'
+import { KEEP, type Translation } from '../../src/core/data'
 import { alternatives, usualFix } from '../../src/core/fixes'
+import { decideLanguage, heardBySarvam, pieces, sameCode, type Guess, type Piece } from '../../src/core/identify'
 import { nameOf } from '../../src/core/languages'
-import { INDIAN, isIndian, isLang, LANGUAGES, type Lang } from '../../src/core/places'
+import { topWords } from '../../src/core/learn'
+import { isIndian, isLang, LANGUAGES } from '../../src/core/places'
+import { sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, Columns, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
+import { Bar, Button, Card, Columns, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
+import { handOff } from '../../src/features/handoff'
+import { LanguagePicker } from '../../src/features/LanguagePicker'
 import { PhraseRow } from '../../src/features/PhraseRow'
-import { useRecording } from '../../src/features/useRecording'
-import { errorText, useSay } from '../../src/features/useSay'
-import { decide, romanise, transcribe, translate, usefulTerms, type Decision, type Term } from '../../src/providers/sarvam'
+import { Player } from '../../src/features/Player'
+import { clipKey, playClip, Recent } from '../../src/features/Recent'
+import { Recorder } from '../../src/features/Recorder'
+import { errorText, speechOf, useSay } from '../../src/features/useSay'
+import { copyText } from '../../src/platform/share'
+import { dropItem, saveItem } from '../../src/platform/storage'
+import { hear, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
-interface Result { native: string; english: string; code: string; sure: number | null }
+interface Result { native: string; roman: string; english: string; guesses: Guess[]; code: string; parts: Piece[]; at: number; by: string }
+const SURE = .6
+
+/** Languages that are easily heard as one another, offered first when one of them is wrong. */
+const KIN = [['tl', 'ceb', 'hil', 'ilo', 'en'], ['id', 'ms', 'jv', 'su'], ['es', 'pt', 'it', 'ca', 'gl'], ['hi-IN', 'ur-IN', 'pa-IN', 'mr-IN', 'bho'], ['ar', 'arz', 'fa'], ['zh', 'yue', 'wuu'], ['ta-IN', 'ml-IN', 'te-IN', 'kn-IN'], ['ru', 'uk', 'bg', 'pl'], ['de', 'nl', 'da', 'sv', 'no']]
 
 export default function Listen() {
   const app = useApp()
   const c = useTheme()
-  const { say, error: sayError } = useSay()
-  const [consent, setConsent] = useState(false)
-  const [pending, setPending] = useState<Blob | null>(null)
+  const router = useRouter()
+  const { say } = useSay()
+  const [hint, setHint] = useState('auto')
+  const [picking, setPicking] = useState<'' | 'hint' | 'fix'>('')
+  const [clip, setClip] = useState<Clip | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
+  const [settled, setSettled] = useState(false)
   const [terms, setTerms] = useState<Term[]>([])
-  const router = useRouter()
-  /** Prism's second opinion on the language, and the situation it hears. */
-  const [second, setSecond] = useState<Decision | null>(null)
-  const [check, setCheck] = useState<'ask' | 'pick' | 'done'>('ask')
-  /** Counts clips, so a slow second opinion never lands on a newer one. */
+  /** Counts clips, so a slow answer never lands on a newer recording. */
   const turn = useRef(0)
-  const rec = useRecording(clip => { turn.current++; setPending(clip); setResult(null); setTerms([]); setSecond(null) }, setError)
+  const job = useRef<AbortController>(undefined)
+  useEffect(() => () => { turn.current++; job.current?.abort() }, [])
 
-  async function understand() {
-    const clip = pending!
-    setError(''); setBusy('Working out the language…')
-    try {
-      const t = await transcribe(clip, 'transcribe')
-      if (!t.transcript.trim()) throw new Error('No clear speech came through. Move closer and record again.')
-      const code = t.language_code ?? ''
-      const english = code === 'en-IN' ? t.transcript : (await transcribe(clip, 'translate', code || 'unknown')).transcript
-      const sure = t.language_probability ?? null
-      setResult({ native: t.transcript, english, code, sure })
-      setCheck('ask')
-      const mine = turn.current
-      void decide(t.transcript).then(d => { if (turn.current === mine) setSecond(d) }, () => {})
-      setPending(null)
-      app.heardClip({ language: code, probability: sure ?? 0.5 }, t.transcript)
-      // A confident detection moves the lessons to that language. An unsure one waits for the person's yes.
-      if (sure !== null && sure >= 0.6) confirm(code)
-      if (isIndian(code)) {
-        setBusy('Picking words worth learning…')
-        setTerms(await usefulTerms(t.transcript, code))
-      }
-    } catch (e) { setError(errorText(e)) } finally { setBusy('') }
-  }
-
-  const lang = result && isIndian(result.code) ? result.code : null
-  const unsure = !!result && (result.sure === null || result.sure < 0.6)
-  const past = result ? usualFix(app.data.fixes, result.code) : null
-  async function correct(actual: Lang) {
-    const was = result!
-    setResult({ ...was, code: actual, sure: null }); setCheck('done'); setTerms([])
-    app.correctHeard(was.code, actual, was.native)
-    confirm(actual)
-    setBusy('Picking words worth learning…')
-    try { if (isIndian(actual)) setTerms(await usefulTerms(was.native, actual)) }
-    catch (e) { setError(errorText(e)) } finally { setBusy('') }
-  }
   /** English is never set here: it is the language the app is read in. */
-  const confirm = (l: string) => { if (isLang(l) && l !== 'en') app.update(d => ({ profile: { ...d.profile, target: l, targets: [...new Set([...d.profile.targets, l])] } })) }
-  const isSaved = (t: Term) => app.data.saved.some(s => s.native === t.native && s.lang === lang)
-  const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === lang)) : [...d.saved, { ...t, lang: lang!, at: Date.now() }] }))
-  const top = topWords(app.data.words[app.lang] ?? {})
-  const { two: wide, content } = useLayout()
-  const [i, setIndex] = useState(0)
-  // The phrases follow the language just detected, or else the one being learned.
-  const practice: Lang = result && isLang(result.code) && result.code !== 'en' ? result.code : app.lang
-  const phrases = PHRASES.flatMap(p => { const line = PACKS[practice]?.[p.id] ?? app.data.book[`${practice}:${p.id}`]; return line ? [{ ...line, meaning: p.en }] : [] })
-  const line = phrases.length ? phrases[i % phrases.length] : undefined
-  const move = (n:number) => setIndex(v => phrases.length ? (v+n+phrases.length)%phrases.length : 0)
-  async function getPhrases() {
-    setError(''); setBusy('Getting phrases…')
+  const learn = (l: string) => { if (isLang(l) && l !== 'en') app.update(d => ({ profile: { ...d.profile, target: l, targets: [...new Set([...d.profile.targets, l])] } })) }
+
+  async function understand(sound: Clip, told: string, replaces?: Result) {
+    const mine = ++turn.current, fresh = () => turn.current === mine
+    job.current?.abort()
+    const stop = job.current = new AbortController()
+    setError(''); setTerms([]); setBusy('Working out the words and the language…')
     try {
-      // Three only, to stay inside the per-minute limit.
-      for (const id of ['greet0', 'way3', 'market0']) {
-        const native = await translate(PHRASES.find(p => p.id === id)!.en, 'en-IN', practice)
-        const roman = isIndian(practice) ? await romanise(native, practice).catch(() => native) : native
-        app.update(d => ({ book: { ...d.book, [`${practice}:${id}`]: { native, roman } } }))
-      }
-    } catch (e) { setError(errorText(e)) } finally { setBusy('') }
+      const heard = await hear(sound, told === 'auto' ? 'unknown' : told, stop.signal)
+      if (!fresh()) return
+      if (!(heard.gemini?.transcript || heard.sarvam?.transcript)?.trim()) throw new Error('No clear speech came through. Move closer and record again.')
+      const guesses = await decideLanguage(heard)
+      const code = told !== 'auto' ? told : guesses[0]?.code ?? 'en'
+      // Sarvam writes Indian languages best. For the rest its spelling is only a guess, so Gemini's is used.
+      const split = heard.gemini?.segments.map(s => ({ text: s.text, code: sameCode(s.code) })).filter(s => s.text.trim()) ?? []
+      const mixed = new Set(split.map(s => s.code)).size > 1
+      const own = heardBySarvam(code) && !mixed && !!heard.sarvam?.transcript
+      const native = (own ? heard.sarvam!.transcript : heard.gemini?.transcript || heard.sarvam!.transcript).trim()
+      const parts = mixed ? split : await pieces(native)
+      let english = code === 'en' ? native : heard.gemini?.english?.trim() ?? ''
+      const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
+      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.gemini?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own ? 'Sarvam Saaras' : heard.gemini ? 'Google Gemini' : 'Sarvam Saaras, which does not know this language, so the spelling may be off' })
+      show(english)
+      setSettled(told !== 'auto')
+      if (!english) { setBusy('Translating…'); english = await translate(native, sarvamCode(code), 'en-IN').catch(() => ''); if (!fresh()) return; show(english) }
+      const row: Translation = { lang: code, source: english, native, roman: '', at, seconds: sound.seconds, peaks: sound.peaks.map(p => Math.round(p * 100) / 100) }
+      app.update(d => {
+        const list = [row, ...d.history.filter(h => h.at !== at)], extra = list.filter(h => !h.archived).slice(KEEP)
+        extra.forEach(h => { if (h.seconds !== undefined) void dropItem(clipKey(h.at)) })
+        return { history: list.filter(h => !extra.includes(h)) }
+      })
+      void sound.base64().then(b => saveItem(clipKey(at), b)).catch(() => fresh() && setError('The words are saved, but this device had no room for the sound.'))
+      if (told === 'auto') app.heardClip({ language: code, probability: sure }, native)
+      if (told !== 'auto' || sure >= SURE) learn(code)
+      if (isIndian(code)) { setBusy('Picking words worth learning…'); const found = await usefulTerms(native, code).catch(() => []); if (fresh()) setTerms(found) }
+    } catch (e) { if (fresh()) setError(errorText(e)) } finally { if (fresh()) setBusy('') }
   }
-  const phase = rec.recording ? 'Listening' : pending ? 'Clip ready' : 'Voice recorder'
+  const take = (next: Clip | null) => { turn.current++; job.current?.abort(); setClip(next); setResult(null); setTerms([]); setError(''); setBusy(''); setPicking(''); if (next) void understand(next, hint) }
+  /** The person knows best. Their answer is kept, and the clip is heard again as that language. */
+  function correct(actual: string) {
+    const was = result!
+    setPicking(''); setSettled(true); app.correctHeard(was.code, actual, was.native); learn(actual)
+    if (clip) void understand(clip, actual, was); else { setResult({ ...was, code: actual }); app.update(d => ({ history: d.history.map(h => (h.at === was.at ? { ...h, lang: actual } : h)) })) }
+  }
+  function open(h: Translation) {
+    turn.current++; setClip(null); setBusy(''); setError(''); setTerms([]); setSettled(true)
+    setResult({ native: h.native, roman: h.roman, english: h.source, code: h.lang, guesses: [], parts: [], at: h.at, by: '' })
+    playClip(h)
+  }
 
-  return (
-    <Screen title="Listen" width={1080}>
-      <Columns side={<>
-      {result && <Card>
-        <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>
-        <T kind="title">{nameOf(result.code) ?? 'Not one eaves recognises'}</T>
-        {result.sure !== null && <Row><Bar value={result.sure} label="Detector confidence" /><T kind="small">{Math.round(result.sure * 100)}% detector confidence</T></Row>}
-        {second && <View style={{ gap: 6 }}>
-          <T kind="label">Second opinion from Sarvam Prism, from the words alone</T>
-          {Object.entries(second.language.probabilities).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([code, p]) => <Row key={code} style={{ flexWrap: 'nowrap' }}><T kind="small" style={{ width: 92 }}>{nameOf(code) ?? code}</T><Bar value={p} label={`${nameOf(code)}, Prism`} /><T kind="small" style={{ width: 40, textAlign: 'right' }}>{Math.round(p * 100)}%</T></Row>)}
-          {check !== 'done' && second.language.choice !== result.code && <Note text={`The two disagree. Prism thinks it is ${nameOf(second.language.choice)}. Check it below.`} />}
-        </View>}
-        {check !== 'done' && unsure && <Note text="This is uncertain. Short, noisy or mixed speech is hard. Check it below or record again." bad />}
-        {check !== 'done' && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
-        {check === 'ask' && <Row>
-          <T kind="small">Is that right?</T>
-          <Button icon="check" label="Yes" onPress={() => { setCheck('done'); confirm(result.code) }} />
-          <Button icon="x" label="More languages" onPress={() => setCheck('pick')} />
-        </Row>}
-        {check === 'ask' && <>
-          <T kind="small">Or tap what it really was. eaves remembers your correction.</T>
-          <Row>{([...new Set([...(second && second.language.choice !== result.code ? [second.language.choice] : []), ...alternatives(app.data.fixes, result.code, app.belief.map(b => b.lang))])] as Lang[]).filter(isLang).map(l => <Button key={l} label={LANGUAGES[l]} disabled={!!busy} onPress={() => correct(l)} />)}</Row>
-        </>}
-        {check === 'pick' && <>
-          <T kind="label">Which was it?</T>
-          <Row>{([...Object.keys(INDIAN), 'en', 'ur-IN'] as Lang[]).filter(l => l !== result.code && !(l === 'en' && result.code === 'en-IN')).map(l => <Button key={l} label={LANGUAGES[l]} disabled={!!busy} onPress={() => correct(l)} />)}</Row>
-        </>}
-        <T kind="script" style={{ marginTop: 8 }}>{result.native}</T>
-        <T>{result.english}</T>
-        {second && second.scene.choice in SCENES && second.scene.probabilities[second.scene.choice]! >= .5 && <Button icon="arrow-right" label={`Practise ${SCENES[second.scene.choice as Scene].toLowerCase()}`} onPress={() => router.push({ pathname: '/app/learn', params: { scene: second.scene.choice } })} />}
-        <T kind="label" style={{ marginTop: 8 }}>Which language should lessons use?</T>
-        <Row>
-          {[...new Set([...(lang ? [lang] : []), ...app.belief.slice(0, 3).map(b => b.lang)])].map(l =>
-            <Button key={l} label={LANGUAGES[l]} selected={app.data.profile.target === l} onPress={() => confirm(l)} />)}
-        </Row>
-      </Card>}
-      {lang && terms.length > 0 && <Card>
-        <T kind="heading">Worth learning from that</T>
-        <T kind="small">Picked by AI. Check before relying on them.</T>
-        {terms.map(t => <PhraseRow key={t.native} {...t} saved={isSaved(t)} onSave={() => save(t)} onHear={() => say(t.native, lang)} />)}
-        <Note text={sayError} bad />
-      </Card>}
-      <Swipe left={{label:'Next phrase',icon:'arrow-right',run:()=>move(1)}} right={{label:'Previous phrase',icon:'arrow-left',run:()=>move(-1)}}>
-        <Card tone="rose" style={{ minHeight:wide ? 392 : 290, justifyContent:'space-between', paddingVertical:32 }}>
-          <Row style={{justifyContent:'space-between'}}>
-            <T kind="label">Practice phrases</T>{line && <T kind="label">{i % phrases.length + 1} / {phrases.length}</T>}
+  const sure = result?.guesses.find(g => g.code === result.code)?.share
+  const past = result ? usualFix(app.data.fixes, result.code) : null
+  const others = result ? [...new Set([...result.guesses.map(g => g.code), ...alternatives(app.data.fixes, result.code, [...(KIN.find(k => k.includes(result.code)) ?? []), ...app.belief.map(b => b.lang)], 5)])].filter(l => l !== result.code && nameOf(l)).slice(0, 5) : []
+  const isSaved = (t: Term) => app.data.saved.some(s => s.native === t.native && s.lang === result?.code)
+  const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === result!.code)) : [...d.saved, { ...t, lang: result!.code as never, at: Date.now() }] }))
+  const practice = result && isLang(result.code) && result.code !== 'en' ? result.code : app.lang
+  const phrases = PHRASES.flatMap(p => { const line = PACKS[practice]?.[p.id] ?? app.data.book[`${practice}:${p.id}`]; return line ? [{ ...line, meaning: p.en }] : [] }).slice(0, 5)
+  const top = topWords(app.data.words[app.lang] ?? {})
+
+  return <Screen title="Listen" width={1080}>
+    <Columns side={
+      <Card style={{ flexGrow: 1, minHeight: 380 }}>
+        {!result ? <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
+          <T kind="heading" color={c.muted}>{busy || 'What was said appears here'}</T>
+          <T kind="small">The language, the words as spoken, and what they mean. It works with Filipino, Cebuano, Ilocano, Hiligaynon and more than a hundred others.</T>
+        </View> : <>
+          <Row style={{ justifyContent: 'space-between' }}><T kind="label">{settled ? 'Language' : 'Likely language'}</T>{!!busy && <T kind="small">{busy}</T>}</Row>
+          <T kind="title">{nameOf(result.code) ?? result.code}</T>
+          {sure !== undefined && !settled && <Row><Bar value={sure} label="How far the checks agree" /><T kind="small">{Math.round(sure * 100)}% agreement</T></Row>}
+          {!settled && sure !== undefined && sure < SURE && <Note bad text="Not certain. Short, noisy or mixed speech is hard. Pick the right language below, or record a little longer." />}
+          {!settled && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
+          {result.parts.length ? <View style={{ gap: 6 }}>{result.parts.map((p, i) => <View key={i}><T kind="small">{nameOf(p.code) ?? p.code}</T><T kind="script" style={{ fontSize: 22, lineHeight: 32 }}>{p.text}</T></View>)}</View> : <T kind="script" style={{ fontSize: 24, lineHeight: 36 }}>{result.native}</T>}
+          {!!result.roman && result.roman !== result.native && <T kind="small">{result.roman}</T>}
+          {!!result.english && result.english !== result.native && <><T kind="label" style={{ marginTop: 4 }}>In English</T><T>{result.english}</T><Player track={speechOf(result.english, 'en')} /></>}
+          <Row>
+            <IconButton icon="copy" label="Copy the words" onPress={() => void copyText(result.native)} />
+            <Button icon="repeat" label="Translate" onPress={() => { handOff(result.native.slice(0, 1000), result.code); router.push('/app/translate') }} />
+            {clip && <Button icon="refresh-cw" label="Try again" disabled={!!busy} onPress={() => void understand(clip, hint, result)} />}
           </Row>
-          {line ? <Reveal key={practice + line.meaning} style={{gap:5,paddingVertical:12}}>
-            <T center kind="eyebrow">{LANGUAGES[practice]}</T>
-            <T center kind="script">{line.native}</T>
-            {line.roman !== line.native && <T center kind="small">{line.roman}</T>}
-            <T center>{line.meaning}</T>
-          </Reveal> : <T center>There are no built-in {LANGUAGES[practice]} phrases yet.</T>}
-          <Row style={{ justifyContent:'center' }}>
-            {line ? <>
-              <Button icon="volume-2" label="Hear" disabled={rec.recording} onPress={() => say(line.native,practice)} />
-              <Button icon="arrow-right" label="Next" onPress={()=>move(1)} />
-            </> : <Button icon="download" label={busy ? 'Working…' : 'Get phrases with Sarvam'} disabled={!!busy} onPress={getPhrases} />}
-          </Row>
-          <Note text={sayError} bad />
-        </Card>
-      </Swipe>
-      {top.length > 0 && <Card tone="soft">
-        <T kind="heading">Heard most around you</T>
-        <T kind="small">Counted on this device from your {LANGUAGES[app.lang]} clips.</T>
-        <Row>{top.map(([w, n]) => <T key={w}>{w} <T kind="small">×{n}</T></T>)}</Row>
-      </Card>}
-      </>}>
-      <Card tone="blue" style={{minHeight:wide ? 392 : 340,justifyContent:'space-between',paddingVertical:32}}>
-        <Row style={{justifyContent:'space-between'}}>
-          <T kind="label">{phase}</T><T kind="label">{rec.recording ? rec.seconds+' / 28 s' : '28 s max'}</T>
-        </Row>
-        {rec.recording ? <DotWave level={rec.level} color={c.ink} /> : <SignalArt scan={false} width={content >= 1000 ? 290 : 210} />}
-        {!pending && !rec.recording && <Check label="Everyone speaking agrees to be recorded" checked={consent} onPress={()=>setConsent(v=>!v)} />}
-        {pending ? <Row style={{justifyContent:'center'}}>
-          <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />
-          <Button label="Discard" disabled={!!busy} onPress={()=>setPending(null)} />
-        </Row> : <Button kind="primary" icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop recording' : 'Start recording'} disabled={!rec.recording && (!consent || !!busy)}
-          onPress={rec.recording ? rec.stop : () => {setError(''); void rec.start()}} />}
-        {rec.recording && <Button label="Discard" onPress={rec.cancel} />}
+          {!settled && <><T kind="small">Wrong language? Tap the right one and it is heard again.</T>
+            <Row><Button icon="check" label="It is right" onPress={() => { setSettled(true); learn(result.code) }} />{others.map(l => <Button key={l} label={`${nameOf(l)}${result.guesses.some(g => g.code === l) ? ` ${Math.round(result.guesses.find(g => g.code === l)!.share * 100)}%` : ''}`} disabled={!!busy} onPress={() => correct(l)} />)}</Row></>}
+          {picking === 'fix' ? <LanguagePicker label="What language was it?" value={result.code} onPick={correct} onClose={() => setPicking('')} /> : <Button kind="plain" label="Choose another language" disabled={!!busy} onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
+          {!!result.by && <T kind="small">Written by {result.by}. It can be wrong.</T>}
+        </>}
+      </Card>}>
+      <Card style={{ flexGrow: 1, minHeight: 380 }}>
+        <Row style={{ justifyContent: 'space-between' }}><T kind="label">Voice recorder</T><Button icon="chevron-down" label={hint === 'auto' ? 'Detect language' : nameOf(hint)!} onPress={() => setPicking(picking === 'hint' ? '' : 'hint')} /></Row>
+        {picking === 'hint' && <LanguagePicker label="What will you record?" detect="Detect the language" value={hint} onPick={l => { setHint(l); setPicking('') }} onClose={() => setPicking('')} />}
+        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam and Google to write it down. The recording itself stays on this device.'} />
+        {clip && !!error && <Button icon="refresh-cw" kind="primary" label="Retry" disabled={!!busy} onPress={() => void understand(clip, hint)} />}
+        <Note text={error} bad />
       </Card>
-      <Note text={busy} />
-      <Note text={error} bad />
-
-      </Columns>
-    </Screen>)
+    </Columns>
+    <Recent only="clips" onOpen={open} />
+    <Columns side={<Card style={{ flexGrow: 1 }}>
+      <T kind="heading">{terms.length ? 'Worth learning from that' : 'Heard most around you'}</T>
+      {terms.length ? <><T kind="small">Picked by AI. Check before relying on them.</T>{terms.map(t => <PhraseRow key={t.native} {...t} saved={isSaved(t)} onSave={() => save(t)} onHear={() => void say(t.native, result!.code)} />)}</>
+        : top.length ? <><T kind="small">Counted on this device from your {LANGUAGES[app.lang]} recordings.</T><Row>{top.map(([w, n]) => <T key={w}>{w} <T kind="small">×{n}</T></T>)}</Row></> : <T kind="small">Words that come up often in your recordings are counted here, on this device.</T>}
+    </Card>}>
+      <Card style={{ flexGrow: 1 }}>
+        <T kind="heading">Say something back in {LANGUAGES[practice]}</T>
+        {phrases.map(p => <PhraseRow key={p.native} {...p} onHear={() => void say(p.native, practice)} />)}
+        {!phrases.length && <T kind="small">There are no built-in {LANGUAGES[practice]} phrases yet. Use Translate.</T>}
+      </Card>
+    </Columns>
+  </Screen>
 }

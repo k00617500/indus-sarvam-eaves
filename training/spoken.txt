@@ -1,0 +1,107 @@
+# Everyday sentences written by hand for eaves, so the model sees talk and not only documents.
+tl|Kumusta ka na? Ako ay galing sa probinsya at ngayon ay nandito na sa Maynila.
+tl|Magkano po ito? Pwede bang tumawad? Ang mahal naman po.
+tl|Nasaan ang sakayan ng dyip papuntang palengke? Doon lang sa kanto.
+tl|Gutom na ako, kumain na tayo. Ano ang gusto mong ulam?
+tl|Hindi ko alam kung saan siya pumunta kahapon pero babalik din siya mamaya.
+tl|Salamat po sa tulong ninyo, ingat po kayo sa biyahe.
+tl|Mahal kita, miss na miss na kita. Kailan ka uuwi?
+tl|Naiintindihan ko po, pero hindi pa ako marunong magsalita nang maayos.
+tl|Ilang taon ka na? Dalawampu't isang taong gulang na po ako.
+tl|Sige na nga, bukas na lang natin gawin yan kasi pagod na ako.
+tl|Saan ang banyo? Pasok ka lang diyan tapos kumaliwa ka.
+tl|Ano ba yan, ang init naman ngayon, wala pang kuryente.
+tl|Pakiusap, tulungan mo ako. Nawawala ang bag ko at ang telepono ko.
+tl|Kanina pa ako naghihintay dito, bakit ang tagal mo?
+ceb|Kumusta ka? Taga asa ka? Taga Sugbo ko, apan nia ko karon sa Davao.
+ceb|Tagpila ni? Mahal man kaayo, pwede ba mohangyo?
+ceb|Asa man ang sakyanan padulong sa merkado? Didto lang sa eskina.
+ceb|Gigutom na ko, mangaon na ta. Unsa may gusto nimo nga sud-an?
+ceb|Wala ko kahibalo kung asa siya niadto gahapon, pero mobalik ra siya unya.
+ceb|Salamat kaayo sa imong tabang, pag-amping sa biyahe.
+ceb|Gihigugma ko ikaw, gimingaw na kaayo ko nimo. Kanus-a ka mouli?
+ceb|Dili ko kasabot, palihug hinaya ang pagsulti.
+ceb|Pila na imong edad? Kawhaan ug usa ka tuig na ko.
+ceb|Sige lang, ugma na lang nato buhaton kay kapoy na kaayo ko.
+ceb|Asa ang kasilyas? Sulod lang diha unya liko sa wala.
+ceb|Unsa ba na, init kaayo karon, wala pa gyud koryente.
+ceb|Tabangi ko palihug. Nawala ang akong bag ug akong selpon.
+ceb|Maayong buntag, maayong hapon, maayong gabii kaninyong tanan.
+hil|Kamusta ka? Taga diin ka? Taga Iloilo ako, pero ari na ako subong sa Bacolod.
+hil|Tagpila ini? Kamahal gid, pwede bala mangayo sang diskwento?
+hil|Diin ang salakyan pakadto sa merkado? Didto lang sa kanto.
+hil|Gutom na ako, kaon na ta. Ano ang gusto mo nga sud-an?
+hil|Wala ako kabalo kon diin siya nagkadto kahapon, pero mabalik man siya karon.
+hil|Salamat gid sa imo bulig, halong kamo sa biyahe.
+hil|Palangga ko ikaw, nahidlaw na gid ako sa imo. San-o ka mapauli?
+hil|Indi ako makaintindi, palihog hinaya lang ang paghambal.
+hil|Pila na ang edad mo? Baynte uno na ako ka tuig.
+hil|Sige lang, buwas na lang naton himuon kay kapoy na gid ako.
+hil|Diin ang banyo? Sulod ka lang dira dayon liko sa wala.
+hil|Ano bala ina, kainit gid subong, wala pa sang kuryente.
+hil|Buligi ako palihog. Nadula ang akon bag kag ang akon selpon.
+hil|Maayong aga, maayong hapon, maayong gab-i sa inyo nga tanan.
+hil|Namit gid ang pagkaon nga ginluto ni nanay kagapon.
+hil|Nagakadto kami sa baybay kon Domingo upod sa akon pamilya.
+ilo|Kumusta ka? Taga-ano ka? Taga-Ilocos ak, ngem adtoyak itan idiay Baguio.
+ilo|Mano daytoy? Nangina unay, mabalin kadi ti tumawar?
+ilo|Ayan ti paglugaran nga mapan idiay tiendaan? Idiay laeng iti suli.
+ilo|Mabisinakon, mangantayon. Ania ti kayatmo a sidaen?
+ilo|Diak ammo no sadino ti napananna idi kalman, ngem agsublinto met laeng.
+ilo|Agyamanak unay iti tulongmo, agannadkayo iti biahe.
+ilo|Ay-ayatenka, mailiwakon unay kenka. Kaano ti panagawidmo?
+ilo|Diak maawatan, pangngaasim ta ibuntogmo ti agsao.
+ilo|Mano ti tawenmon? Duapulo ket maysa ti tawenkon.
+ilo|Wen, inton bigat laengen ta nabannogakon.
+ilo|Ayanna ti banio? Sumrekka laeng dita sa agpakannigidka.
+ilo|Ania dayta, nagpudot itan, awan pay ti koriente.
+ilo|Tulongannak pangngaasim. Napukaw ti bagko ken ti teleponok.
+ilo|Naimbag a bigat, naimbag a malem, naimbag a rabii kadakayo amin.
+en|Hey, how are you doing? I'm from the province but I live in the city now.
+en|How much is this? That's too expensive, can you give me a discount?
+en|Where is the bus stop? Just go straight and turn left at the corner.
+en|I'm hungry, let's go eat something. What do you want for dinner?
+en|I don't know where he went yesterday but he'll be back later.
+en|Thanks so much for your help, take care on the way home.
+en|I can't find my phone, could you please help me look for it?
+en|What time does it open? I think it's closed today.
+en|Yeah okay, let's do it tomorrow because I'm really tired.
+en|I am twenty one years old and I study computer science.
+id|Halo, apa kabar? Saya dari Bandung tapi sekarang tinggal di Jakarta.
+id|Berapa harganya? Mahal sekali, bisa kurang nggak?
+id|Di mana halte bus? Jalan lurus saja lalu belok kiri.
+id|Aku lapar, ayo makan dulu. Kamu mau makan apa?
+id|Maaf, saya tidak mengerti. Tolong bicara pelan-pelan.
+ms|Hai, apa khabar? Saya dari Johor tetapi sekarang tinggal di Kuala Lumpur.
+ms|Berapa harga ini? Mahalnya, boleh kurang sikit tak?
+ms|Di mana perhentian bas? Jalan terus kemudian belok kiri.
+ms|Saya lapar, jom makan. Awak nak makan apa?
+ms|Maaf, saya tak faham. Tolong cakap perlahan-lahan.
+ms|Kenapa awak lambat sangat? Saya dah tunggu lama dekat sini.
+pcm|How you dey? I dey come from Warri but I dey stay for Lagos now.
+pcm|How much be this one? E too cost, abeg reduce am small.
+pcm|Where bus stop dey? Just dey go straight, then turn left.
+pcm|I no sabi wetin you dey talk, abeg talk am slow slow.
+pcm|Hunger dey catch me, make we go chop. Wetin you wan chop?
+pcm|Wetin dey happen? Na so e be, no wahala, we go see tomorrow.
+es|Hola, ¿cómo estás? Soy de Madrid pero ahora vivo aquí. ¿Cuánto cuesta esto? Es muy caro.
+es|¿Dónde está la parada de autobús? Tengo hambre, vamos a comer algo. No entiendo, más despacio por favor.
+fr|Salut, ça va ? Je viens de Lyon mais j'habite ici maintenant. C'est combien ? C'est trop cher.
+fr|Où est l'arrêt de bus ? J'ai faim, on va manger quelque chose. Je ne comprends pas, plus lentement s'il vous plaît.
+pt|Oi, tudo bem? Eu sou de São Paulo mas agora moro aqui. Quanto custa isso? Está muito caro.
+pt|Onde fica o ponto de ônibus? Estou com fome, vamos comer. Não entendi, fala mais devagar por favor.
+it|Ciao, come stai? Sono di Roma ma adesso abito qui. Quanto costa questo? È troppo caro.
+it|Dov'è la fermata dell'autobus? Ho fame, andiamo a mangiare. Non capisco, più piano per favore.
+de|Hallo, wie geht's dir? Ich komme aus Berlin, aber jetzt wohne ich hier. Was kostet das? Das ist zu teuer.
+de|Wo ist die Bushaltestelle? Ich habe Hunger, lass uns essen gehen. Ich verstehe nicht, langsamer bitte.
+nl|Hoi, hoe gaat het? Ik kom uit Utrecht maar nu woon ik hier. Hoeveel kost dit? Dat is te duur.
+sv|Hej, hur mår du? Jag kommer från Malmö men nu bor jag här. Vad kostar det? Det är för dyrt.
+pl|Cześć, jak się masz? Jestem z Krakowa, ale teraz mieszkam tutaj. Ile to kosztuje? To za drogo.
+fi|Moi, mitä kuuluu? Olen kotoisin Turusta mutta nyt asun täällä. Paljonko tämä maksaa? Se on liian kallis.
+tr|Merhaba, nasılsın? Ben Ankaralıyım ama şimdi burada yaşıyorum. Bu ne kadar? Çok pahalı.
+vi|Xin chào, bạn khỏe không? Tôi đến từ Huế nhưng bây giờ sống ở đây. Cái này bao nhiêu tiền? Đắt quá.
+sw|Habari yako? Mimi natoka Mombasa lakini sasa naishi hapa. Hii ni bei gani? Ni ghali sana.
+ha|Sannu, yaya kake? Ni daga Kano nake amma yanzu ina zaune a nan. Nawa ne wannan? Ya yi tsada.
+tl|Kamusta ka? Kamusta kayo? Kamusta na ang pamilya mo? Okay lang naman ako.
+tl|Ako si Ana, taga-Visayas ako, dalawampung taong gulang na sa ngayon.
+tl|Tara na, late na tayo. Hintayin mo ako sandali lang po.

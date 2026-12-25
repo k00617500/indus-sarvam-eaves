@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AppState, Platform, Pressable, View } from 'react-native'
 import Svg, { Circle, G, Path } from 'react-native-svg'
 import { countryAt, outlines, pinLabel, roundPin, viewport, type Point } from '../core/map'
@@ -6,17 +6,21 @@ import { useTheme } from '../design/theme'
 import { Button, Note, Row, T } from '../design/ui'
 import { watchGps } from '../platform/gps'
 
+export interface MapPlace extends Point { label: string; lang?: string; saved?: boolean }
+
 const origin = { lat: 0, lon: 0 }
-export function PinMap({ pin, onPin, others = [] }: { pin?: Point; others?: { at: Point; label: string }[]; tall?: boolean; onPin: (p?: Point) => void }) {
+/** The installed app draws the built-in outline map. The web version adds streets. */
+export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: { pin?: Point; places?: MapPlace[]; tall?: boolean; onPin: (p?: Point) => void; focus?: Point & { zoom?: number }; onPlace?: (p: MapPlace) => void; onHold?: (p: MapPlace) => void; top?: ReactNode; card?: ReactNode }) {
   const c = useTheme()
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()
   const [zoom, setZoom] = useState(1)
   const [error, setError] = useState('')
   const [width, setWidth] = useState(0)
-  const center = fix ?? pin ?? origin
+  const center = fix ?? pin ?? focus ?? origin
   const box = viewport(center, zoom)
   const stop = () => { setLive(false); setFix(undefined) }
+  useEffect(() => { if (focus) setZoom(4) }, [focus])
   useEffect(() => {
     if (!live) return
     let active = true, cancel: (() => void) | undefined
@@ -26,8 +30,13 @@ export function PinMap({ pin, onPin, others = [] }: { pin?: Point; others?: { at
     return () => { active = false; cancel?.(); sub.remove() }
   }, [live])
   const choose = (p: Point) => { stop(); onPin(roundPin(p)); setError('') }
+  const tapped = (p: Point) => {
+    const near = places.find(o => Math.hypot(o.lat - p.lat, o.lon - p.lon) < 5 / zoom)
+    if (near && onPlace) onPlace(near); else choose(p)
+  }
   const marker = (p: Point, color: string) => <Circle cx={p.lon + 180} cy={90 - p.lat} r={Math.max(2.8, 2000 / width) / zoom} stroke={c.card} strokeWidth={1 / zoom} fill={color} />
   return <View style={{ gap: 12 }}>
+    {top}
     <Row style={{ justifyContent: 'space-between' }}>
       <T kind="heading">World map</T>
       <Button icon={live ? 'square' : 'navigation'} label={live ? 'Stop GPS' : 'Live GPS'} selected={live} onPress={() => {
@@ -46,11 +55,11 @@ export function PinMap({ pin, onPin, others = [] }: { pin?: Point; others?: { at
           locationX = mouse.detail ? mouse.clientX - rect.left : rect.width / 2
           locationY = mouse.detail ? mouse.clientY - rect.top : rect.height / 2
         }
-        if (width && locationX >= 0 && locationX <= width && locationY >= 0 && locationY <= width / 2) choose({ lat: 90 - box.y - locationY / width * box.width, lon: box.x + locationX / width * box.width - 180 })
+        if (width && locationX >= 0 && locationX <= width && locationY >= 0 && locationY <= width / 2) tapped({ lat: 90 - box.y - locationY / width * box.width, lon: box.x + locationX / width * box.width - 180 })
       }} style={{ width: '100%', aspectRatio: 2, borderRadius: 18, backgroundColor: c.sky, overflow: 'hidden' }}>
       {width > 0 && <View pointerEvents="none"><Svg width={width} height={width/2} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
         <Path d={outlines} fill={c.card} stroke={c.blue} strokeOpacity={.38} fillRule="evenodd" strokeWidth={.32 / zoom} />
-        {others.map((o, i) => <G key={i}>{marker(o.at, c.violet)}</G>)}
+        {places.map((o, i) => <G key={i}>{marker(o, o.saved ? c.purple : c.violet)}</G>)}
         {pin && marker(pin,c.purple)}
         {fix && marker(fix,c.blue)}
       </Svg></View>}
@@ -60,6 +69,7 @@ export function PinMap({ pin, onPin, others = [] }: { pin?: Point; others?: { at
       {fix && <Button icon="map-pin" label="Pin my location" onPress={() => choose(fix)} />}
       {pin && <Button label="Remove pin" onPress={() => { onPin(); setZoom(1) }} />}
     </Row>
+    {card}
     {live && <T kind="label" color={c.blue}>{fix ? 'GPS active · ' + pinLabel(fix) : 'Finding your location…'}</T>}
     {pin && <T kind="strong">Pinned · {countryAt(pin) ?? 'Approximate location'} · {pinLabel(pin)}</T>}
     <Note text={error} bad />

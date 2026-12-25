@@ -35,11 +35,16 @@ function Round({ lang, ids, onDone }: { lang: Lang; ids: string[]; onDone: (scor
   </Card>
 }
 
+/** Said in whole units, because a challenge lasts days. */
+export const timeLeft = (ends: number, now = Date.now()) => { const h = Math.ceil((ends - now) / 3_600_000); return h <= 0 ? 'Closed' : h < 48 ? `${h} hour${h === 1 ? '' : 's'} left` : `${Math.round(h / 24)} days left` }
+/** Yours to answer first, then anyone's, then what is done. */
+export const rank = (d: Duel) => (d.over ? 4 : d.mine || d.played ? 3 : d.forMe ? 0 : 1)
 const outcome = (me: number, them: number) => (me > them ? 'You won' : me < them ? 'They won' : 'A draw')
 
-export function Challenges({ duels, busy, send }: { duels: Duel[]; busy: boolean; send: (a: Omit<Action, 'handle'>, done?: string) => Promise<boolean> }) {
+export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolean; send: (a: Omit<Action, 'handle'>, done?: string) => Promise<boolean> }) {
   const app = useApp()
   const [rival, setRival] = useState('')
+  const [days, setDays] = useState(3)
   const [round, setRound] = useState<{ duel?: Duel; lang: Lang; ids: string[] }>()
   /** A finished round that is not on the server yet, so a lost connection does not lose the score. */
   const [ready, setReady] = useState<{ action: Omit<Action, 'handle'>; score: number }>()
@@ -53,8 +58,9 @@ export function Challenges({ duels, busy, send }: { duels: Duel[]; busy: boolean
     {ready ? <Card>
       <T kind="title">{ready.score} of 5</T>
       {ready.action.type === 'challenge' && <Field label="Who should try to beat it?" value={rival} onChangeText={setRival} maxLength={25} autoCapitalize="none" placeholder="@handle, or empty for everyone" />}
+      {ready.action.type === 'challenge' && <Row><T kind="small">Open for</T>{[1, 3, 7].map(n => <Button key={n} label={n === 1 ? '1 day' : `${n} days`} selected={days === n} onPress={() => setDays(n)} />)}</Row>}
       <Row>
-        <Button kind="primary" disabled={busy} label={busy ? 'Sending…' : ready.action.type === 'answer' ? 'Send my score' : rival.trim() ? 'Send the challenge' : 'Challenge everyone'} onPress={() => void send(ready.action.type === 'challenge' ? { ...ready.action, to: rival.trim() } : ready.action, ready.action.type === 'answer' ? 'Your score is in.' : 'Challenge sent.').then(ok => { if (ok) { setReady(undefined); setRival('') } })} />
+        <Button kind="primary" disabled={busy} label={busy ? 'Sending…' : ready.action.type === 'answer' ? 'Send my score' : rival.trim() ? 'Send the challenge' : 'Challenge everyone'} onPress={() => void send(ready.action.type === 'challenge' ? { ...ready.action, to: rival.trim(), days } : ready.action, ready.action.type === 'answer' ? 'Your score is in.' : 'Challenge sent.').then(ok => { if (ok) { setReady(undefined); setRival('') } })} />
         <Button label="Discard" disabled={busy} onPress={() => setReady(undefined)} />
       </Row>
       <T kind="small">Shares your handle, the five phrases and your score. Scores come from each device and are not verified.</T>
@@ -63,16 +69,16 @@ export function Challenges({ duels, busy, send }: { duels: Duel[]; busy: boolean
       <T>Answer five {LANGUAGES[app.lang]} phrases, then send them to one person or to everyone. They see your score only after they play.</T>
       {pack.length >= 5 ? <Button kind="primary" icon="play" label="Start" onPress={start} /> : <Note text={`There are no built-in ${LANGUAGES[app.lang]} phrases to play with yet. Choose another language in Places and languages.`} />}
     </Card>}
-    <T kind="heading">Open challenges</T>
-    {!duels.length && <T kind="small">No challenges yet. Send the first one.</T>}
-    {duels.map(d => {
+    <T kind="heading">Challenges</T>
+    {duels?.length === 0 && <T kind="small">No challenges yet. Send the first one.</T>}
+    {[...(duels ?? [])].sort((a, b) => rank(a) - rank(b) || a.ends - b.ends).map(d => {
       const mine = d.answers.find(a => a.mine)
       return <Card key={d.id}>
-        <Row style={{ justifyContent: 'space-between' }}><T kind="strong">{d.mine ? 'You' : `@${d.by}`} challenged {d.forMe ? 'you' : d.to ? `@${d.to}` : 'everyone'}</T><T kind="small">{nameOf(d.lang) ?? d.lang} · {d.count} played</T></Row>
+        <Row style={{ justifyContent: 'space-between' }}><T kind="strong">{d.mine ? 'You' : `@${d.by}`} challenged {d.forMe ? 'you' : d.to ? `@${d.to}` : 'everyone'}</T><T kind="small">{nameOf(d.lang) ?? d.lang} · {d.count} played · {timeLeft(d.ends)}</T></Row>
         {mine && d.score !== null && <T kind="heading">{outcome(mine.score, d.score)}, {mine.score} to {d.score}</T>}
         {d.mine && <T kind="small">You scored {d.score} of 5.</T>}
         {d.answers.filter(a => !a.mine).map((a, i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T kind="small">@{a.by}</T><T kind="small">{a.score} of 5</T></View>)}
-        {!d.mine && !d.played && (playable(d.lang, d.ids) ? <Button kind="primary" icon="play" label="Play" disabled={busy || !!ready} onPress={() => setRound({ duel: d, lang: d.lang as Lang, ids: d.ids })} /> : <T kind="small">This one needs a newer version of eaves.</T>)}
+        {!d.mine && !d.played && !d.over && (playable(d.lang, d.ids) ? <Button kind="primary" icon="play" label="Play" disabled={busy || !!ready} onPress={() => setRound({ duel: d, lang: d.lang as Lang, ids: d.ids })} /> : <T kind="small">This one needs a newer version of eaves.</T>)}
       </Card>
     })}
   </>

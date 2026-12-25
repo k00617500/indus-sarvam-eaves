@@ -1,7 +1,7 @@
 {
   "extends": "expo/tsconfig.base",
   "include": ["app/**/*.tsx", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts"],
-  "exclude": ["node_modules", "tests/document.test.ts"],
+  "exclude": ["node_modules", "tests/document.test.ts", "tests/hear.test.ts"],
   "compilerOptions": {
     "strict": true
   }

@@ -24,16 +24,18 @@ export function LearnPicker({ compact = false }: { compact?: boolean }) {
   const shown = list.slice(0, query ? Math.max(limit, 5) : limit)
   return <View style={{ gap: 10 }}>
 
+    {compact && <Button icon="chevron-down" label={targets.map(l=>LANGUAGES[l]).join(', ') || 'Choose languages to learn'} onPress={()=>{setQuery('');setLimit(limit ? 0 : 5)}} />}
+    {(!compact || limit > 0) && <>
     <Row>
       {!compact && <Button label="Suggest from my region" selected={!target} onPress={() => app.update(d => ({ profile: { ...d.profile, target: '' } }))} />}
-      {targets.map(l => <Button key={l} icon="x" label={'Remove ' + LANGUAGES[l]} selected={target === l} onPress={() => select(l)} />)}
+      {!compact && targets.map(l => <Button key={l} icon="x" label={'Remove ' + LANGUAGES[l]} selected={target === l} onPress={() => select(l)} />)}
     </Row>
-    <Field label="Find a language or region" value={query} onChangeText={q => { setQuery(q); setLimit(compact ? 0 : 4) }} placeholder="Español, East Africa, Tagalog…" />
+    <Field label="Find a language or region" value={query} onChangeText={q => { setQuery(q); setLimit(compact ? 5 : 4) }} placeholder="Español, East Africa, Tagalog…" />
     {shown.map(l => {
       const [region, speakers] = directory[l]
       const selected = targets.includes(l)
       return <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={LANGUAGES[l]}
-        onPress={() => { select(l); setQuery(''); setLimit(compact ? 0 : 4) }} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: selected ? c.tint : c.bg, padding: 14, borderRadius: 16 }}>
+        onPress={() => { select(l); setQuery(''); setLimit(compact ? 5 : 4) }} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: selected ? c.tint : c.bg, padding: 14, borderRadius: 16 }}>
         <View style={{ flex: 1, gap: 3 }}>
           <T kind="strong">{LANGUAGES[l]}{NATIVE_NAMES[l] !== LANGUAGES[l] ? ' · ' + NATIVE_NAMES[l] : ''}</T>
           <T kind="small">{region}{speakers ? ' · ' + speakers : ''}</T>
@@ -44,6 +46,7 @@ export function LearnPicker({ compact = false }: { compact?: boolean }) {
     })}
     {query && !shown.length && <T kind="small">No featured match. Search the world directory in Places and languages.</T>}
     {shown.length < list.length && <Button kind="plain" icon="plus" label={limit === 0 ? 'Browse languages to learn' : 'More languages'} onPress={() => setLimit(shown.length + 6)} />}
-    {limit > (compact ? 0 : 4) && <Button kind="plain" label="Show fewer" onPress={() => setLimit(compact ? 0 : 4)} />}
+    {limit > (compact ? 0 : 4) && <Button kind="plain" label={compact ? 'Done' : 'Show fewer'} onPress={() => setLimit(compact ? 0 : 4)} />}
+    </>}
   </View>
 }

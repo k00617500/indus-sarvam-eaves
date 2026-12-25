@@ -1,4 +1,5 @@
 const CSS = `
+:root { color-scheme: dark; background: #000 }
 [role=button], [role=link], [role=checkbox] { cursor: pointer; transition: transform .18s ease, background-color .2s ease, opacity .2s ease }
 @media (hover:hover) {
   [role=button]:not([aria-disabled=true]):hover, [role=link]:hover, [role=checkbox]:hover { filter: brightness(1.14); transform: translateY(-1px) }
@@ -12,7 +13,6 @@ input:hover, textarea:hover { border-color: #9a9a94 !important }
 [data-fx=tilt] { transition: transform .35s cubic-bezier(.2,.8,.2,1) }
 @media (hover:hover) {
   [data-fx=card]:hover::after, [data-fx=tilt]:hover::after { opacity: 1 }
-  [data-fx=tilt]:hover { transform: translateY(-5px) perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition-duration: .12s }
 }
 [data-fx=glass] { backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px) }
 [data-fx=swipe] { touch-action: pan-y; cursor: grab; user-select: none }
@@ -20,6 +20,16 @@ input:hover, textarea:hover { border-color: #9a9a94 !important }
 [data-fx=ticker] { display: flex; flex-direction: row; width: max-content; animation: eaves-ticker 60s linear infinite }
 [data-fx=ticker]:hover { animation-play-state: paused }
 @keyframes eaves-ticker { to { transform: translateX(-50%) } }
+/* A page that scrolls without a bar beside it */
+[data-bare] { scrollbar-width: none; overflow-x: hidden !important }
+[data-bare]::-webkit-scrollbar { display: none }
+* { scrollbar-width: thin; scrollbar-color: #3A3C50 transparent }
+/* Scanning light */
+@keyframes scan { 0%, 100% { top: 0 } 50% { top: calc(100% - 3px) } }
+[data-scan=on]::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 3px; background: #DFFA56; animation: scan 2.4s ease-in-out infinite }
+[data-scan=on]::after { content: ''; position: absolute; inset: 14px; pointer-events: none; --b: #FFFFFFD9; background:
+  linear-gradient(var(--b) 0 0) 0 0/26px 2px, linear-gradient(var(--b) 0 0) 0 0/2px 26px, linear-gradient(var(--b) 0 0) 100% 0/26px 2px, linear-gradient(var(--b) 0 0) 100% 0/2px 26px,
+  linear-gradient(var(--b) 0 0) 0 100%/26px 2px, linear-gradient(var(--b) 0 0) 0 100%/2px 26px, linear-gradient(var(--b) 0 0) 100% 100%/26px 2px, linear-gradient(var(--b) 0 0) 100% 100%/2px 26px; background-repeat: no-repeat }
 /* Arrow relay */
 @keyframes relay { 0% { transform: none } 49% { transform: translateX(115%) } 50% { transform: translateX(-115%) } 100% { transform: none } }
 /* Letter roll */
@@ -68,14 +78,13 @@ export function installEffects() {
   style.id = 'eaves-effects'
   style.textContent = CSS
   document.head.appendChild(style)
-  // The light on a card follows the pointer, and coloured cards lean toward it a little.
+  // The light on a card follows the pointer.
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return
     const card = (e.target as Element | null)?.closest?.<HTMLElement>('[data-fx=card],[data-fx=tilt]')
     if (!card) return
     const box = card.getBoundingClientRect(), x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height
     card.style.setProperty('--mx', `${x * 100}%`); card.style.setProperty('--my', `${y * 100}%`)
-    card.style.setProperty('--rx', `${(.5 - y) * 4}deg`); card.style.setProperty('--ry', `${(x - .5) * 4}deg`)
   }, { passive: true })
   // A mouse can pull any sideways row along, the way a finger does.
   let row: HTMLElement | null = null, from = 0, start = 0, moved = false

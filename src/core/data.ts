@@ -1,13 +1,20 @@
 import type { Term } from '../providers/sarvam'
 import type { Said, Scene } from '../content/phrases'
 import type { Beta, Hearing } from './learn'
+import { nameOf } from './languages'
 import { isLang, PLACES, type Lang } from './places'
 
 export type Mode = 'recognise' | 'produce'
 export interface Skill { p: number; tries: number; last: number; v: number }
 export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean; assisted: boolean; scene: Scene | null; at: number; /** Estimate just before answering, to check the model. */ was?: number; /** The wrong phrase chosen, if any. */ picked?: string }
 export interface Saved extends Term { lang: Lang; at: number }
-export interface Translation { lang: Lang; source: string; native: string; roman: string; at: number }
+export interface Translation {
+  lang: string; source: string; native: string; roman: string; at: number; from?: string; archived?: boolean
+  /** A recording made in Listen. Its sound is stored under `clip:<at>` on this device. */
+  seconds?: number; peaks?: number[]
+}
+/** Recent keeps this many. The oldest that are not archived go first. */
+export const KEEP = 60
 export interface Profile {
   name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
@@ -85,7 +92,7 @@ export function parseData(json: string | null): Data | null {
     fixes: pick(Object.fromEntries(Object.entries(d.fixes).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     words: pick(Object.fromEntries(Object.entries(d.words).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && isLang(s.lang)),
-    history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && isLang(h.lang)),
+    history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && !!nameOf(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
   }

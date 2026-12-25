@@ -32,7 +32,7 @@ export default function Settings() {
       <Columns side={<>
       <Card>
         <T kind="heading">Your data</T>
-        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and their photos are excluded; your profile photo is included.</T>
+        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and their photos are excluded; your profile photo is included. Recordings and your own voice stay out of it.</T>
         <Row>
           <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify({ ...app.data, profile: { ...app.data.profile, account: undefined } }))} />
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
@@ -56,7 +56,7 @@ export default function Settings() {
 
       <Card>
         <T kind="heading">This device</T>
-        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Needs internet: listening, open translation and Sarvam voices. Offline scanning works on web after the language files download.</T>
+        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the pixel map and New to this place. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
         <T kind="small">{how}</T>
         <Row>
           {install && <Button icon="download" label="Install Eaves" onPress={install} />}
@@ -76,9 +76,9 @@ export default function Settings() {
       </Card> : null}
 
       <Card tone="blue">
-        <T kind="heading">Sarvam AI</T>
+        <T kind="heading">Sarvam and Google AI</T>
         <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
-        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway on Vercel to Sarvam.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway to Sarvam, Google Gemini or both.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
       </Columns>

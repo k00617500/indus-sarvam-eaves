@@ -49,3 +49,4 @@ public/ocr/
 .wrangler/
 .dev.vars*
 .vercel
+training/data/

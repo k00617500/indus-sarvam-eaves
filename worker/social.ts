@@ -3,15 +3,18 @@ export interface Reply { id: string; by: string; owner: string; text: string; at
 export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
 export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; at: number }
 /** Five phrases one person answered and dares another to beat. `to` is empty when anyone may play. */
-export interface Duel { id: string; by: string; owner: string; to: string; toOwner: string; lang: string; ids: string[]; score: number; at: number; answers: { by: string; owner: string; score: number; at: number }[] }
+export interface Duel { id: string; by: string; owner: string; to: string; toOwner: string; lang: string; ids: string[]; score: number; at: number; /** When it closes. Older ones have none and stay open a week. */ ends?: number; answers: { by: string; owner: string; score: number; at: number }[] }
 export interface Feed { duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
 
-export interface Action { type: string; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; score?: number; solid?: number; answers?: number; streak?: number }
+export interface Action { type: string; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; days?: number; score?: number; solid?: number; answers?: number; streak?: number }
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, max) : '')
 const count = (n: unknown, max: number) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : null)
 const toggle = (list: string[], who: string) => (list.includes(who) ? list.filter(x => x !== who) : [...list, who].slice(-500))
+
+const DAY = 86_400_000
+const endOf = (d: Duel) => d.ends ?? d.at + 7 * DAY
 
 /** Returns the new feed, or a short reason it was refused. `owner` is derived from the device secret, `visitor` from the address. */
 export function apply(feed: Feed, a: Action, owner: string, visitor: string, now: number): Feed | string {
@@ -86,13 +89,14 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     const score = count(a.score, 5), ids = a.ids
     if (score === null || typeof a.lang !== 'string' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(a.lang) || !Array.isArray(ids) || new Set(ids).size !== 5 || ids.length !== 5 || !ids.every(x => typeof x === 'string' && /^[a-z]{2,10}\d{1,2}$/.test(x))) return 'score'
     if (next.duels!.filter(d => d.owner === owner && now - d.at < 86_400_000).length >= 10) return 'duel-limit'
-    next.duels = [{ id, by: handle, owner, to: rival && clean(a.to, 25).normalize('NFKC').replace(/^@/, ''), toOwner, lang: a.lang, ids, score, at: now, answers: [] }, ...next.duels!].slice(0, 300)
+    next.duels = [{ id, by: handle, owner, to: rival && clean(a.to, 25).normalize('NFKC').replace(/^@/, ''), toOwner, lang: a.lang, ids, score, at: now, ends: now + (count(a.days, 7) || 3) * DAY, answers: [] }, ...next.duels!].slice(0, 300)
     return next
   }
   if (a.type === 'answer') {
     const duel = next.duels!.find(d => d.id === a.id), score = count(a.score, 5)
     if (!duel) return 'gone'
     if (score === null) return 'score'
+    if (now > endOf(duel)) return 'ended'
     if (duel.owner === owner || (duel.toOwner && duel.toOwner !== owner)) return 'not-yours'
     if (duel.answers.some(x => x.owner === owner)) return 'played'
     if (duel.answers.length >= 50) return 'full'
@@ -103,7 +107,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
 }
 
 /** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
-export function view(feed: Feed, owner: string) {
+export function view(feed: Feed, owner: string, now = Date.now()) {
   return {
     posts: feed.posts.filter(p => p.reports.length < 3).slice(0, 100).map(p => ({
       id: p.id, by: p.by, text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
@@ -113,8 +117,8 @@ export function view(feed: Feed, owner: string) {
     // The score to beat stays hidden until this person has played.
     duels: (feed.duels ?? []).filter(d => !d.toOwner || d.owner === owner || d.toOwner === owner).slice(0, 50).map(d => {
       const mine = d.owner === owner, played = d.answers.some(x => x.owner === owner)
-      return { id: d.id, by: d.by, to: d.to, lang: d.lang, ids: d.ids, at: d.at, mine, forMe: d.toOwner === owner, played, score: mine || played ? d.score : null,
-        answers: mine || played ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
+      return { id: d.id, by: d.by, to: d.to, lang: d.lang, ids: d.ids, at: d.at, ends: endOf(d), over: now > endOf(d), mine, forMe: d.toOwner === owner, played, score: mine || played || now > endOf(d) ? d.score : null,
+        answers: mine || played || now > endOf(d) ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
     }),
     board: feed.board.slice(0, 50).map(s => ({ by: s.by, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
   }
