@@ -14,13 +14,30 @@ const toggle = (list: string[], who: string) => (list.includes(who) ? list.filte
 /** Returns the new feed, or a short reason it was refused. `owner` is derived from the device secret, `visitor` from the address. */
 export function apply(feed: Feed, a: Action, owner: string, visitor: string, now: number): Feed | string {
   const writes = feed.writes.filter(([t]) => now - t < 86_400_000)
-  if (writes.filter(([t, v]) => v === visitor && now - t < 60_000).length >= 20) return 'minute'
-  if (writes.length >= 2000) return 'day'
+  // Taking your own things down is never refused for being over a limit.
+  const removing = a.type === 'delete' || a.type === 'leave'
+  if (!removing) {
+    if (writes.filter(([t, v]) => v === visitor && now - t < 60_000).length >= 20) return 'minute'
+    if (writes.filter(([, v]) => v === visitor).length >= 100 || writes.length >= 5000) return 'day'
+  }
+  if (a.type === 'leave') return {
+    writes,
+    posts: feed.posts.filter(p => p.owner !== owner).map(p => ({ ...p, replies: p.replies.filter(r => r.owner !== owner), likes: p.likes.filter(x => x !== owner), reposts: p.reposts.filter(x => x !== owner) })),
+    board: feed.board.filter(s => s.owner !== owner),
+    names: Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner)),
+  }
+  if (a.type === 'delete') {
+    if (feed.posts.find(p => p.id === a.id)?.owner !== owner) return 'not-yours'
+    return { ...feed, writes, posts: feed.posts.filter(p => p.id !== a.id) }
+  }
   const handle = clean(a.handle, 24).replace(/^@/, '')
   if (!/^[\p{L}\p{M}\p{N}_]{2,24}$/u.test(handle)) return 'handle'
   const key = handle.toLowerCase()
   if (feed.names[key] && feed.names[key] !== owner) return 'taken'
-  const next: Feed = { names: { ...feed.names, [key]: owner }, posts: feed.posts, board: feed.board, writes: [...writes, [now, visitor]] }
+  if (/^(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)$/.test(key)) return 'taken'
+  // One handle each, so nobody can sit on many names.
+  const names = Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner))
+  const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts, board: feed.board, writes: [...writes, [now, visitor]] }
   if (Object.keys(next.names).length > 5000) return 'full'
   const change = (fn: (p: PublicPost) => PublicPost | null) => {
     if (!feed.posts.some(p => p.id === a.id)) return 'gone'
@@ -31,6 +48,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   if (a.type === 'post') {
     const text = clean(a.text, 500), phrase = clean(a.phrase, 300)
     if (!text && !phrase) return 'empty'
+    if (feed.posts.filter(p => p.owner === owner && now - p.at < 86_400_000).length >= 10) return 'post-limit'
     next.posts = [{ id, by: handle, owner, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...feed.posts].slice(0, 300)
     return next
   }
@@ -41,21 +59,11 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     return text ? change(p => ({ ...p, replies: [...p.replies, { id, by: handle, owner, text, at: now }].slice(-50) })) : 'empty'
   }
   if (a.type === 'report') return change(p => ({ ...p, reports: p.reports.includes(visitor) ? p.reports : [...p.reports, visitor] }))
-  if (a.type === 'delete') {
-    if (feed.posts.find(p => p.id === a.id)?.owner !== owner) return 'not-yours'
-    return change(() => null)
-  }
   if (a.type === 'score') {
     const solid = count(a.solid, 5000), answers = count(a.answers, 100_000), streak = count(a.streak, 3660)
     if (solid === null || answers === null || streak === null) return 'score'
     next.board = [...feed.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, at: now }]
       .sort((x, y) => y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
-    return next
-  }
-  if (a.type === 'leave') {
-    next.posts = feed.posts.filter(p => p.owner !== owner).map(p => ({ ...p, replies: p.replies.filter(r => r.owner !== owner), likes: p.likes.filter(x => x !== owner), reposts: p.reposts.filter(x => x !== owner) }))
-    next.board = feed.board.filter(s => s.owner !== owner)
-    next.names = Object.fromEntries(Object.entries(next.names).filter(([, o]) => o !== owner))
     return next
   }
   return 'type'

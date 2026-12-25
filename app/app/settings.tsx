@@ -2,6 +2,7 @@ import { ProfilePhoto } from '../../src/features/ProfilePhoto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { parseData } from '../../src/core/data'
+import { act } from '../../src/providers/social'
 import { Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
@@ -12,6 +13,7 @@ import { useApp } from '../../src/state'
 const SECTIONS = ['You', 'Languages', 'Purposes', 'Place', 'Preferences'] as const
 
 export default function Settings() {
+  const [eraseError, setEraseError] = useState('')
   const app = useApp()
   const router = useRouter()
   const { how, install } = useInstall()
@@ -23,7 +25,7 @@ export default function Settings() {
   function restore() {
     const data = parseData(backup.trim())
     if (!data) return setNote('That is not an eaves backup. Nothing was changed.')
-    app.update(() => data); setBackup(''); setNote('Backup restored.')
+    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account ?? data.profile.account } })); setBackup(''); setNote('Backup restored.')
   }
   return (
     <Screen eyebrow="Yours" title="Profile" lead="Everything here stays on this device.">
@@ -48,13 +50,20 @@ export default function Settings() {
         <T kind="heading">Your data</T>
         <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and their photos are excluded; your profile photo is included.</T>
         <Row>
-          <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify(app.data))} />
+          <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify({ ...app.data, profile: { ...app.data.profile, account: undefined } }))} />
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
         </Row>
         <Field label="Restore: paste a backup here" value={backup} onChangeText={setBackup} multiline />
         <Button label="Restore" disabled={!backup.trim()} onPress={restore} />
         <Button kind="danger" icon="trash-2" label={confirm ? 'Tap again to delete everything' : 'Delete all my data'}
-          onPress={() => (confirm ? void app.erase().then(() => router.replace('/')) : setConfirm(true))} />
+          onPress={() => {
+            if (!confirm) return setConfirm(true)
+            // Public posts go first: once the secret is erased nobody could remove them.
+            const { account, handle } = app.data.profile
+            void (account && handle ? act(account, { type: 'leave', handle }) : Promise.resolve())
+              .then(() => app.erase()).then(() => router.replace('/'), () => setEraseError('Could not remove your public posts, so nothing was deleted. Try again when online.'))
+          }} />
+        <Note text={eraseError} bad />
         <Note text={note} />
       </Card>
 

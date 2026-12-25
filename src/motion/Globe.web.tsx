@@ -84,6 +84,8 @@ export function Globe({ size }: { size: number }) {
     }
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move)
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
+    const leave = () => { if (held === null && over) { over = ''; draw(angle) } }
+    canvas.addEventListener('pointerleave', leave)
     const tick = (now: number) => {
       if (visible && now - last > 33) {
         if (held === null && !over) { speed *= 0.93; angle += speed + Math.min(0.1, (now - last) / 1000) * 7 }

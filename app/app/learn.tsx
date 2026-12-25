@@ -179,8 +179,8 @@ function Match({ scene }: { scene: Scene }) {
   function choose(id: string) {
     if (!chosen) return
     if (id === chosen) {
-      // The last pair is forced, so it proves nothing.
-      app.practise(id, 'recognise', !missed.includes(id), scene, solved.length === board.left.length - 1)
+      // The last pair is forced, so it is not recorded at all.
+      if (solved.length < board.left.length - 1) app.practise(id, 'recognise', !missed.includes(id), scene)
       setSolved([...solved, id]); setNote('Matched.')
     } else { setMissed([...missed, chosen]); setNote('Not that one.') }
     setChosen('')
@@ -204,9 +204,10 @@ function Cards({ scene }: { scene: Scene }) {
   const [deck, setDeck] = useState(() => weakestFirst(PHRASES.filter(p => p.scene === scene), id => app.mastery(id, 'recognise')))
   const [at, setAt] = useState(0)
   const [flipped, setFlipped] = useState(false)
+  const [seen, setSeen] = useState(false)
   const [known, setKnown] = useState(0)
   const card = deck[at]
-  const restart = (list: Phrase[]) => { setDeck(shuffle(list)); setAt(0); setKnown(0); setFlipped(false) }
+  const restart = (list: Phrase[]) => { setDeck(shuffle(list)); setAt(0); setKnown(0); setFlipped(false); setSeen(false) }
   if (!card) return <Card tone="aqua">
     <T kind="heading">Deck finished</T>
     <T>You knew {known} of {deck.length}.</T>
@@ -215,8 +216,8 @@ function Cards({ scene }: { scene: Scene }) {
   const line = app.said(card)!
   const grade = (knew: boolean) => {
     // A self-grade after seeing the meaning is practice, never recall.
-    app.practise(card.id, 'recognise', knew, scene, flipped)
-    setKnown(known + +knew); setAt(at + 1); setFlipped(false)
+    app.practise(card.id, 'recognise', knew, scene, seen)
+    setKnown(known + +knew); setAt(at + 1); setFlipped(false); setSeen(false)
   }
   return <>
     <Row><Bar value={at / deck.length} label="Cards done" /><T kind="small">{at + 1} of {deck.length}</T></Row>
@@ -224,7 +225,7 @@ function Cards({ scene }: { scene: Scene }) {
       <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 260, justifyContent: 'center', alignItems: 'center' }}>
         {flipped ? <><T kind="title" center>{card.en}</T></> : <><T kind="script" center>{line.native}</T><T kind="small" center>{line.roman}</T></>}
         <Row style={{ justifyContent: 'center' }}>
-          <Button icon="refresh-cw" label="Flip" onPress={() => setFlipped(!flipped)} />
+          <Button icon="refresh-cw" label="Flip" onPress={() => { setFlipped(!flipped); setSeen(true) }} />
           <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />
         </Row>
         <Note text={error} />

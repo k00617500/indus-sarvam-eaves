@@ -38,6 +38,8 @@ export function Community() {
     const who = name.trim().replace(/^@/, '')
     if (who.length < 2) { setNote('Choose a public handle first.'); return false }
     const secret = account || newSecret()
+    // Kept before sending, so a lost reply cannot orphan the handle.
+    if (!account) app.update(d => ({ profile: { ...d.profile, account: secret } }))
     setBusy(true); setNote('')
     try {
       setFeed(await act(secret, { ...action, handle: who }))
