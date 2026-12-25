@@ -36,7 +36,7 @@ function useStore() {
 
   const update = (fn: (d: Data) => Partial<Data>) => setData(d => ({ ...d!, ...fn(d!) }))
   /** Without a chosen language, never teach English to someone who is reading it. */
-  const lang: Lang = data.profile.target || data.attempts.at(-1)?.lang || (belief.find(b => b.lang !== 'en') ?? belief[0]!).lang
+  const lang: Lang = data.profile.target || (belief.find(b => b.lang !== 'en') ?? belief[0]!).lang
   const skill = (id: string, mode: Mode) => data.skills[`${lang}:${id}:${mode}`]
   const mastery = (id: string, mode: Mode) => skill(id, mode)?.p ?? BKT.start
   const said = (p: Phrase): Said | undefined => PACKS[lang]?.[p.id] ?? data.book[`${lang}:${p.id}`]
@@ -74,6 +74,8 @@ function useStore() {
         const good = correct && !assisted
         const beta = (scene && d.scenes[lang]?.[scene]) || { a: 1, b: 1 }
         return {
+          // The first practice settles the language, so a later guess from what was heard cannot hide this progress.
+          profile: d.profile.target || lang === 'en' ? d.profile : { ...d.profile, target: lang },
           skills: { ...d.skills, [k]: { p: assisted && correct ? was.p : trace(was.p, good), tries: was.tries + 1, last: at, v: BKT.version } },
           attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at, was: was.p, picked }].slice(-1000),
           scenes: scene ? { ...d.scenes, [lang]: { ...d.scenes[lang], [scene]: { a: beta.a + +good, b: beta.b + +!good } } } : d.scenes,

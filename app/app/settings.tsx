@@ -60,8 +60,11 @@ export default function Settings() {
             if (!confirm) return setConfirm(true)
             // Public posts go first: once the secret is erased nobody could remove them.
             const { account, handle } = app.data.profile
-            void (account && handle ? act(account, { type: 'leave', handle }) : Promise.resolve())
-              .then(() => app.erase()).then(() => router.replace('/'), () => setEraseError('Could not remove your public posts, so nothing was deleted. Try again when online.'))
+            const wipe = () => app.erase().then(() => router.replace('/'), () => setEraseError('Your public posts are removed, but this device could not be cleared.'))
+            // Offline, a second tap clears this device and leaves the public posts up, as the message says.
+            if (!account || eraseError) return void wipe()
+            void act(account, { type: 'leave', handle: handle || 'leaving' }).then(wipe,
+              () => setEraseError('Could not remove your public posts. Try again when online, or tap again to delete from this device only; your public posts will stay.'))
           }} />
         <Note text={eraseError} bad />
         <Note text={note} />

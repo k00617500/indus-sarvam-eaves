@@ -1,6 +1,6 @@
 /** Rules for the public feed and leaderboard. Pure, so they can be tested; storage is in api/social.ts. */
 export interface Reply { id: string; by: string; owner: string; text: string; at: number }
-export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[] }
+export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
 export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; at: number }
 export interface Feed { names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
@@ -20,6 +20,8 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     if (writes.filter(([t, v]) => v === visitor && now - t < 60_000).length >= 20) return 'minute'
     if (writes.filter(([, v]) => v === visitor).length >= 100 || writes.length >= 5000) return 'day'
   }
+  // Nothing of theirs is stored, so nothing is written.
+  if (a.type === 'leave' && !Object.values(feed.names).includes(owner) && !feed.posts.some(p => p.owner === owner)) return feed
   if (a.type === 'leave') return {
     writes,
     posts: feed.posts.filter(p => p.owner !== owner).map(p => ({ ...p, replies: p.replies.filter(r => r.owner !== owner), likes: p.likes.filter(x => x !== owner), reposts: p.reposts.filter(x => x !== owner) })),
@@ -30,26 +32,29 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     if (feed.posts.find(p => p.id === a.id)?.owner !== owner) return 'not-yours'
     return { ...feed, writes, posts: feed.posts.filter(p => p.id !== a.id) }
   }
-  const handle = clean(a.handle, 24).replace(/^@/, '')
+  // NFKC folds look-alike forms such as full-width letters onto the plain ones.
+  const handle = clean(a.handle, 24).normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/^@/, '')
   if (!/^[\p{L}\p{M}\p{N}_]{2,24}$/u.test(handle)) return 'handle'
   const key = handle.toLowerCase()
   if (feed.names[key] && feed.names[key] !== owner) return 'taken'
-  if (/^(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)$/.test(key)) return 'taken'
+  if (/^_*(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)[_\p{N}]*$/u.test(key)) return 'taken'
   // One handle each, so nobody can sit on many names.
   const names = Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner))
-  const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts, board: feed.board, writes: [...writes, [now, visitor]] }
+  // A new name carries over to what was already shared, so the old one cannot be used to pose as its author.
+  const renamed = <T extends { owner: string; by: string }>(x: T): T => (x.owner === owner && x.by !== handle ? { ...x, by: handle } : x)
+  const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts.map(p => renamed({ ...p, replies: p.replies.map(renamed) })), board: feed.board.map(renamed), writes: [...writes, [now, visitor]] }
   if (Object.keys(next.names).length > 5000) return 'full'
   const change = (fn: (p: PublicPost) => PublicPost | null) => {
-    if (!feed.posts.some(p => p.id === a.id)) return 'gone'
-    next.posts = feed.posts.flatMap(p => (p.id === a.id ? [fn(p)].filter((x): x is PublicPost => !!x) : [p]))
+    if (!next.posts.some(p => p.id === a.id)) return 'gone'
+    next.posts = next.posts.flatMap(p => (p.id === a.id ? [fn(p)].filter((x): x is PublicPost => !!x) : [p]))
     return next
   }
   const id = now.toString(36) + owner.slice(0, 6)
   if (a.type === 'post') {
     const text = clean(a.text, 500), phrase = clean(a.phrase, 300)
     if (!text && !phrase) return 'empty'
-    if (feed.posts.filter(p => p.owner === owner && now - p.at < 86_400_000).length >= 10) return 'post-limit'
-    next.posts = [{ id, by: handle, owner, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...feed.posts].slice(0, 300)
+    if (feed.posts.filter(p => (p.owner === owner || p.from === visitor) && now - p.at < 86_400_000).length >= 10) return 'post-limit'
+    next.posts = [{ id, by: handle, owner, from: visitor, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...next.posts].slice(0, 300)
     return next
   }
   if (a.type === 'like') return change(p => ({ ...p, likes: toggle(p.likes, owner) }))
@@ -62,7 +67,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   if (a.type === 'score') {
     const solid = count(a.solid, 5000), answers = count(a.answers, 100_000), streak = count(a.streak, 3660)
     if (solid === null || answers === null || streak === null) return 'score'
-    next.board = [...feed.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, at: now }]
+    next.board = [...next.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, at: now }]
       .sort((x, y) => y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
     return next
   }
