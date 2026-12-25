@@ -40,3 +40,17 @@ it('carries a rename over, ignores an empty removal and caps posts per address',
   expect(apply(f, { type: 'post', handle: 'ann', text: 'one more' }, 'ann', 'v1', 1_000_000)).toBe('post-limit')
   for (const handle of ['admin_team', 'the_admin', 'eaves_official']) expect(apply(f, { type: 'post', handle, text: 'x' }, 'b', 'v3', 1_000_000)).toBe('taken')
 })
+
+it('lets a second device answer a public challenge and replace its own score',()=>{
+  const round=run(EMPTY_FEED,{type:'challenge',handle:'ana',language:'hi-IN',text:'Five phrases'})
+  const {id,challenge}=view(round,'other').posts[0]!
+  expect(challenge).toBe(true)
+  const answer={type:'result',handle:'sam',id,answers:4}
+  const first=run(round,answer,'other','v2')
+  expect(first.posts[0]?.replies[0]?.text).toContain('4/5')
+  expect(apply(first,{...answer,answers:6},'other','v2',1_000_001)).toBe('score')
+  const retry=run(first,{...answer,answers:5},'other','v2',1_000_002)
+  expect(retry.posts[0]?.replies).toHaveLength(1)
+  expect(retry.posts[0]?.replies[0]?.text).toContain('5/5')
+  expect(run(retry,{type:'leave'},'other','v2').posts[0]?.replies).toHaveLength(0)
+})

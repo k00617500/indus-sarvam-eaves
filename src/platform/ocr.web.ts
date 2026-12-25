@@ -32,8 +32,14 @@ export async function readText(uri: string, pack: string, onProgress: (p: number
   if (signal.aborted) { stop(); throw new Error('Canceled') }
   signal.addEventListener('abort', stop)
   try {
-    const { data } = await worker.recognize(uri)
-    return { text: data.text.trim(), confidence: data.confidence / 100 }
+    const { data } = await worker.recognize(uri, {}, {text:true,blocks:true})
+    const image = new Image()
+    image.src=uri
+    await image.decode()
+    const boxes = (data.blocks??[]).map(b=>b.bbox)
+    const box = boxes.length ? [Math.min(...boxes.map(b=>b.x0))/image.width,Math.min(...boxes.map(b=>b.y0))/image.height,
+      Math.max(...boxes.map(b=>b.x1))/image.width,Math.max(...boxes.map(b=>b.y1))/image.height] : undefined
+    return { text: data.text.trim(), confidence: data.confidence / 100,box }
   } finally {
     signal.removeEventListener('abort', stop)
     if (!signal.aborted) await worker.terminate()

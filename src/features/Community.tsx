@@ -9,6 +9,9 @@ import { useApp } from '../state'
 import { Avatar } from './Avatar'
 import { LANGUAGES } from '../core/places'
 import { act as move } from '../motion/fx'
+import { Challenge } from './Challenge'
+import { PACKS } from '../content/phrases'
+import { isLang } from '../core/places'
 import { SearchBar } from './SearchBar'
 
 function Rich({ text, onTag }: { text: string; onTag: (t: string) => void }) {
@@ -48,7 +51,13 @@ export function Community() {
     if (!account) app.update(d => ({ profile: { ...d.profile, account: secret } }))
     setBusy(true); setNote('')
     try {
-      setFeed(await act(secret, { ...action, handle: who }))
+      // Older hosted feeds support plain posts and replies. Encode challenges as
+      // public threads there until the server advertises structured rounds.
+      const request = feed && !feed.challenges && action.type==='challenge'
+        ? {...action,type:'post',text:'#EavesChallenge '+action.text}
+        : feed && !feed.challenges && action.type==='result'
+        ? {type:'reply',id:action.id,text:'Challenge score · '+action.answers+'/5'} : action
+      setFeed(await act(secret, { ...request, handle: who }))
       app.update(d => ({ profile: { ...d.profile, handle: who, account: secret } }))
       setNote(done); return true
     } catch (e) { setNote((e as Error).message); return false }
@@ -84,6 +93,7 @@ export function Community() {
         <Chips>{(popular.length ? [...popular, ...starters].slice(0, 10) : starters).map(t => <Button key={t} label={t} onPress={() => addTag(t)} />)}</Chips>
         {latest && <Button icon="repeat" selected={attach} label={attach ? `Attached: ${latest.native.slice(0, 40)}` : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
         <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post publicly'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => { if (!sent) void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } }) }} />
+        {PACKS[app.lang] && app.lang!=='en' && <Button icon="award" label={'Post a public '+LANGUAGES[app.lang]+' challenge'} disabled={busy || !name.trim()} onPress={()=>void send({type:'challenge',language:app.lang,text:'Can you match five phrases in '+LANGUAGES[app.lang]+'? '+text},'Challenge posted.').then(ok=>{if(ok)setText('')})}/>}
         <T kind="small">Anyone using eaves can read what you post here, with your handle. Photos and your location are never sent.</T>
       </> : <>
         <Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={() => { if (!sent) void send({ type: 'score', solid: app.mastered, answers: mine.length, streak: app.streak }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') }) }} />
@@ -113,6 +123,7 @@ export function Community() {
           <View style={{ flex: 1 }}><T kind="strong">@{p.by}</T><T kind="small">{new Date(p.at).toLocaleString()}</T></View>
         </View>
         {!!p.text && <Rich text={p.text} onTag={setQuery} />}
+        {(p.challenge || p.text.startsWith('#EavesChallenge ')) && isLang(p.language) && <Challenge id={p.id} lang={p.language} busy={busy} publish={score=>send({type:'result',id:p.id,answers:score},'Score shared.')}/>}
         {!!p.phrase && <><T kind="label">{p.language}</T><T kind="script">{p.phrase}</T></>}
         {p.replies.map(r => <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingLeft: 8 }}>
           <Avatar name={r.by} size={28} /><View style={{ flex: 1 }}><T kind="label">@{r.by}</T><Rich text={r.text} onTag={setQuery} /></View>

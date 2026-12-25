@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { voicePitch } from '../core/pitch'
 import { denoise, toWav } from '../core/denoise'
 
 const LIMIT_MS = 28_000
@@ -14,6 +15,7 @@ async function clean(clip: Blob): Promise<Blob> {
 
 export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) => void) {
   const [recording, setRecording] = useState(false)
+  const [pitch,setPitch] = useState(0)
   const [level, setLevel] = useState(0)
   const active = useRef<{ stop: () => void } | null>(null)
   const starting = useRef(false)
@@ -44,14 +46,16 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
       const stopStream = release
       release = () => { stopStream(); void meter.close() }
       const analyser = meter.createAnalyser()
+      analyser.fftSize = 4096
       meter.createMediaStreamSource(stream).connect(analyser)
       const data = new Float32Array(analyser.fftSize)
       const tick = setInterval(() => {
         analyser.getFloatTimeDomainData(data)
+        setPitch(voicePitch(data,meter.sampleRate))
         setLevel(Math.min(1, Math.sqrt(data.reduce((a, v) => a + v * v, 0) / data.length) * 6))
       }, 80)
       const stopMeter = release
-      release = () => { clearInterval(tick); stopMeter() }
+      release = () => { clearInterval(tick); setPitch(0); stopMeter() }
       const parts: Blob[] = []
       const recorder = new MediaRecorder(stream)
       recorder.ondataavailable = e => parts.push(e.data)
@@ -76,7 +80,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
       starting.current = false
     }
   }
-  return { recording, level, start, stop, cancel }
+  return { recording, pitch, level, start, stop, cancel }
 }
 
 export async function playBase64(base64: string) {

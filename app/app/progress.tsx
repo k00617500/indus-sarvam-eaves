@@ -27,7 +27,7 @@ export default function Progress() {
     lines: [`${app.introduced} phrases practised`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
   /** `part` lights that share of the dots along the bottom. */
-  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number) => <Card tone={tone} style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minHeight: 156, padding: 20, justifyContent: 'space-between' }}>
+  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number) => <Card tone={tone} style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minWidth:0, minHeight: 156, padding: content < 420 ? 12 : 20, justifyContent: 'space-between' }}>
     <T kind="label">{label}</T>
     <DotNumber value={value} label={label} color={c.ink} />
     <View aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 8 }}>
@@ -43,8 +43,8 @@ export default function Progress() {
         {stat(app.dueCount, 'Due for review', 'violet', app.dueCount / Math.max(1, app.introduced))}
         {stat(app.streak, 'Day streak', 'rose', app.streak / 14)}
       </Row>
-      {!mine.length && <Card tone="soft"><T>Nothing here yet. Your first practice will show up.</T></Card>}
-      {mine.length > 0 && <Insights attempts={mine} words={app.data.words[app.lang] ?? {}} />}
+      {!mine.length && <Card tone="soft"><T>Complete a lesson to see your recall rate and compare your weeks.</T></Card>}
+      <Insights attempts={mine} words={app.data.words[app.lang] ?? {}} />
       <Card>
         <T kind="heading">By scene</T>
         {(() => {
@@ -92,6 +92,8 @@ export default function Progress() {
 function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<string, number> }) {
   const c = useTheme()
   const days = lastDays(attempts, Date.now(), 14)
+  const week = (start:number) => days.slice(start,start+7).reduce((a,d)=>({days:a.days+Number(!!d.total),total:a.total+d.total,right:a.right+d.right}),{days:0,total:0,right:0})
+  const current = week(7), previous = week(0)
   const top = Math.max(1, ...days.map(d => d.total))
   const m = evaluate(attempts)
   const mixed = mixups(attempts)
@@ -101,7 +103,7 @@ function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<stri
     <T kind="heading">{n}</T><T kind="small" center>{label}</T></View>
   return <>
     <Grid>
-    <Card>
+    <Card style={{flexGrow:1}}>
       <T kind="heading">Answers, last 14 days</T>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120 }}>
         {days.map(d => <View key={d.day} accessible accessibilityLabel={`${d.day}: ${d.right} right of ${d.total}`} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
@@ -114,13 +116,30 @@ function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<stri
       <Row style={{ justifyContent: 'space-between' }}><T kind="small">{days[0]!.day.slice(5)}</T><T kind="small">{days.at(-1)!.day.slice(5)}</T></Row>
       <T kind="small">Bar height is answers that day. The filled part is what you got right. {attempts.filter(a => a.correct && !a.assisted).length} of {attempts.length} right without help.</T>
     </Card>
-    <Card>
-      <T kind="heading">Confusion matrix: is the estimate right?</T>
+    <Card style={{flexGrow:1}}>
+      <T kind="heading">Prediction accuracy</T>
       <T kind="small">Before each answer the model expects a hit (estimate 50% or more) or a miss. This compares that with what happened, over {m.n} answers.</T>
       <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.tp, 'expected right, was right', true)}{cell(m.fp, 'expected right, missed', false)}</Row>
       <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.fn, 'expected miss, was right', false)}{cell(m.tn, 'expected miss, missed', true)}</Row>
       <T>Accuracy {pct(m.accuracy)} · Precision {pct(m.precision)} · Recall {pct(m.recall)} · F1 {pct(m.f1)}</T>
       <T kind="small">Brier score {m.brier === null ? '–' : m.brier.toFixed(2)} (0 is perfect).</T>
+    </Card>
+    <Card style={{flexGrow:1}}>
+      <T kind="heading">Weekly comparison</T>
+      {[current,previous].map((w,i)=><View key={i} style={{gap:7}}>
+        <T kind="label">{i?'Previous 7 days':'Last 7 days'} · {w.days} active days</T>
+        <Bar label="Recall" value={w.total?w.right/w.total:0}/>
+        <T kind="small">{w.right} of {w.total} correct without help · {pct(w.total?w.right/w.total:null)}</T>
+      </View>)}
+    </Card>
+    <Card style={{flexGrow:1}}>
+      <T kind="heading">Recall by skill</T>
+      {(['recognise','produce'] as const).map(mode=>{
+        const rows=attempts.filter(a=>a.mode===mode && !a.assisted)
+        const correct=rows.filter(a=>a.correct).length
+        return <View key={mode} style={{gap:7}}><T kind="label">{mode==='produce'?'Speaking':'Understanding'} · {pct(rows.length?correct/rows.length:null)}</T>
+          <Bar label={mode} value={rows.length?correct/rows.length:0}/><T kind="small">{correct} correct in {rows.length} unaided attempts</T></View>
+      })}
     </Card>
     </Grid>
     {mixed.length > 0 && <Card>

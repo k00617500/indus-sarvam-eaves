@@ -22,9 +22,9 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 ## Tour
 
-![Discover in light mode](docs/media/discover.png)
+![Translate a phrase](docs/media/translate-web.png)
 
-[Dark mode](docs/media/discover-dark.png) · [Landing page](docs/media/landing.png) · [World map](docs/media/map.png)
+[Street map](docs/media/manila-web.png) · [Progress](docs/media/progress-web.png)
 
 ## The story
 
@@ -54,6 +54,8 @@ npm install
 $env:EAVES_BASE='/eaves'; npm run build:web
 ```
 
+By default the preview uses the hosted API. For a local AI gateway, use Node 24 with a private `.env` file containing `SARVAM_KEY`. In a separate terminal run `npm run gateway:local`. Set `$env:EAVES_LOCAL_GATEWAY='1'` before building with the XAMPP base above. Only http://localhost can call that loopback server. It counts requests in .expo and runs independently of the hosted quota. Community still uses the hosted feed. Keep the gateway running while testing. Never include secrets in public Expo variables.
+
 Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The folder must be named `eaves`.
 
 </details>
@@ -82,7 +84,7 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - 41 featured language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
-- Map & posts uses CARTO in light and dark, drawn as pixels, and a built-in outline without a key. Tap anywhere to pin a location or turn on live GPS. Share an individual post as a file and open it on another device. That timeline is local. Community is the public feed, with popular tags and a leaderboard.
+- Maps starts with a bundled pixel map. Select a city to zoom to street tiles from OpenStreetMap. Live GPS is optional. The private journal stores photos, text and rounded pins. Community supports public threads, five-question challenges and self-reported scores.
 
 ## Built with Sarvam
 
@@ -157,7 +159,8 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 - [x] 38 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
-- [ ] Prism and Document AI with a real key
+- [x] Prism on a synthetic English clip through the local gateway
+- [ ] Document AI with a real key
 - [ ] A test with a real microphone and camera
 - [ ] A test on a real phone
 - [ ] Native-speaker check of the phrase packs

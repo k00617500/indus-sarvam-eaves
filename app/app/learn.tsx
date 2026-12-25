@@ -296,7 +296,7 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
       const done = list.every(p => Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')) >= MASTERED)
       const on = s === scene
       return <Pressable key={s} accessibilityRole="button" accessibilityLabel={SCENES[s]} accessibilityState={{ selected: on }} onPress={() => onPick(s)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: on ? c.tint : c.card, opacity: pressed ? 0.7 : 1 })}>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: on ? c.tint : c.card, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
           <Glyph name={done ? 'check' : on ? 'play' : 'star'} size={18} color={on || done ? c.accent : c.muted} />
         </View>

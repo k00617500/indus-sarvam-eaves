@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { View } from 'react-native'
+import { SCENES } from '../src/content/phrases'
 import { PURPOSES } from '../src/core/data'
 import { LANGUAGES, NATIVE_NAMES } from '../src/core/places'
 import { Bar, Button, Card, Row, T } from '../src/design/ui'
@@ -11,7 +12,6 @@ import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../src/features/ProfileFields'
 import { GlassPage } from '../src/design/GlassPage'
-import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useApp } from '../src/state'
 
 const STEPS = [
@@ -21,7 +21,7 @@ const STEPS = [
   ['What brings you to Eaves?', 'Pick any. This changes which scenes come first.'],
   ['Where are you exploring?', 'This only suggests a language. People anywhere speak many.'],
   ['How do you like to learn?', 'You can change all of this later.'],
-  ['Ready when you are', 'Here is what we set up.'],
+  ['Your first conversation starts here', 'A few minutes of practice can make the next hello easier.'],
 ] as const
 
 export default function Onboarding() {
@@ -40,7 +40,7 @@ export default function Onboarding() {
       <Row style={{ width: '100%', alignSelf: 'center', maxWidth: 560, paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'nowrap', gap: 16 }}>
         <Bar value={(step + 1) / STEPS.length} label="Setup progress" />
         <T kind="small">{step + 1} of {STEPS.length}</T>
-        <ThemeToggle />
+
       </Row>
     } content={{ flexGrow: 1, maxWidth: 560, padding: 24, gap: 20 }}>
       {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} /></View>}
@@ -58,11 +58,11 @@ export default function Onboarding() {
       {step === 4 && <Reveal key="f4" index={2}><PlacePicker /></Reveal>}
       {step === 5 && <Reveal key="f5" index={2}><PreferenceFields /></Reveal>}
       {step === 6 && <Card tone="soft">
-        <T kind="heading">{p.name ? `Welcome, ${p.name}` : 'Welcome'}</T>
-        <T>Learning {LANGUAGES[app.lang]} ({NATIVE_NAMES[app.lang]}){p.target ? '' : ', suggested for ' + p.place}.</T>
-        <T>Exploring {p.place}. {p.native ? 'You know ' + [p.native, ...p.also].join(', ') + '.' : ''}</T>
-        <T>{p.purposes.length ? `Here for: ${p.purposes.map(x => PURPOSES[x]?.label.toLowerCase()).join(', ')}.` : 'No particular purpose chosen.'}</T>
-        <T kind="strong">First up: {scene.scene === 'greet' ? 'greetings' : `the ${scene.scene} scene`}. {p.minutes} minutes.</T>
+        <T kind="heading">{p.name ? p.name + ', let’s' : 'Let’s'} speak {LANGUAGES[app.lang]} · {NATIVE_NAMES[app.lang]}</T>
+        <T>Start with {scene.scene === 'greet' ? 'a greeting you can use today' : SCENES[scene.scene].toLowerCase()}{p.place && p.place !== 'Worldwide' ? ' in ' + p.place : ''}. Listen to the phrase, say it aloud, then try it from memory.</T>
+        {p.native && <T>You already speak {[p.native, ...p.also].join(', ')}. Use what you know to spot familiar words.</T>}
+        {p.purposes.length > 0 && <T>We’ll focus on phrases for {p.purposes.map(x => PURPOSES[x]?.label.toLowerCase()).join(', ')}.</T>}
+        <T kind="strong">Your first practice takes {p.minutes} minutes.</T>
       </Card>}
       <View style={{ flexGrow: 1 }} />
       <Row style={{ justifyContent: 'space-between' }}>

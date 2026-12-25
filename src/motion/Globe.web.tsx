@@ -1,4 +1,3 @@
-import { useTheme } from '../design/theme'
 import { useEffect, useRef } from 'react'
 import { CITIES, eachLand, project } from './geo'
 
@@ -9,13 +8,12 @@ const HELLO: Record<string, string> = {
 const PLACES: [string, number, number][] = [...CITIES, ['Delhi', 77.21, 28.61], ['Chennai', 80.27, 13.08]]
 import { useReducedMotion } from './useReducedMotion'
 
-/** A dotted globe turning slowly. Decorative. */
+/** A rotating pixel globe with city focus and two-axis dragging. */
 export const greeting = (i: number) => { const city = PLACES[i % PLACES.length]![0]; return `${HELLO[city]} · ${city}` }
 export function Globe({ size, show = -1 }: { size: number; /** Turn to this city and show its greeting. */ show?: number }) {
   const wanted = useRef(-1)
   wanted.current = show
   const ref = useRef<HTMLCanvasElement>(null)
-  const colors = useTheme()
   const rotation = useRef(-95)
   const reduced = useReducedMotion()
   useEffect(() => {
@@ -24,7 +22,7 @@ export function Globe({ size, show = -1 }: { size: number; /** Turn to this city
     const g = canvas.getContext('2d')!
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     const c = size / 2, r = size * 0.452
-    let tilt = 0.32
+    let tilt = 0.32, zoom = 1, lastY=0, hoverX=0, hoverY=0
     const spot = (lon: number, lat: number, turn: number, radius: number) => project(lon, lat, turn, radius, tilt)
     let frame = 0, last = 0, visible = true, over = '', picked = ''
     // Thin the dots near the poles, where a square degree grid bunches them into lines.
@@ -38,8 +36,10 @@ export function Globe({ size, show = -1 }: { size: number; /** Turn to this city
     const draw = (turn: number) => {
       g.clearRect(0, 0, size, size)
       rotation.current = turn
-      const night = colors.bg === '#000000'
-      const now = performance.now(), grow = reduced ? 1 : Math.min(1, (now - born) / 900), R = r * (0.82 + 0.18 * (1 - (1 - grow) ** 3))
+      const night = !!(over || picked)
+      const now = performance.now(), grow = reduced ? 1 : Math.min(1, (now - born) / 900), R = r * zoom * (0.82 + 0.18 * (1 - (1 - grow) ** 3))
+      g.save()
+      g.beginPath();g.arc(c,c,r,0,Math.PI*2);g.clip()
       const air = g.createRadialGradient(c, c, R * 0.86, c, c, R * 1.1)
       air.addColorStop(0, night ? '#6F7BFF00' : '#8FA8FF00')
       air.addColorStop(.55, night ? '#6F7BFF55' : '#8FA8FF40')
@@ -47,46 +47,29 @@ export function Globe({ size, show = -1 }: { size: number; /** Turn to this city
       g.fillStyle = air; g.fillRect(0, 0, size, size)
       const sea = g.createRadialGradient(c - R * 0.45, c - R * 0.5, R * 0.1, c, c, R)
       sea.addColorStop(0, night ? '#2B3A9E' : '#FFFFFF')
-      sea.addColorStop(.6, night ? '#10163F' : '#EAF2FF')
-      sea.addColorStop(1, night ? '#04050F' : '#D3E2FF')
+      sea.addColorStop(.6, night ? '#10163F' : '#FFFFFF')
+      sea.addColorStop(1, night ? '#04050F' : '#FFFFFF')
       g.fillStyle = sea; g.beginPath(); g.arc(c, c, R, 0, Math.PI * 2); g.fill()
       const paint = g.createLinearGradient(c - R, c - R, c + R, c + R)
       paint.addColorStop(0, night ? '#8FB4FF' : '#3457D5')
       paint.addColorStop(.5, night ? '#C9A2FF' : '#6B3FC4')
       paint.addColorStop(1, night ? '#69F9D0' : '#0F8F76')
-      g.fillStyle = paint
+      g.fillStyle = night ? paint : '#171924'
       for (const [lon, lat] of land) {
-        const p = spot(lon, lat, turn, R * 0.992)
-        g.globalAlpha = p.z > 0 ? 0.55 + p.z * 0.45 : 0.1
-        const d = size / 336 * (p.z > 0 ? 0.8 + p.z * 0.85 : 0.5)
-        g.beginPath(); g.arc(c + p.x, c + p.y, d, 0, Math.PI * 2); g.fill()
+        const p = spot(lon,lat,turn,R*.992)
+        if(p.z<=0 || Math.hypot(p.x,p.y)>r)continue
+        const d = Math.max(1.6, Math.floor(R*.039*(.6+.4*p.z)))
+        g.globalAlpha=.5+.5*p.z
+        g.fillRect(Math.round(c+p.x-d/2),Math.round(c+p.y-d/2),d,d)
       }
-      g.globalAlpha = 1
-      // Greetings travelling from city to city.
-      const step = reduced ? 0 : now / 2600, k = Math.floor(step), t = step - k
-      const from = PLACES[k % PLACES.length]!, to = PLACES[(k + 5) % PLACES.length]!
-      const a = spot(from[1], from[2], turn, R), b = spot(to[1], to[2], turn, R)
-      if (!reduced && a.z > 0 && b.z > 0) {
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, len = Math.hypot(mx, my) || 1
-        const qx = c + mx + mx / len * R * 0.3, qy = c + my + my / len * R * 0.3
-        g.strokeStyle = night ? '#DFFA56' : '#482DAA'; g.lineWidth = 1.5; g.lineCap = 'round'
-        g.beginPath()
-        for (let i = 0; i <= 24; i++) {
-          const u = Math.max(0, t - 0.45) + (Math.min(1, t * 1.45) - Math.max(0, t - 0.45)) * i / 24
-          const x = (1 - u) ** 2 * (c + a.x) + 2 * (1 - u) * u * qx + u * u * (c + b.x), y = (1 - u) ** 2 * (c + a.y) + 2 * (1 - u) * u * qy + u * u * (c + b.y)
-          if (i) g.lineTo(x, y); else g.moveTo(x, y)
-        }
-        g.stroke()
-      }
-      // One greeting at a time shows by itself, until the visitor picks or points at one.
-      const facing = PLACES.filter(([, lon, lat]) => spot(lon, lat, turn, R).z > 0.6)
-      const auto = !over && !picked && facing.length ? facing[Math.floor(now / 3200) % facing.length]![0] : ''
+      g.restore()
+
       for (const [city, lon, lat] of PLACES) {
         const p = spot(lon, lat, turn, R * 0.992)
-        if (p.z <= 0.15) continue
-        const hot = city === over || city === auto, open = city === picked
-        g.fillStyle = night ? '#DFFA56' : '#482DAA'
-        if (!reduced) {
+        if (p.z <= 0.15 || Math.hypot(p.x,p.y)>r) continue
+        const hot = city === over, open = city === picked
+        g.fillStyle = night ? '#DFFA56' : '#000000'
+        if (night && !reduced) {
           const beat = (now / 1400 + lon / 90) % 1
           g.globalAlpha = (1 - beat) * 0.5; g.strokeStyle = g.fillStyle; g.lineWidth = 1
           g.beginPath(); g.arc(c + p.x, c + p.y, size / 336 * (3 + Math.abs(beat) * 9), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1
@@ -108,52 +91,72 @@ export function Globe({ size, show = -1 }: { size: number; /** Turn to this city
     let angle = rotation.current, speed = 0, held: number | null = null, travelled = 0
     const near = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect(), x = e.clientX - box.left - c, y = e.clientY - box.top - c
-      return PLACES.find(([, lon, lat]) => { const p = spot(lon, lat, angle, r * 0.992); return p.z > 0.15 && Math.hypot(p.x - x, p.y - y) < 18 })?.[0] ?? ''
+      if(Math.hypot(x,y)>r)return ''
+      let best=Infinity,selected=''
+      for(const [city,lon,lat] of PLACES){
+        const p=spot(lon,lat,angle,r*zoom)
+        const distance=Math.hypot(p.x-x,p.y-y)
+        if(p.z>.12 && distance<best){selected=city;best=distance}
+      }
+      return selected
     }
-    const down = (e: PointerEvent) => { held = e.clientX; travelled = 0; speed = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing' }
+    const down = (e: PointerEvent) => { held = e.clientX; lastY=e.clientY; travelled = 0; speed = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing' }
     const move = (e: PointerEvent) => {
       if (held === null) {
+        if(picked || e.pointerType!=='mouse')return
+        if(over && Math.hypot(e.clientX-hoverX,e.clientY-hoverY)<32)return
+        hoverX=e.clientX;hoverY=e.clientY
         const found = near(e)
         if (found !== over) { over = found; canvas.style.cursor = found ? 'pointer' : 'grab'; draw(angle) }
         return
       }
-      travelled += Math.abs(e.clientX - held)
-      speed = (e.clientX - held) * 0.45; held = e.clientX; angle += speed
-      if (e.pointerType === 'mouse') tilt = Math.max(-0.9, Math.min(0.9, tilt + e.movementY * 0.006))
+      travelled += Math.abs(e.clientX - held)+Math.abs(e.clientY-lastY)
+      if(travelled>4){picked='';over=''}
+      tilt=Math.max(-1.3,Math.min(1.3,tilt+(e.clientY-lastY)/r))
+      lastY=e.clientY
+      speed = (e.clientX - held) * 120 / (r*zoom); held = e.clientX; angle += speed
       if (reduced) draw(angle)
     }
     const up = (e: PointerEvent) => {
-      if (held !== null && travelled < 5) { const found = near(e); picked = found === picked ? '' : found; draw(angle) }
+      if (held !== null && travelled < 5) { const found = over || near(e); picked = picked || e.type==='pointercancel' ? '' : found; over=''; draw(angle) }
       held = null; canvas.style.cursor = 'grab'
     }
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move)
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
     const leave = () => { if (held === null && over) { over = ''; draw(angle) } }
     canvas.addEventListener('pointerleave', leave)
-    let shown = -1, goal: number | null = null
-    const tick = (now: number) => {
-      if (wanted.current !== shown) {
-        shown = wanted.current
-        const place = PLACES[Math.max(0, shown) % PLACES.length]!
-        if (shown >= 0) { picked = place[0]; goal = angle + ((((-place[1] - angle) % 360) + 540) % 360) - 180 }
+    let shown=-1, active='', cooldown=0
+    const tick = (now:number)=>{
+      if(shown!==wanted.current){
+        shown=wanted.current
+        if(shown>=0) { picked=PLACES[shown%PLACES.length]![0];over='' }
       }
-      if (visible && now - last > 16) {
-        if (held !== null) goal = null
-        if (goal !== null) { angle += (goal - angle) * .09; if (Math.abs(goal - angle) < .3) goal = null }
-        else if (held === null && !over && !picked) { speed *= 0.93; angle += speed * 0.5 + Math.min(0.1, (now - last) / 1000) * 9 }
-        last = now; draw(angle)
+      if(visible && now-last>16 && (!reduced || active!==(picked||over) || held!==null)){
+        const focus=picked||over
+        if(active!==focus){active=focus;speed=0;cooldown=now+500}
+        const place=PLACES.find(p=>p[0]===focus)
+        const ease=reduced?1:.105
+        if(held===null && place){
+          angle+=((((-place[1]-angle)%360+540)%360)-180)*ease
+          tilt+=(place[2]*Math.PI/180-tilt)*ease
+        }else if(held===null && !reduced){
+          speed*=.925
+          angle+=speed*.65+(now>cooldown?Math.min(.08,(now-last)/1000)*6:0)
+        }
+        zoom+=((focus?1.95:1)-zoom)*ease
+        last=now;draw(angle)
       }
-      frame = requestAnimationFrame(tick)
+      frame=requestAnimationFrame(tick)
     }
     // Rest when scrolled out of sight.
     const seen = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting })
     seen.observe(canvas)
-    draw(angle); if (!reduced) frame = requestAnimationFrame(tick)
+    draw(angle); frame = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(frame); seen.disconnect()
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up)
     }
-  }, [size, reduced, colors])
-  return <canvas ref={ref} aria-hidden style={{ width: size, height: size, display: 'block', cursor: 'grab', touchAction: 'pan-y' }} />
+  }, [size, reduced])
+  return <canvas ref={ref} aria-hidden style={{ width: size, height: size, display: 'block', cursor: 'grab', touchAction: 'none' }} />
 }

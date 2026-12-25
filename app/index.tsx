@@ -10,7 +10,6 @@ import { HelloTicker } from '../src/motion/Hello'
 import { Cross } from '../src/motion/Cross'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
-import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useInstall } from '../src/platform/install'
 import { useApp } from '../src/state'
 
@@ -38,7 +37,7 @@ export default function Landing() {
   return <GlassPage header={
     <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: pad, paddingVertical: 12, flexWrap: 'nowrap' }}>
       <Wordmark />
-      <Row style={{ flexWrap: 'nowrap' }}><ThemeToggle />{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
+      <Row style={{ flexWrap: 'nowrap' }}>{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
     </Row>
   } content={{ maxWidth: 1180, paddingHorizontal: pad, paddingVertical: wide ? 48 : 32, gap: wide ? 58 : 34, overflow: 'hidden' }}>
     <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 12 : 16, alignItems: wide ? 'center' : 'stretch' }}>
@@ -75,7 +74,7 @@ export default function Landing() {
     <View style={{ gap: 18 }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <T kind="title">Pin where you heard it</T>
-        <Button label="Open the map" icon="map-pin" onPress={() => router.push('/app/journal')} />
+        <Button label="Open the map" icon="map-pin" onPress={() => router.push('/app/maps')} />
       </Row>
       <WorldMap width={page} />
     </View>
@@ -86,7 +85,7 @@ export default function Landing() {
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
         <T kind="heading">Yours stays yours</T>
-        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Listening, scanning, open translation and spoken phrases go through the eaves service on Vercel to Sarvam, and only then is audio, a photo or text sent. Community posts are public and stored on Vercel. Map pictures come from CARTO.</T>
+        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam. Gemini can help if a language model fails. Community posts are public. Street tiles come from OpenStreetMap.</T>
       </View>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>

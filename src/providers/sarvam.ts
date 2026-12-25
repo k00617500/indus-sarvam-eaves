@@ -1,7 +1,6 @@
-/** The mobile and local builds share the published gateway. */
 import { isDemo } from '../platform/demo'
 import { canTranslate } from '../core/support'
-/** Same origin on the live site. The local preview and the phone app point at the live gateway. */
+/** Community always uses the hosted API. XAMPP builds may opt into a loopback AI gateway. */
 const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'
 export const API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname) ? '' : LIVE) + '/api'
 
@@ -14,7 +13,7 @@ const friendly: Record<number, string> = {
   403: 'Online services are unavailable. Try a built-in phrase.',
   502: 'No reliable result came back. Try a clearer photo or shorter input.',
   429: 'Too many requests. Wait a minute and try again.',
-  503: 'Sarvam is busy. Try again in a moment.',
+  503: 'The speech or translation service is temporarily unavailable. Try again shortly.',
 }
 
 async function post<T>(path: string, body: object | FormData): Promise<T> {
@@ -24,7 +23,9 @@ async function post<T>(path: string, body: object | FormData): Promise<T> {
   const timer = setTimeout(() => abort.abort(), 60_000)
   let res: Response
   try {
-    res = await fetch(API + path, {
+    const gateway = typeof location !== 'undefined' && location.origin==='http://localhost' && process.env.EXPO_PUBLIC_LOCAL_GATEWAY==='1'
+      ? 'http://127.0.0.1:48163/api' : API
+    res = await fetch(gateway + path, {
       method: 'POST',
       headers: { 'x-eaves': '1', ...(form ? {} : { 'content-type': 'application/json' }) },
       body: form ? body : JSON.stringify(body),
@@ -37,6 +38,8 @@ async function post<T>(path: string, body: object | FormData): Promise<T> {
   }
   if (!res.ok) {
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
+    if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
+    if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
     if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
     throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
   }
@@ -73,9 +76,9 @@ export const tts = (text:string, to:string) =>
 export interface Term { native: string; roman: string; meaning: string }
 export const usefulTerms = (transcript:string, from:string) =>
   post<{terms:Term[]}>('/terms',{ input:transcript.slice(0,3000),from }).then(o => o.terms.slice(0,5))
-export const scanImage = (input:string) => post<{text:string; language:string; clear:boolean; by?:string}>('/scan',{input})
+export const scanImage = (input:string) => post<{text:string; language:string; clear:boolean; box?:number[]; by?:string}>('/scan',{input})
 /** Document AI: a menu, form or full page, in reading order. */
-export const scanPage = (input: string) => post<{ text: string; language: string; clear: boolean; by?: string }>('/document', { input })
+export const scanPage = (input: string) => post<{ text: string; language: string; clear: boolean; box?:number[]; by?: string }>('/document', { input })
 interface Choice { choice: string; confidence: number; probabilities: Record<string, number> }
 export interface Decision { language: Choice; scene: Choice }
 /** Prism: a probability for each language and situation, judged from the words alone. */

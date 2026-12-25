@@ -39,7 +39,7 @@ export function readPost(input: unknown): Post | null {
 export const postText = (p: Post) => [p.caption, p.phrase && [p.language, p.phrase].filter(Boolean).join(' · '), p.pin && pinLabel(p.pin)].filter(Boolean).join('\n')
 
 // Translation handoff stays in memory and never goes in a URL.
-let draft: Pick<Post, 'language' | 'phrase'> | undefined
-export function preparePost(language: string, phrase: string) { draft = { language, phrase: phrase.slice(0,1000) } }
+let draft: Pick<Post, 'language' | 'phrase' | 'pin'> | undefined
+export function preparePost(language: string, phrase: string, pin?: Point) { draft = { pin:pin && roundPin(pin), language, phrase: phrase.slice(0,1000) } }
 export function peekPost() { return draft }
 export function clearDraft() { draft = undefined }

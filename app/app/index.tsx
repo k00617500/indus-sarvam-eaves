@@ -48,7 +48,7 @@ export default function Discover() {
     <Screen width={1080} title={name ? `Hello, ${name}` : 'Hello'}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Button icon="globe" label={target ? LANGUAGES[app.lang] : 'Choose a language'} onPress={() => router.push('/app/explore')} />
-        <Button icon="map-pin" label="Map & posts" onPress={() => router.push('/app/journal')} />
+        <Button icon="map-pin" label="Maps" onPress={() => router.push('/app/maps')} />
       </Row>
       {targets.length > 1 && <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{targets.map(l => <Button key={l} label={LANGUAGES[l]} selected={target === l}
         onPress={() => app.update(d => ({ profile: { ...d.profile, target: l } }))} />)}</View>}
@@ -83,6 +83,6 @@ export default function Discover() {
         {tile('listen', 'Listen', 'Understand a conversation')}
         {tile('scan', 'Scan', 'Read a sign or menu')}
       </View>
-      <Row style={{ justifyContent: wide ? 'flex-start' : 'center' }}>{link('Community', '/app/community')}{link('Phrasebook', '/app/phrasebook')}{link('Places and languages', '/app/explore')}</Row>
+      <Row style={{ justifyContent: wide ? 'flex-start' : 'center' }}>{link('My journal', '/app/journal')}{link('Community', '/app/community')}{link('Phrasebook', '/app/phrasebook')}{link('Places and languages', '/app/explore')}</Row>
     </Screen>)
 }

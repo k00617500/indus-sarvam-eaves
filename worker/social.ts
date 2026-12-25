@@ -1,6 +1,6 @@
 /** Rules for the public feed and leaderboard. Pure, so they can be tested; storage is in api/social.ts. */
 export interface Reply { id: string; by: string; owner: string; text: string; at: number }
-export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
+export interface PublicPost { challenge?:boolean; id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
 export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; at: number }
 export interface Feed { names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
@@ -54,15 +54,20 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     return next
   }
   const id = now.toString(36) + owner.slice(0, 6)
-  if (a.type === 'post') {
+  if (a.type === 'post' || a.type==='challenge') {
     const text = clean(a.text, 500), phrase = clean(a.phrase, 300)
     if (!text && !phrase) return 'empty'
     if (feed.posts.filter(p => (p.owner === owner || p.from === visitor) && now - p.at < 86_400_000).length >= 10) return 'post-limit'
-    next.posts = [{ id, by: handle, owner, from: visitor, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...next.posts].slice(0, 300)
+    next.posts = [{ challenge:a.type==='challenge', id, by: handle, owner, from: visitor, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...next.posts].slice(0, 300)
     return next
   }
   if (a.type === 'like') return change(p => ({ ...p, likes: toggle(p.likes, owner) }))
   if (a.type === 'repost') return change(p => ({ ...p, reposts: toggle(p.reposts, owner) }))
+  if(a.type==='result'){
+    const score=count(a.answers,5)
+    if(score===null || !next.posts.some(p=>p.id===a.id && p.challenge))return 'score'
+    return change(p=>({...p,replies:[...p.replies.filter(r=>!(r.owner===owner && r.text.startsWith('Challenge score ·'))),{id,by:handle,owner,text:'Challenge score · '+score+'/5',at:now}].slice(-50)}))
+  }
   if (a.type === 'reply') {
     const text = clean(a.text, 300)
     return text ? change(p => ({ ...p, replies: [...p.replies, { id, by: handle, owner, text, at: now }].slice(-50) })) : 'empty'
@@ -81,8 +86,9 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
 /** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
 export function view(feed: Feed, owner: string) {
   return {
+    challenges:true,
     posts: feed.posts.filter(p => p.reports.length < 3).slice(0, 100).map(p => ({
-      id: p.id, by: p.by, text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
+      challenge:!!p.challenge, id: p.id, by: p.by, text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
       likes: p.likes.length, liked: p.likes.includes(owner), reposts: p.reposts.length, reposted: p.reposts.includes(owner),
       replies: p.replies.map(r => ({ id: r.id, by: r.by, text: r.text, at: r.at })),
     })),

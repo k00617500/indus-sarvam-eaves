@@ -72,7 +72,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
   const cancelRef = useRef(cancel)
   cancelRef.current = cancel
   useEffect(() => () => { cancelRef.current(); dropFile('clip.wav') }, [])
-  return { recording, level, start, stop, cancel }
+  return { recording, pitch:0, level, start, stop, cancel }
 }
 
 export async function playBase64(base64: string) {

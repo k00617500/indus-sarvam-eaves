@@ -7,7 +7,7 @@ import { Button, Note, Row, T } from '../design/ui'
 import { watchGps } from '../platform/gps'
 
 const origin = { lat: 0, lon: 0 }
-export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void }) {
+export function PinMap({ pin, onPin }: { pin?: Point; places?:(Point & {label:string;saved:boolean})[]; onPin: (p?: Point) => void }) {
   const c = useTheme()
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()

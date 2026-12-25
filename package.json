@@ -62,7 +62,8 @@
     "ios": "expo start --ios",
     "web": "node scripts/web.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json",
+    "gateway:local": "node --env-file=.env scripts/local-gateway.mjs",
     "build:cloudflare": "node scripts/export.mjs --cloudflare",
     "build:web": "node scripts/ocr.mjs && node scripts/export.mjs",
     "sarvam:check": "node --env-file=.env scripts/sarvam-check.mjs"

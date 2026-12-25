@@ -35,12 +35,15 @@ export function LanguageFields() {
   const shown = needle || limit ? known.slice(0, Math.max(6, limit)) : selected
   return <View style={{ gap: 12 }}>
     <T kind="heading">I know</T>
+    <Button icon="chevron-down" label={selected.join(', ') || 'Select languages you speak'} onPress={() => {setQ('');setLimit(limit ? 0 : 6)}} />
+    {limit > 0 && <View style={{gap:8}}>
     <Field label="Search languages you know" value={q} onChangeText={setQ} placeholder="Search by name or script" />
-    <Row>{shown.map(k => <Button key={k} label={k} selected={selected.includes(k)} icon={selected.includes(k) ? 'check' : undefined} onPress={() => { choose(k); setQ(''); setLimit(0) }} />)}</Row>
+    <Row>{shown.map(k => <Button key={k} label={k} selected={selected.includes(k)} icon={selected.includes(k) ? 'check' : undefined} onPress={() => { choose(k); setQ('') }} />)}</Row>
     <Row>
       {known.length > shown.length && <Button kind="plain" icon="plus" label={limit || needle ? 'Show more' : 'Browse languages'} onPress={() => setLimit(Math.max(6, shown.length + 6))} />}
       {limit > 0 && <Button kind="plain" label="Close list" onPress={() => setLimit(0)} />}
     </Row>
+    </View>}
     <T kind="heading">I want to learn</T>
     <LearnPicker compact />
   </View>
@@ -59,8 +62,6 @@ export function PreferenceFields() {
     <Row>{(['beginner', 'intermediate', 'advanced'] as const).map(l => <Button key={l} label={l[0]!.toUpperCase() + l.slice(1)} selected={p.level === l} onPress={() => set({ level: l })} />)}</Row>
     <T kind="label">Minutes per practice</T>
     <Row>{[3, 5, 10].map(m => <Button key={m} label={`${m} min`} selected={p.minutes === m} onPress={() => set({ minutes: m })} />)}</Row>
-    <T kind="label">Appearance</T>
-    <Row>{(['system', 'light', 'dark'] as const).map(t => <Button key={t} label={t[0]!.toUpperCase() + t.slice(1)} selected={app.data.theme === t} onPress={() => app.update(() => ({ theme: t }))} />)}</Row>
     <T kind="label">Sound effects</T>
     <Row>{[true, false].map(on => <Button key={String(on)} label={on ? 'On' : 'Off'} selected={app.data.sound === on} onPress={() => app.update(() => ({ sound: on }))} />)}</Row>
   </View>

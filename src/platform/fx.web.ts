@@ -1,4 +1,5 @@
 const CSS = `
+:root { color-scheme: dark; background: #000 }
 [role=button], [role=link], [role=checkbox] { cursor: pointer; transition: transform .18s ease, background-color .2s ease, opacity .2s ease }
 @media (hover:hover) {
   [role=button]:not([aria-disabled=true]):hover, [role=link]:hover, [role=checkbox]:hover { filter: brightness(1.14); transform: translateY(-1px) }
@@ -12,7 +13,6 @@ input:hover, textarea:hover { border-color: #9a9a94 !important }
 [data-fx=tilt] { transition: transform .35s cubic-bezier(.2,.8,.2,1) }
 @media (hover:hover) {
   [data-fx=card]:hover::after, [data-fx=tilt]:hover::after { opacity: 1 }
-  [data-fx=tilt]:hover { transform: translateY(-5px) perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition-duration: .12s }
 }
 [data-fx=glass] { backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px) }
 [data-fx=swipe] { touch-action: pan-y; cursor: grab; user-select: none }
@@ -56,9 +56,6 @@ ${[...Array(6)].map((_, i) => `[data-act=develop]:nth-child(${i + 1}) { animatio
   :is([data-act=brackets]:hover, :focus-visible [data-act=brackets])::before { opacity: 1; inset: 10px }
   [data-act=pen]:hover::after { clip-path: inset(0) }
 }
-#eaves-ring { position: fixed; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 1.5px solid #8E9BFF; pointer-events: none; z-index: 99; opacity: 0; transition: opacity .2s, width .2s, height .2s, margin .2s, background-color .2s }
-#eaves-ring[data-on] { opacity: .8 }
-#eaves-ring[data-big] { width: 50px; height: 50px; margin: -25px 0 0 -25px; background: #8E9BFF1F }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
   [role=button], [role=link], [data-fx=tilt] { transform: none !important }
@@ -71,14 +68,13 @@ export function installEffects() {
   style.id = 'eaves-effects'
   style.textContent = CSS
   document.head.appendChild(style)
-  // The light on a card follows the pointer, and coloured cards lean toward it a little.
+  // The light on a card follows the pointer.
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return
     const card = (e.target as Element | null)?.closest?.<HTMLElement>('[data-fx=card],[data-fx=tilt]')
     if (!card) return
     const box = card.getBoundingClientRect(), x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height
     card.style.setProperty('--mx', `${x * 100}%`); card.style.setProperty('--my', `${y * 100}%`)
-    card.style.setProperty('--rx', `${(.5 - y) * 4}deg`); card.style.setProperty('--ry', `${(x - .5) * 4}deg`)
   }, { passive: true })
   // A mouse can pull any sideways row along, the way a finger does.
   let row: HTMLElement | null = null, from = 0, start = 0, moved = false
@@ -123,25 +119,4 @@ export function installEffects() {
       ghost.animate([{ ...at(a), opacity: .9 }, { ...at(half, 16), opacity: .75 }, { ...at(b), opacity: 0 }], { duration: 340, easing: 'ease-out' }).onfinish = () => ghost.remove()
     }, 40)
   }, true)
-  // A ring follows the mouse and opens over anything that can be pressed.
-  if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return
-  const ring = document.createElement('div')
-  ring.id = 'eaves-ring'; ring.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(ring)
-  let tx = 0, ty = 0, rx = 0, ry = 0, going = 0
-  const follow = () => {
-    rx += (tx - rx) * .2; ry += (ty - ry) * .2
-    ring.style.transform = `translate(${rx}px, ${ry}px)`
-    going = Math.abs(tx - rx) + Math.abs(ty - ry) > .3 ? requestAnimationFrame(follow) : 0
-  }
-  document.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || still.matches) return
-    tx = e.clientX; ty = e.clientY
-    if (!ring.hasAttribute('data-on')) { rx = tx; ry = ty; ring.setAttribute('data-on', '') }
-    const over = e.target instanceof Element ? e.target : null
-    ring.toggleAttribute('data-big', !!over?.closest('[role=button],[role=link],[role=checkbox],[role=slider]'))
-    if (over?.closest('input,textarea,iframe')) ring.removeAttribute('data-on')
-    if (!going) going = requestAnimationFrame(follow)
-  }, { passive: true })
-  document.documentElement.addEventListener('pointerleave', () => ring.removeAttribute('data-on'))
 }

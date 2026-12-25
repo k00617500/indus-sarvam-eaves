@@ -42,7 +42,7 @@ export function Journal() {
   const app = useApp()
   const [draft] = useState(peekPost)
   const [posts, setPosts] = useState<Post[]>([])
-  const [pin, setPin] = useState<Point>()
+  const [pin, setPin] = useState<Point | undefined>(draft?.pin)
   const [photo, setPhoto] = useState<string>()
   const [caption, setCaption] = useState('')
   const [phrase, setPhrase] = useState(draft?.phrase ?? '')
