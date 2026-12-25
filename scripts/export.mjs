@@ -16,7 +16,7 @@ rmSync(join(output, 'assets/node_modules/expo-router'), { recursive: true, force
 rmSync(join(output, 'metadata.json'), { force: true })
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
-html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: https://eaves.eaves.workers.dev; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
+html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: https://eaves-six.vercel.app; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Hear it. Understand it. Speak it.">
   <link rel="manifest" href="${base}/manifest.webmanifest">

@@ -58,10 +58,10 @@ export default {
     if (quota !== 'ok') return fail(429,quota)
     try {
       const upstream = await fetch('https://api.sarvam.ai'+task.path,{
-        method:'POST', redirect:'error', headers:{ 'api-subscription-key':env.SARVAM_KEY, ...(audio ? {} : {'content-type':'application/json'}) },
+        method:'POST', redirect:'manual', headers:{ 'api-subscription-key':env.SARVAM_KEY, ...(audio ? {} : {'content-type':'application/json'}) },
         body:audio ? task.body : JSON.stringify(task.body)
       })
-      if (!upstream.ok) return fail(upstream.status,'provider')
+      if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502,'provider')
       if (task.path === '/v2/chat/completions') {
         const json = await upstream.json()
         return Response.json(JSON.parse(json.choices[0].message.content.replace(/^\s*```(?:json)?|```\s*$/gi,'')),{headers})

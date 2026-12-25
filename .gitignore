@@ -47,3 +47,5 @@ public/ocr/
 *.bundle
 
 .wrangler/
+.dev.vars*
+.vercel

@@ -92,18 +92,19 @@ function Recall({ scene }: { scene: Scene }) {
   /** Changes with each question, so a late voice result cannot grade the wrong one. */
   const turn = useRef(0)
   const line = app.said(phrase)!
-  const move = () => { turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
+  const cancelRec = useRef<() => void>(() => {})
+  const askedAt = useRef(0)
+  const move = () => { cancelRec.current(); turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
   const answer = (correct: boolean, how: string) => {
     app.practise(phrase.id, 'produce', correct, scene, revealed || hinted)
     setNote(`${how} ${correct ? (revealed || hinted ? 'Noted. It does not count as remembered because you peeked.' : 'Well done.') : 'It will come back.'} Answer: ${line.roman}`)
     move()
   }
   const rec = useRecording(async clip => {
-    const asked = turn.current
     setNote('Listening…')
     try {
       const { transcript } = await transcribe(clip, 'transcribe', sarvamCode(app.lang))
-      if (asked !== turn.current) return
+      if (askedAt.current !== turn.current) return
       answer(similarity(transcript, line.native) >= 0.7, `Sarvam heard “${transcript}”.`)
     } catch (e) { setNote(errorText(e)) }
   }, setNote)
@@ -120,7 +121,7 @@ function Recall({ scene }: { scene: Scene }) {
       <Field label="Type it in Latin letters or the local script" value={typed} onChangeText={setTyped} autoCapitalize="none" />
       <Row>
         <Button kind="primary" label="Check" disabled={!typed.trim()} onPress={() => answer(Math.max(similarity(typed, line.roman), similarity(typed, line.native)) >= 0.75, '')} />
-        {canVoice(app.lang) && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : rec.start} />}
+        {canVoice(app.lang) && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : () => { askedAt.current = turn.current; void rec.start() }} />}
       </Row>
       <Row>
         <Button kind="plain" label="Hint" disabled={hinted || revealed} onPress={() => setHinted(true)} />

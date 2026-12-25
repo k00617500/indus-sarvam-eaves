@@ -1,6 +1,8 @@
 /** The mobile and local builds share the published gateway. */
 import { canTranslate } from '../core/support'
-const API = 'https://eaves.eaves.workers.dev/api'
+/** Same origin on the live site. The local preview and the phone app point at the live gateway. */
+const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-six.vercel.app'
+const API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname) ? '' : LIVE) + '/api'
 
 export class SarvamError extends Error {
   constructor(message: string, public status: number) { super(message) }
@@ -56,7 +58,9 @@ export const translate = (input: string, from: string, to: string) => {
   const direct = (from === 'auto' || from === 'en-IN' || canTranslate(from)) && (to === 'en-IN' || canTranslate(to))
   return direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text)
     : post<{translation:string}>('/world', data).then(o => {
-      if (!o.translation?.trim()) throw new Error('No translation returned.')
+      // An unchanged sentence is not a translation, so it is never shown as one.
+      if (!o.translation?.trim() || (from !== to && o.translation.trim().toLowerCase() === data.input.trim().toLowerCase()))
+        throw new SarvamError('That did not translate. Try again or rephrase it.', 502)
       return o.translation
     })
 }

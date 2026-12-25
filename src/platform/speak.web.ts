@@ -1,4 +1,4 @@
-/** Prefer local voices. Ask first before using a network voice. */
+/** Prefer voices on the device. An online browser voice is used when there is no other; the privacy page says so. */
 export async function speakOnDevice(text: string, lang: string): Promise<boolean> {
   if (!('speechSynthesis' in window)) return false
   let voices = speechSynthesis.getVoices()
@@ -11,7 +11,7 @@ export async function speakOnDevice(text: string, lang: string): Promise<boolean
   let voice = voices.find(v => v.localService && (v.lang.replace('_', '-') === code || v.lang.replace('_', '-').split('-')[0] === code))
   if (!voice) {
     const online = voices.find(v => !v.localService && (v.lang === code || v.lang.split('-')[0] === code))
-    if (!online || !window.confirm('Use the browser’s online voice? The text will be sent to its speech provider.')) return false
+    if (!online) return false
     voice = online
   }
   speechSynthesis.cancel()

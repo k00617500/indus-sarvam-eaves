@@ -152,7 +152,6 @@ export default function Listen() {
           onPress={rec.recording ? rec.stop : () => {setError(''); void rec.start()}} />}
         {rec.recording && <Button label="Discard" onPress={rec.cancel} />}
       </Card>
-      <T kind="small">English and Indian languages · Only clips you send go to Sarvam for transcription and translation.</T>
       <Note text={busy} />
       <Note text={error} bad />
 

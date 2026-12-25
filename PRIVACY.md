@@ -1,12 +1,12 @@
 # Eaves privacy
 
-**What stays on your device.** Your profile, progress, saved phrases, recent translations, language guesses and counts of words heard. There is no account, server, advertising or analytics. Profile includes backup and deletion controls.
+**What stays on your device.** Your profile, progress, saved phrases, recent translations, language guesses and counts of words heard. There is no account, advertising or analytics. Profile includes backup and deletion controls.
 
-**What leaves it.** Only if you add your own Sarvam key: recordings and text you ask to translate, explain or speak are sent from your device to Sarvam (api.sarvam.ai) and billed to your Sarvam account. Sarvam handles that data under its own terms. Without a key, Eaves makes no Sarvam requests.
+**What leaves it.** When you send a recording, translate, hear a phrase or read a photo with AI, that clip, text or photo goes to the eaves gateway on Vercel, which forwards it to Sarvam. The gateway holds the Sarvam key and stores only call counts and a scrambled form of your network address for the rate limit, never your content. Sarvam and Vercel handle the data under their own terms. There is a shared limit of 100 calls a day and 10 a minute per visitor. If no voice for a language is on your device, your browser’s own online voice may read the text, and its provider receives it.
 
 **Microphone.** Used only after you tap record, with a visible timer. Recording stops when you stop it, leave the screen or switch away, and at 28 seconds. Audio is not saved; the phone app holds the current clip in temporary storage until you leave the screen. Ask the people around you before recording them. Eaves does not identify, profile or copy voices.
 
-**Camera and photos.** A photo you pick for Scan is read inside your browser and not kept or uploaded. When eaves reads text aloud without a key on a phone, the phone’s own voice engine does it, and some engines use the network.
+**Camera and photos.** A photo you pick for Scan is not kept. The offline reader reads it inside your browser; Read with AI sends a resized copy to Sarvam through the gateway. When eaves reads text aloud without a key on a phone, the phone’s own voice engine does it, and some engines use the network.
 
 **Location.** Live GPS is opt-in. The map uses bundled country outlines. Position updates stop when you stop GPS, pin a position, leave the page or background the app. Only a chosen pin rounded to 0.1 degrees can be included in a post.
 
