@@ -16,6 +16,7 @@ const paths: Partial<Record<Icon, string>> = {
   book: 'M4 5Q4 1 8 1H20V17H8Q5 17 6.5 20H20V22H8Q4 22 4 18ZM9 6V8H17V6Z',
   map: 'M1 5L7 2V19L1 22ZM9 2L15 5V22L9 19ZM17 5L23 2V19L17 22Z',
   bookmark: 'M4 5Q4 2 7 2H17Q20 2 20 5V23L12 17L4 23Z',
+  play: 'M6 4.2Q6 2 8 3.1L20.4 10.6Q22 12 20.4 13.4L8 20.9Q6 22 6 19.8Z',
   moon: 'M20.5 16A10 10 0 0 1 9 1.8A10.5 10.5 0 1 0 20.5 16Z',
 }
 export function Glyph({ name, color, size = 22 }: { name: Icon; color: string; size?: number }) {

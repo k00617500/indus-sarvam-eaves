@@ -4,7 +4,7 @@ import { Surface, type Tone } from './Surface'
 import { Glyph, type Icon } from './Glyph'
 import { GlassPage } from './GlassPage'
 import { Children, useEffect, useRef, type ReactNode } from 'react'
-import { fx } from '../motion/fx'
+import { act, fx } from '../motion/fx'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { ThemeToggle } from '../features/ThemeToggle'
@@ -36,33 +36,53 @@ export const Mark = ({ size = 24, color }: { size?: number; color?: string }) =>
 export const Wordmark = ({ color }: { color?: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Mark size={31} color={color} /><T kind="heading" color={color} style={{ fontSize: 30, lineHeight: 35, letterSpacing: -1, fontFamily: display }}>eaves.</T></View>)
 
-export function Button({ label, onPress, icon, kind = 'quiet', disabled, selected, style }: {
-  label: string; onPress: () => void; icon?: Icon; kind?: 'primary' | 'quiet' | 'plain' | 'danger'; disabled?: boolean; selected?: boolean; style?: StyleProp<ViewStyle>
+/** Letters that roll up one after another under a mouse. Other scripts stay whole, because splitting them breaks their shapes. */
+function Label({ text, color, roll }: { text: string; color: string; roll: boolean }) {
+  const style = { flexShrink: 1, fontFamily: semibold, fontSize: 15, color }
+  if (!roll || Platform.OS !== 'web' || !/^[\x20-\x7e]+$/.test(text)) return <Text style={style}>{text}</Text>
+  return <Text {...act('roll')} style={style}>{text.split(' ').map((w, i) => <Text key={i}>{i ? ' ' : ''}<Text {...act('word')}>{[...w].map((l, k) => <Text key={k} {...act('letter')}>{l}</Text>)}</Text></Text>)}</Text>
+}
+/** Arrows leave on one side and come back in on the other. */
+export function Arrow({ name, color, size = 18 }: { name: Icon; color: string; size?: number }) {
+  return <View {...act('relay')} style={{ overflow: 'hidden', width: size, height: size }}><Glyph name={name} size={size} color={color} /></View>
+}
+
+export function Button({ label, onPress, icon, kind = 'quiet', disabled, selected, sent, style }: {
+  label: string; onPress: () => void; icon?: Icon; kind?: 'primary' | 'quiet' | 'plain' | 'danger'; disabled?: boolean; selected?: boolean; /** Shows a tick and this word for a moment after it worked. */ sent?: string; style?: StyleProp<ViewStyle>
 }) {
   const c = useTheme()
-  const bg = kind === 'primary' ? c.action : selected ? c.ink : kind === 'quiet' ? c.soft : 'transparent'
+  const bg = kind === 'primary' ? c.action : selected ? c.ink : kind === 'quiet' ? c.pane : 'transparent'
   const fg = kind === 'primary' ? '#12160A' : selected ? c.bg : kind === 'danger' ? c.danger : c.ink
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 48, maxWidth: '100%', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1, transform: Platform.OS === 'web' ? undefined : [{ scale: pressed ? 0.96 : 1 }], borderWidth: kind === 'danger' ? 1 : 0, borderColor: c.danger }, style]}>
-      {icon && <Glyph name={icon} size={18} color={fg} />}
-      <Text style={{ flexShrink: 1, fontFamily: semibold, fontSize: 15, color: fg }}>{label}</Text>
+    <Pressable {...(kind === 'quiet' ? act('fill') : kind === 'plain' && !icon ? act('pen') : {})} accessibilityRole="button" accessibilityLabel={sent ?? label} accessibilityState={{ disabled: !!disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [{ minHeight: 48, maxWidth: '100%', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 24, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1, transform: Platform.OS === 'web' ? undefined : [{ scale: pressed ? 0.96 : 1 }], borderWidth: kind === 'danger' || (kind === 'quiet' && !selected) ? 1 : 0, borderColor: kind === 'danger' ? c.danger : c.rim }, style]}>
+      {sent ? <View {...act('sent')} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Glyph name="check" size={18} color={fg} /><Label text={sent} color={fg} roll={false} /></View> : <>
+        {icon && (icon.startsWith('arrow') ? <Arrow name={icon} color={fg} /> : <Glyph name={icon} size={18} color={fg} />)}
+        <Label text={label} color={fg} roll={kind === 'primary'} />
+      </>}
     </Pressable>)
 }
 
 export function IconButton({ icon, label, onPress, active }: { icon: Icon; label: string; onPress: () => void; active?: boolean }) {
   const c = useTheme()
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? c.ink : c.soft }}>
-    <Glyph name={icon} size={20} color={active ? c.bg : c.ink} />
+    style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? c.ink : c.pane, borderWidth: 1, borderColor: c.rim }}>
+    {icon.startsWith('arrow') ? <Arrow name={icon} size={20} color={active ? c.bg : c.ink} /> : <Glyph name={icon} size={20} color={active ? c.bg : c.ink} />}
   </Pressable>
 }
 
 export const Card = ({ children, tone, style }: { children: ReactNode; tone?: Tone; style?: StyleProp<ViewStyle> }) => {
   const c = useTheme()
-  return <View {...fx(tone && tone !== 'base' && tone !== 'soft' ? 'tilt' : 'card')} style={[{ backgroundColor: c.card, overflow: 'hidden', borderRadius: 30, padding: 22, gap: 10 }, style]}>
-    <Surface tone={tone} />{children}
+  // Light is kept for the few cards that matter. Everything else is a clear pane.
+  const lit = !!tone && tone !== 'base' && tone !== 'soft'
+  return <View {...fx(lit ? 'tilt' : 'card')} style={[{ backgroundColor: lit ? c.card : c.pane, overflow: 'hidden', borderRadius: 30, padding: 22, gap: 10 }, !lit && { borderWidth: 1, borderColor: c.rim }, style]}>
+    {lit && <Surface tone={tone} />}{children}
   </View>
+}
+/** A clear pane with a thin lit rim. */
+export const Glass = ({ children, move, style }: { children: ReactNode; move?: 'trace' | 'brackets'; style?: StyleProp<ViewStyle> }) => {
+  const c = useTheme()
+  return <View {...(move ? act(move) : {})} style={[{ backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim, borderRadius: 30, padding: 22, gap: 10 }, style]}>{children}</View>
 }
 export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
   <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }, style]}>{children}</View>)
@@ -100,7 +120,7 @@ export function Bar({ value, label }: { value: number; label: string }) {
     return () => run.stop()
   }, [pct, reduced])
   return <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: pct }} aria-valuenow={pct}
-    style={{ height: 6, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden', flexGrow: 1, minWidth: 60 }}>
+    style={{ height: 6, borderRadius: 3, backgroundColor: c.rim, overflow: 'hidden', flexGrow: 1, minWidth: 60 }}>
     <Animated.View style={{ width: grow.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }), height: 6, backgroundColor: c.accent }} />
   </View>
 }
@@ -119,7 +139,7 @@ export function useLayout() {
 /** One row that slides sideways on a phone, so chips never wrap into a ragged second line. */
 export function Chips({ children }: { children: ReactNode }) {
   const { two } = useLayout()
-  return two ? <Row>{children}</Row> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>{children}</ScrollView>
+  return two ? <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View> : <ScrollView {...act('hop')} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>{children}</ScrollView>
 }
 
 /** Cards in two columns when there is room, one when there is not. */
@@ -147,7 +167,7 @@ export function Screen({ children, title, lead, width = 720 }: { children: React
   const maxWidth = width + pad * 2
   const router = useRouter()
   const path = usePathname().replace(/\/$/, '')
-  return <GlassPage initialHeight={short ? 62 : big ? 102 : 82} header={
+  return <GlassPage sky initialHeight={short ? 62 : big ? 102 : 82} header={
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: short ? 6 : big ? 18 : 12 }}>
       {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>

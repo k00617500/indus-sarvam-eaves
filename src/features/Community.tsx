@@ -22,6 +22,9 @@ export function Community() {
   const [tab, setTab] = useState<'feed' | 'board'>('feed')
   const [feed, setFeed] = useState<FeedView>()
   const [note, setNote] = useState('')
+  /** Which button just worked, so it can say so for a moment. */
+  const [sent, setSent] = useState('')
+  useEffect(() => { if (!sent) return; const t = setTimeout(() => setSent(''), 1800); return () => clearTimeout(t) }, [sent])
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(handle)
   const [text, setText] = useState('')
@@ -67,10 +70,10 @@ export function Community() {
       {tab === 'feed' ? <>
         <Field label="Start a thread" multiline value={text} onChangeText={setText} maxLength={500} placeholder="What did you learn? Use #tags and @mentions" />
         {latest && <Button icon="repeat" selected={attach} label={attach ? `Attached: ${latest.native.slice(0, 40)}` : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
-        <Button kind="primary" label={busy ? 'Posting…' : 'Post publicly'} disabled={busy || !(text.trim() || attach)} onPress={() => void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setText(''); setAttach(false) } })} />
+        <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post publicly'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } })} />
         <T kind="small">Anyone using eaves can read what you post here, with your handle. Photos and your location are never sent.</T>
       </> : <>
-        <Button kind="primary" label="Put my score on the board" disabled={busy} onPress={() => void send({ type: 'score', solid: app.mastered, answers: mine.length, streak: app.streak }, 'Your score is on the board.')} />
+        <Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={() => void send({ type: 'score', solid: app.mastered, answers: mine.length, streak: app.streak }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') })} />
         <T kind="small">Shares your handle, solid phrases, answers and streak. Scores are reported by each device and are not verified.</T>
       </>}
       <Note text={note} />

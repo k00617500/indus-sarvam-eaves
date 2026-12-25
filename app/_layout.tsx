@@ -1,6 +1,7 @@
 import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular'
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium'
 import { Urbanist_400Regular } from '@expo-google-fonts/urbanist/400Regular'
+import { Urbanist_300Light } from '@expo-google-fonts/urbanist/300Light'
 import { Urbanist_500Medium } from '@expo-google-fonts/urbanist/500Medium'
 import Feather from '@expo/vector-icons/Feather'
 import { useFonts } from 'expo-font'
@@ -26,7 +27,7 @@ function Root() {
 }
 
 export default function Layout() {
-  const [ready, failed] = useFonts({ Newsreader_400Regular, Newsreader_500Medium, Urbanist_400Regular, Urbanist_500Medium, ...Feather.font })
+  const [ready, failed] = useFonts({ Newsreader_400Regular, Newsreader_500Medium, Urbanist_300Light, Urbanist_400Regular, Urbanist_500Medium, ...Feather.font })
   if (!ready && !failed) return <Loading />
   return <SafeAreaProvider><Provider fallback={<Loading />}><Root /></Provider></SafeAreaProvider>
 }

@@ -3,11 +3,11 @@ import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native'
 import { GlassPage } from '../src/design/GlassPage'
-import { Glyph } from '../src/design/Glyph'
 import { Button, Note, Row, T, Wordmark } from '../src/design/ui'
 import { useTheme } from '../src/design/theme'
 import { Globe, greeting } from '../src/motion/Globe'
 import { HelloTicker } from '../src/motion/Hello'
+import { Cross } from '../src/motion/Cross'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
 import { ThemeToggle } from '../src/features/ThemeToggle'
@@ -32,6 +32,7 @@ export default function Landing() {
   const page = Math.min(1180, width) - pad * 2
   const { how, install } = useInstall()
   const [showHow, setShowHow] = useState(false)
+  const [tool, setTool] = useState(0)
   const [city, setCity] = useState(-1)
   const open = () => router.push(app.data.onboarded ? '/app' : '/onboarding')
   return <GlassPage header={
@@ -59,15 +60,16 @@ export default function Landing() {
     <HelloTicker />
     <Reveal><Preview width={page} /></Reveal>
     <View>
-      {TOOLS.map(([name, text], i) => <Reveal key={name} index={i}>
-        <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityHint={text} onPress={() => router.push(app.data.onboarded ? (`/app/${name.toLowerCase()}` as Href) : '/onboarding')}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 18, paddingVertical: wide ? 28 : 20, borderTopWidth: 1, borderColor: c.line, opacity: pressed ? .6 : 1 })}>
-          <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', gap: wide ? 24 : 6 }}>
-            <T kind="title" style={{ flex: wide ? 1 : undefined }}>{name}</T>
-            <T color={c.muted} style={{ flex: wide ? 1.6 : undefined }}>{text}</T>
-          </View>
-          <Glyph name="arrow-up-right" color={c.accent} />
+      {TOOLS.map(([name, text], i) => <Reveal key={name} index={i} style={{ borderTopWidth: 1, borderColor: c.line }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={name} aria-expanded={tool === i} accessibilityState={{ expanded: tool === i }} onPress={() => setTool(tool === i ? -1 : i)}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: wide ? 24 : 18 }}>
+          <T kind="title">{name}</T>
+          <Cross open={tool === i} color={c.accent} />
         </Pressable>
+        {tool === i && <Reveal style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'flex-start', gap: 18, paddingBottom: 26 }}>
+          <T color={c.muted} style={{ flex: wide ? 1 : undefined, maxWidth: 620 }}>{text}</T>
+          <Button icon="arrow-right" label={`Try ${name}`} onPress={() => router.push(app.data.onboarded ? (`/app/${name.toLowerCase()}` as Href) : '/onboarding')} />
+        </Reveal>}
       </Reveal>)}
     </View>
     <View style={{ gap: 18 }}>
