@@ -17,10 +17,10 @@ import { useInstall } from '../src/platform/install'
 import { useApp } from '../src/state'
 
 const FEATURES = [
-  ['mic', 'Listen', 'With permission, record a short clip. Find out what was said and which words to keep.'],
-  ['camera', 'Scan', 'Read a sign or menu in your browser. Check the text before you translate it.'],
-  ['repeat', 'Translate', 'Explore everyday phrases across languages. Show a translation full screen or play it aloud.'],
-  ['book-open', 'Learn', 'Practise a real conversation. Come back to the phrases you find hardest.'],
+  ['mic', 'Listen', 'Record a short clip, with permission. Eaves names the likely language, shows the meaning and picks words worth keeping.'],
+  ['camera', 'Scan', 'Photograph a sign or menu. The text is read by AI, or offline in your browser, and you can correct it before translating.'],
+  ['repeat', 'Translate', 'Say it in English or Filipino. Show the answer full screen, or play it aloud.'],
+  ['book-open', 'Learn', 'Short practice that brings back what you miss and picks the next scene for you.'],
 ] as const
 const examples = ['es' as const, 'ja' as const, ...PACK_LANGS.filter(l => !['es', 'ja', 'en'].includes(l))]
 
@@ -53,8 +53,9 @@ export default function Landing() {
   const router = useRouter()
   const app = useApp()
   const c = useTheme()
-  const { width } = useWindowDimensions()
-  const wide = width >= 880
+  const { width, height } = useWindowDimensions()
+  const short = height < 500 && width > height
+  const wide = width >= 880 || (short && width >= 560)
   const pad = width < 390 ? 14 : 24
   const page = Math.min(1180, width) - pad * 2
   const { how, install } = useInstall()
@@ -79,7 +80,7 @@ export default function Landing() {
         </Reveal>
       </View>
       <Reveal index={1} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
-        <Globe size={wide ? page * .43 : Math.min(296, page)} />
+        <Globe size={short ? Math.max(180, height - 130) : wide ? page * .43 : Math.min(296, page)} />
         {Platform.OS === 'web' && <T kind="small">Drag to spin, click a dot to see how they say hello</T>}
       </Reveal>
     </View>
@@ -100,9 +101,15 @@ export default function Landing() {
       <WorldMap width={Math.min(page * .92, 820)} />
       <Button label="Explore the map" icon="map-pin" onPress={() => router.push('/app/journal')} />
     </Card>
-    <View style={{ gap: 8, maxWidth: 720 }}>
-      <T kind="heading">Your privacy</T>
-      <T>Progress stays on your device. Built-in phrases and practice work offline once loaded. Online tools send the text, recordings or photos you submit through the eaves gateway on Vercel to Sarvam.</T>
+    <View style={{ flexDirection: wide ? 'row' : 'column', gap: 24 }}>
+      <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
+        <T kind="heading">Made for</T>
+        <T>Travellers, students, people moving for work, and anyone who wants to talk to the person in front of them: autos, shops, landlords, meals and asking the way.</T>
+      </View>
+      <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
+        <T kind="heading">Yours stays yours</T>
+        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Listening, scanning and open translation go through the eaves service on Vercel to Sarvam, and only then is audio, a photo or text sent.</T>
+      </View>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>
       <Wordmark /><Button kind="plain" label="Help and privacy" onPress={() => router.push('/privacy')} />

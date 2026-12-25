@@ -7,7 +7,7 @@ import { evaluate, lastDays, mixups } from '../../src/core/insights'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
 import { DotNumber } from '../../src/design/DotNumber'
-import { Bar, Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T } from '../../src/design/ui'
 import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
 import { MASTERED, useApp } from '../../src/state'
 
@@ -39,16 +39,23 @@ export default function Progress() {
       {mine.length > 0 && <Insights attempts={mine} words={app.data.words[app.lang] ?? {}} />}
       <Card>
         <T kind="heading">By scene</T>
-        {SCENE_IDS.map(s => {
-          const list = PHRASES.filter(p => p.scene === s)
+        {(() => {
           // The model's starting guess is not progress, so a phrase counts only once it has been tried.
-          const avg = (mode: 'recognise' | 'produce') => list.reduce((a, p) => a + (app.data.skills[`${app.lang}:${p.id}:${mode}`]?.p ?? 0), 0) / list.length
-          return <View key={s} style={{ gap: 4, paddingVertical: 6 }}>
-            <T>{SCENES[s]}</T>
-            <Row><T kind="small" style={{ width: 92 }}>Say it</T><Bar value={avg('produce')} label={`${SCENES[s]}, say it`} /></Row>
-            <Row><T kind="small" style={{ width: 92 }}>Understand</T><Bar value={avg('recognise')} label={`${SCENES[s]}, understand`} /></Row>
-          </View>
-        })}
+          const rows = SCENE_IDS.map(s => {
+            const list = PHRASES.filter(p => p.scene === s)
+            const avg = (mode: 'recognise' | 'produce') => list.reduce((a, p) => a + (app.data.skills[`${app.lang}:${p.id}:${mode}`]?.p ?? 0), 0) / list.length
+            return { s, say: avg('produce'), know: avg('recognise') }
+          })
+          const untried = rows.filter(r => !r.say && !r.know)
+          return <>
+            <Grid>{rows.filter(r => r.say || r.know).map(r => <View key={r.s} style={{ gap: 4 }}>
+              <T>{SCENES[r.s]}</T>
+              <Row><T kind="small" style={{ width: 82 }}>Say it</T><Bar value={r.say} label={`${SCENES[r.s]}, say it`} /></Row>
+              <Row><T kind="small" style={{ width: 82 }}>Understand</T><Bar value={r.know} label={`${SCENES[r.s]}, understand`} /></Row>
+            </View>)}</Grid>
+            {untried.length > 0 && <T kind="small">Not tried yet: {untried.map(r => SCENES[r.s]).join(', ')}.</T>}
+          </>
+        })()}
         <T kind="small">Estimates use Bayesian Knowledge Tracing with assumed settings. A phrase counts as solid at {MASTERED * 100}%.</T>
       </Card>
       {mine.length > 0 && <Card>
@@ -85,15 +92,18 @@ function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<stri
   const cell = (n: number, label: string, good: boolean) => <View style={{ flex: 1, minHeight: 78, borderRadius: 16, padding: 10, justifyContent: 'center', alignItems: 'center', backgroundColor: good ? c.tint : c.soft }}>
     <T kind="heading">{n}</T><T kind="small" center>{label}</T></View>
   return <>
+    <Grid>
     <Card>
       <T kind="heading">Answers, last 14 days</T>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 120 }}>
         {days.map(d => <View key={d.day} accessible accessibilityLabel={`${d.day}: ${d.right} right of ${d.total}`} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-          <View style={{ height: `${d.total / top * 100}%`, borderRadius: 4, overflow: 'hidden', backgroundColor: c.line, justifyContent: 'flex-end' }}>
+          <View style={{ height: 3, borderRadius: 2, backgroundColor: c.line, marginBottom: 2 }} />
+          <View style={{ height: `${d.total / top * 90}%`, borderRadius: 4, overflow: 'hidden', backgroundColor: c.line, justifyContent: 'flex-end' }}>
             <View style={{ height: `${d.total ? d.right / d.total * 100 : 0}%`, backgroundColor: c.accent }} />
           </View>
         </View>)}
       </View>
+      <Row style={{ justifyContent: 'space-between' }}><T kind="small">{days[0]!.day.slice(5)}</T><T kind="small">{days.at(-1)!.day.slice(5)}</T></Row>
       <T kind="small">Bar height is answers that day. The filled part is what you got right. {attempts.filter(a => a.correct && !a.assisted).length} of {attempts.length} right without help.</T>
     </Card>
     <Card>
@@ -104,6 +114,7 @@ function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<stri
       <T>Accuracy {pct(m.accuracy)} · Precision {pct(m.precision)} · Recall {pct(m.recall)} · F1 {pct(m.f1)}</T>
       <T kind="small">Brier score {m.brier === null ? '–' : m.brier.toFixed(2)} (0 is perfect).</T>
     </Card>
+    </Grid>
     {mixed.length > 0 && <Card>
       <T kind="heading">Phrases you mix up</T>
       {mixed.map(x => <T key={x.key} kind="small" color={c.ink}>“{PHRASES.find(p => p.id === x.asked)?.en}” taken for “{PHRASES.find(p => p.id === x.picked)?.en}” · {x.times}×</T>)}

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { parseData } from '../../src/core/data'
 import { act } from '../../src/providers/social'
-import { Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Check, Chips, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
 import { useInstall } from '../../src/platform/install'
@@ -28,24 +28,8 @@ export default function Settings() {
     app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account ?? data.profile.account } })); setBackup(''); setNote('Backup restored.')
   }
   return (
-    <Screen eyebrow="Yours" title="Profile" lead="Everything here stays on this device.">
-      <ProfilePhoto />
-      <Row>{SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(open === s ? '' : s)} />)}</Row>
-      {open ? <Card>
-        {open === 'You' && <AboutFields />}
-        {open === 'Languages' && <LanguageFields />}
-        {open === 'Purposes' && <PurposeFields />}
-        {open === 'Place' && <PlacePicker />}
-        {open === 'Preferences' && <PreferenceFields />}
-      </Card> : null}
-
-      <Card tone="blue">
-        <T kind="heading">Sarvam AI</T>
-        <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
-        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway on Vercel to Sarvam.</T>
-        <Button label="Privacy details" onPress={() => router.push('/privacy')} />
-      </Card>
-
+    <Screen width={1080} eyebrow="Yours" title="Profile" lead="Your progress stays on this device.">
+      <Columns side={<>
       <Card>
         <T kind="heading">Your data</T>
         <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and their photos are excluded; your profile photo is included.</T>
@@ -61,12 +45,12 @@ export default function Settings() {
             // Public posts go first: once the secret is erased nobody could remove them.
             const { account, handle } = app.data.profile
             const wipe = () => app.erase().then(() => router.replace('/'), () => setEraseError('Your public posts are removed, but this device could not be cleared.'))
-            // Offline, a second tap clears this device and leaves the public posts up, as the message says.
-            if (!account || eraseError) return void wipe()
+            if (!account) return void wipe()
             void act(account, { type: 'leave', handle: handle || 'leaving' }).then(wipe,
-              () => setEraseError('Could not remove your public posts. Try again when online, or tap again to delete from this device only; your public posts will stay.'))
+              () => setEraseError('Could not remove your public posts, so nothing was deleted. Try again when online.'))
           }} />
         <Note text={eraseError} bad />
+        {eraseError ? <Button kind="danger" label="Delete from this device only (public posts stay)" onPress={() => void app.erase().then(() => router.replace('/'), () => setEraseError('This device could not be cleared.'))} /> : null}
         <Note text={note} />
       </Card>
 
@@ -80,5 +64,23 @@ export default function Settings() {
           <Button label="Run setup again" onPress={() => router.push('/onboarding')} />
         </Row>
       </Card>
+      </>}>
+      <ProfilePhoto />
+      <Chips>{SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(open === s ? '' : s)} />)}</Chips>
+      {open ? <Card>
+        {open === 'You' && <AboutFields />}
+        {open === 'Languages' && <LanguageFields />}
+        {open === 'Purposes' && <PurposeFields />}
+        {open === 'Place' && <PlacePicker />}
+        {open === 'Preferences' && <PreferenceFields />}
+      </Card> : null}
+
+      <Card tone="blue">
+        <T kind="heading">Sarvam AI</T>
+        <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway on Vercel to Sarvam.</T>
+        <Button label="Privacy details" onPress={() => router.push('/privacy')} />
+      </Card>
+      </Columns>
     </Screen>)
 }

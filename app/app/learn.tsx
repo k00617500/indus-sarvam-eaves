@@ -7,7 +7,7 @@ import { isIndian, LANGUAGES } from '../../src/core/places'
 import { canVoice, sarvamCode } from '../../src/core/support'
 import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T, Chips, useLayout } from '../../src/design/ui'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { romanise, transcribe, translate } from '../../src/providers/sarvam'
@@ -52,13 +52,13 @@ export default function Learn() {
           <Button kind="primary" icon="download" label={busy ? 'Getting phrases…' : 'Translate these with Sarvam'} disabled={busy} onPress={load} />
         <Note text={error} bad />
       </Card> : <>
-        <Row>
+        <Chips>
           <Button label="Flashcards" selected={kind === 'cards'} onPress={() => setKind('cards')} />
           <Button label="Say it" selected={kind === 'recall'} onPress={() => setKind('recall')} />
           <Button label="Understand it" selected={kind === 'choose'} onPress={() => setKind('choose')} />
           <Button label="Match" selected={kind === 'match'} onPress={() => setKind('match')} />
           <Button label="Test" selected={kind === 'test'} onPress={() => setKind('test')} />
-        </Row>
+        </Chips>
         {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}
         {kind === 'test' && <Test key={app.lang + scene} scene={scene} />}
         {kind === 'recall' && <Recall key={app.lang + scene} scene={scene} />}
@@ -272,22 +272,25 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
   const app = useApp()
   const c = useTheme()
   const xp = app.data.attempts.filter(a => a.lang === app.lang && a.correct && !a.assisted).length * 10
-  return <View style={{ gap: 6 }}>
+  const { two } = useLayout()
+  const [all, setAll] = useState(false)
+  return <View style={{ gap: 8 }}>
     <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><T kind="label">{app.streak} day streak</T></Row>
-    {SCENE_IDS.map((s, i) => {
+    {SCENE_IDS.filter(s => two || all || s === scene).map(s => {
       const list = PHRASES.filter(p => p.scene === s)
       const tried = (id: string, mode: 'produce' | 'recognise') => app.data.skills[`${app.lang}:${id}:${mode}`]?.p ?? 0
       const level = list.reduce((sum, p) => sum + Math.max(tried(p.id, 'produce'), tried(p.id, 'recognise')), 0) / list.length
       const done = list.every(p => Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')) >= MASTERED)
       const on = s === scene
       return <Pressable key={s} accessibilityRole="button" accessibilityLabel={SCENES[s]} accessibilityState={{ selected: on }} onPress={() => onPick(s)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: [0, 28, 48, 28][i % 4], opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft, borderWidth: 2, borderColor: on ? c.accent : c.line }}>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.round(level * 100)}%`, backgroundColor: c.tint }} />
-          <Glyph name={done ? 'check' : on ? 'play' : 'star'} size={20} color={on || done ? c.accent : c.muted} />
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: on ? c.tint : c.card, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
+          <Glyph name={done ? 'check' : on ? 'play' : 'star'} size={18} color={on || done ? c.accent : c.muted} />
         </View>
-        <View style={{ flex: 1 }}><T kind={on ? 'strong' : 'body'}>{SCENES[s]}</T><T kind="small">{done ? 'Complete' : `${Math.round(level * 100)}% solid`}</T></View>
+        <View style={{ flex: 1, gap: 6, minWidth: 0 }}><T>{SCENES[s]}</T><Bar value={level} label={`${SCENES[s]} progress`} /></View>
+        <T kind="small" style={{ width: 44, textAlign: 'right' }}>{done ? 'Done' : level ? `${Math.round(level * 100)}%` : 'Start'}</T>
       </Pressable>
     })}
+    {!two && <Button label={all ? 'Show this lesson only' : 'All lessons'} icon={all ? 'chevron-up' : 'chevron-down'} onPress={() => setAll(!all)} />}
   </View>
 }

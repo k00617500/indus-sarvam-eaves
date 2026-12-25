@@ -33,11 +33,13 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     return { ...feed, writes, posts: feed.posts.filter(p => p.id !== a.id) }
   }
   // NFKC folds look-alike forms such as full-width letters onto the plain ones.
-  const handle = clean(a.handle, 24).normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/^@/, '')
+  const handle = clean(a.handle, 24).normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/^@/, '')
   if (!/^[\p{L}\p{M}\p{N}_]{2,24}$/u.test(handle)) return 'handle'
   const key = handle.toLowerCase()
+  // Latin mixed with Cyrillic or Greek is how look-alike names are made.
+  if (/\p{Script=Latin}/u.test(key) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(key)) return 'handle'
   if (feed.names[key] && feed.names[key] !== owner) return 'taken'
-  if (/^_*(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)[_\p{N}]*$/u.test(key)) return 'taken'
+  if (key.split('_').some(w => /^(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)\p{N}*$/u.test(w))) return 'taken'
   // One handle each, so nobody can sit on many names.
   const names = Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner))
   // A new name carries over to what was already shared, so the old one cannot be used to pose as its author.

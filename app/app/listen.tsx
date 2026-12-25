@@ -2,18 +2,18 @@ import { SignalArt } from '../../src/motion/SignalArt'
 import { Swipe } from '../../src/motion/Swipe'
 import { Reveal } from '../../src/motion/Reveal'
 import { useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
-import { PACKS, PACK_LANGS, PHRASES } from '../../src/content/phrases'
+import { View } from 'react-native'
+import { PACKS, PHRASES } from '../../src/content/phrases'
 import { topWords } from '../../src/core/learn'
-import { usualFix } from '../../src/core/fixes'
+import { alternatives, usualFix } from '../../src/core/fixes'
 import { nameOf } from '../../src/core/languages'
-import { INDIAN, isIndian, LANGUAGES, type Lang } from '../../src/core/places'
+import { INDIAN, isIndian, isLang, LANGUAGES, type Lang } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, Columns, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Columns, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { transcribe, usefulTerms, type Term } from '../../src/providers/sarvam'
+import { transcribe, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Result { native: string; english: string; code: string; sure: number | null }
@@ -44,6 +44,8 @@ export default function Listen() {
       setCheck('ask')
       setPending(null)
       app.heardClip({ language: code, probability: sure ?? 0.5 }, t.transcript)
+      // A confident detection moves the lessons to that language. An unsure one waits for the person's yes.
+      if (sure !== null && sure >= 0.6) confirm(code)
       if (isIndian(code)) {
         setBusy('Picking words worth learning…')
         setTerms(await usefulTerms(t.transcript, code))
@@ -58,43 +60,38 @@ export default function Listen() {
     const was = result!
     setResult({ ...was, code: actual, sure: null }); setCheck('done'); setTerms([])
     app.correctHeard(was.code, actual, was.native)
+    confirm(actual)
     setBusy('Picking words worth learning…')
-    try { setTerms(await usefulTerms(was.native, actual)) }
+    try { if (isIndian(actual)) setTerms(await usefulTerms(was.native, actual)) }
     catch (e) { setError(errorText(e)) } finally { setBusy('') }
   }
-  const confirm = (l: Lang) => app.update(d => ({ profile: { ...d.profile, target: l, targets: [...new Set([...d.profile.targets, l])] } }))
+  /** English is never set here: it is the language the app is read in. */
+  const confirm = (l: string) => { if (isLang(l) && l !== 'en') app.update(d => ({ profile: { ...d.profile, target: l, targets: [...new Set([...d.profile.targets, l])] } })) }
   const isSaved = (t: Term) => app.data.saved.some(s => s.native === t.native && s.lang === lang)
   const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === lang)) : [...d.saved, { ...t, lang: lang!, at: Date.now() }] }))
   const top = topWords(app.data.words[app.lang] ?? {})
-  const wide = useWindowDimensions().width >= 1120
+  const { two: wide, content } = useLayout()
   const [i, setIndex] = useState(0)
-  const examples = [...new Set([app.lang, 'ja' as const, 'es' as const, 'sw' as const, ...PACK_LANGS])].filter(l => l !== 'en' && PACKS[l])
-  const example = examples[i % examples.length]!
-  const line = PACKS[example]!.greet1!
-  const move = (n:number) => setIndex(v => (v+n+examples.length)%examples.length)
+  // The phrases follow the language just detected, or else the one being learned.
+  const practice: Lang = result && isLang(result.code) && result.code !== 'en' ? result.code : app.lang
+  const phrases = PHRASES.flatMap(p => { const line = PACKS[practice]?.[p.id] ?? app.data.book[`${practice}:${p.id}`]; return line ? [{ ...line, meaning: p.en }] : [] })
+  const line = phrases.length ? phrases[i % phrases.length] : undefined
+  const move = (n:number) => setIndex(v => phrases.length ? (v+n+phrases.length)%phrases.length : 0)
+  async function getPhrases() {
+    setError(''); setBusy('Getting phrases…')
+    try {
+      // Four only, to stay inside the per-minute limit.
+      for (const id of ['greet0', 'greet4', 'way3', 'market0']) {
+        const native = await translate(PHRASES.find(p => p.id === id)!.en, 'en-IN', practice)
+        app.update(d => ({ book: { ...d.book, [`${practice}:${id}`]: { native, roman: native } } }))
+      }
+    } catch (e) { setError(errorText(e)) } finally { setBusy('') }
+  }
   const phase = rec.recording ? 'Listening' : pending ? 'Clip ready' : 'Voice recorder'
 
   return (
     <Screen eyebrow="Speech to text" title="Listen" width={1080}>
       <Columns side={<>
-        {!result && <Swipe left={{label:'Next example',icon:'arrow-right',run:()=>move(1)}} right={{label:'Previous example',icon:'arrow-left',run:()=>move(-1)}}>
-          <Card tone="rose" style={{ minHeight:wide ? 392 : 290, justifyContent:'space-between', paddingVertical:32 }}>
-            <Row style={{justifyContent:'space-between'}}>
-              <T kind="label">Practice phrases</T><T kind="label">{i+1} / {examples.length}</T>
-            </Row>
-            <Reveal key={example} style={{gap:5,paddingVertical:12}}>
-              <T center kind="eyebrow">{LANGUAGES[example]}</T>
-              <T center kind="script">{line.native}</T>
-              {line.roman !== line.native && <T center kind="small">{line.roman}</T>}
-              <T center>Thank you</T>
-            </Reveal>
-            <Row style={{ justifyContent:'center' }}>
-              <Button icon="volume-2" label="Hear" disabled={rec.recording} onPress={() => say(line.native,example)} />
-              <Button icon="arrow-right" label="Next" onPress={()=>move(1)} />
-            </Row>
-            <Note text={sayError} bad />
-          </Card>
-        </Swipe>}
       {result && <Card>
         <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>
         <T kind="title">{nameOf(result.code) ?? 'Not one eaves recognises'}</T>
@@ -103,12 +100,16 @@ export default function Listen() {
         {check !== 'done' && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
         {check === 'ask' && <Row>
           <T kind="small">Is that right?</T>
-          <Button icon="check" label="Yes" onPress={() => setCheck('done')} />
-          <Button icon="x" label="No" onPress={() => setCheck('pick')} />
+          <Button icon="check" label="Yes" onPress={() => { setCheck('done'); confirm(result.code) }} />
+          <Button icon="x" label="More languages" onPress={() => setCheck('pick')} />
         </Row>}
+        {check === 'ask' && <>
+          <T kind="small">Or tap what it really was. eaves remembers your correction.</T>
+          <Row>{(alternatives(app.data.fixes, result.code, app.belief.map(b => b.lang)) as Lang[]).filter(isLang).map(l => <Button key={l} label={LANGUAGES[l]} disabled={!!busy} onPress={() => correct(l)} />)}</Row>
+        </>}
         {check === 'pick' && <>
           <T kind="label">Which was it?</T>
-          <Row>{(Object.keys(INDIAN) as Lang[]).filter(l => l !== result.code).map(l => <Button key={l} label={LANGUAGES[l]} onPress={() => correct(l)} />)}</Row>
+          <Row>{([...Object.keys(INDIAN), 'en', 'ur-IN'] as Lang[]).filter(l => l !== result.code && !(l === 'en' && result.code === 'en-IN')).map(l => <Button key={l} label={LANGUAGES[l]} onPress={() => correct(l)} />)}</Row>
         </>}
         <T kind="script" style={{ marginTop: 8 }}>{result.native}</T>
         <T>{result.english}</T>
@@ -124,13 +125,26 @@ export default function Listen() {
         {terms.map(t => <PhraseRow key={t.native} {...t} saved={isSaved(t)} onSave={() => save(t)} onHear={() => say(t.native, lang)} />)}
         <Note text={sayError} bad />
       </Card>}
-      {result && <Card>
-        <T kind="heading">Useful to say next</T>
-        {['greet0', 'greet4', 'way3', 'market0'].map(id => {
-          const p = PHRASES.find(x => x.id === id)!, line = app.said(p)
-          return line ? <PhraseRow key={id} {...line} meaning={p.en} onHear={() => say(line.native, app.lang)} /> : null
-        })}
-      </Card>}
+      <Swipe left={{label:'Next phrase',icon:'arrow-right',run:()=>move(1)}} right={{label:'Previous phrase',icon:'arrow-left',run:()=>move(-1)}}>
+        <Card tone="rose" style={{ minHeight:wide ? 392 : 290, justifyContent:'space-between', paddingVertical:32 }}>
+          <Row style={{justifyContent:'space-between'}}>
+            <T kind="label">Practice phrases</T>{line && <T kind="label">{i % phrases.length + 1} / {phrases.length}</T>}
+          </Row>
+          {line ? <Reveal key={practice + line.meaning} style={{gap:5,paddingVertical:12}}>
+            <T center kind="eyebrow">{LANGUAGES[practice]}</T>
+            <T center kind="script">{line.native}</T>
+            {line.roman !== line.native && <T center kind="small">{line.roman}</T>}
+            <T center>{line.meaning}</T>
+          </Reveal> : <T center>There are no built-in {LANGUAGES[practice]} phrases yet.</T>}
+          <Row style={{ justifyContent:'center' }}>
+            {line ? <>
+              <Button icon="volume-2" label="Hear" disabled={rec.recording} onPress={() => say(line.native,practice)} />
+              <Button icon="arrow-right" label="Next" onPress={()=>move(1)} />
+            </> : <Button icon="download" label={busy ? 'Working…' : 'Get phrases with Sarvam'} disabled={!!busy} onPress={getPhrases} />}
+          </Row>
+          <Note text={sayError} bad />
+        </Card>
+      </Swipe>
       {top.length > 0 && <Card tone="soft">
         <T kind="heading">Heard most around you</T>
         <T kind="small">Counted on this device from your {LANGUAGES[app.lang]} clips.</T>
@@ -143,7 +157,7 @@ export default function Listen() {
         </Row>
         {rec.recording ? <View style={{height:116,flexDirection:'row',gap:4,alignItems:'center',justifyContent:'center'}}>
           {Array.from({length:27},(_,j)=><View key={j} style={{backgroundColor:c.ink,borderRadius:2,width:4,height:4+100*rec.level*Math.sin(Math.PI*j/26)*(.6+.4*Math.cos(j*5))}} />)}
-        </View> : <SignalArt scan={false} width={wide ? 290 : 210} />}
+        </View> : <SignalArt scan={false} width={content >= 1000 ? 290 : 210} />}
         {!pending && !rec.recording && <Check label="Everyone speaking agrees to be recorded" checked={consent} onPress={()=>setConsent(v=>!v)} />}
         {pending ? <Row style={{justifyContent:'center'}}>
           <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />

@@ -39,6 +39,7 @@ async function handle(request: Request) {
       const { feed, etag } = await read()
       const next = apply(feed, action, owner, visitor, Date.now())
       if (typeof next === 'string') return fail(next === 'minute' || next === 'day' ? 429 : 400, next)
+      if (next === feed) return Response.json(view(feed, owner), { headers })
       try {
         await put(FILE, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
         return Response.json(view(next, owner), { headers })

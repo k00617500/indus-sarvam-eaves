@@ -21,7 +21,8 @@ export function useIsDark() {
 export const useTheme = (): Palette => (useIsDark() ? dark : light)
 
 export const sans = 'Urbanist_400Regular'
-export const semibold = 'Urbanist_600SemiBold'
+/** The owner asked for no bold: emphasis stops at medium. */
+export const semibold = 'Urbanist_500Medium'
 export const medium = 'Urbanist_500Medium'
 export const serif = 'Newsreader_400Regular'
 export const display = 'Newsreader_500Medium'

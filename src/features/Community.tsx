@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { tagsIn } from '../core/posts'
 import { useTheme } from '../design/theme'
-import { Button, Card, Field, Note, Row, T } from '../design/ui'
+import { Button, Card, Field, Note, Row, T, Chips } from '../design/ui'
 import { act, loadFeed, newSecret, type FeedView } from '../providers/social'
 import type { Action } from '../../worker/social'
 import { useApp } from '../state'
@@ -54,11 +54,11 @@ export function Community() {
   const tags = tagsIn((feed?.posts ?? []).map(p => p.text)).filter(t => t.startsWith('#')).slice(0, 8)
   const mine = app.data.attempts
   return <>
-    <Row>
+    <Chips>
       <Button label="Feed" icon="message-circle" selected={tab === 'feed'} onPress={() => setTab('feed')} />
       <Button label="Leaderboard" icon="award" selected={tab === 'board'} onPress={() => setTab('board')} />
       <Button label="Refresh" icon="refresh-cw" onPress={refresh} />
-    </Row>
+    </Chips>
     <Card>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Avatar uri={avatar} name={name || 'You'} size={40} />

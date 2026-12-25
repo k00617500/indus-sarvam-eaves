@@ -65,7 +65,7 @@
     "typecheck": "tsc --noEmit",
     "build:cloudflare": "node scripts/export.mjs --cloudflare",
     "build:web": "node scripts/ocr.mjs && node scripts/export.mjs",
-    "sarvam:check": "node scripts/sarvam-check.mjs"
+    "sarvam:check": "node --env-file=.env scripts/sarvam-check.mjs"
   },
   "private": true
 }

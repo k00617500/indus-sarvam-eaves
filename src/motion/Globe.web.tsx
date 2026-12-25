@@ -51,7 +51,7 @@ export function Globe({ size }: { size: number }) {
         g.beginPath(); g.arc(c + p.x, c + p.y, size / 336 * (hot || open ? 5 : 3), 0, Math.PI * 2); g.fill()
         if (!hot && !open) continue
         const text = `${HELLO[city]} · ${city}`
-        g.font = '600 13px Urbanist_600SemiBold, system-ui'
+        g.font = '500 13px Urbanist_500Medium, system-ui'
         const w = g.measureText(text).width + 20
         const x = Math.max(4, Math.min(size - w - 4, c + p.x - w / 2)), y = Math.max(4, c + p.y - 40)
         g.fillStyle = night ? '#FFFFFF' : '#171824'

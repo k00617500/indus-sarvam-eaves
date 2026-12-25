@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { alternatives } from '../src/core/fixes'
 import { apply, EMPTY_FEED, view, type Feed } from '../worker/social'
 
 const run = (f: Feed, a: Parameters<typeof apply>[1], owner = 'me', visitor = 'v1', now = 1_000_000) => apply(f, a, owner, visitor, now) as Feed
@@ -26,4 +27,16 @@ it('ranks the board, rejects junk, rate limits and removes a person', () => {
   expect(apply(f, { type: 'post', handle: 'mk', text: 'x' }, 'me', 'z', 1_000_000)).toBe('minute')
   f = run(f, { type: 'leave', handle: 'mk' }, 'me', 'q')
   expect([f.board.map(s => s.by), Object.keys(f.names)]).toEqual([['ann'], ['ann']])
+})
+it('suggests past corrections first, then likely languages', () => {
+  expect(alternatives({ 'hi-IN': { 'ur-IN': 2 } }, 'hi-IN', ['hi-IN', 'ta-IN', 'ur-IN', 'en', 'bn-IN'])).toEqual(['ur-IN', 'ta-IN', 'en'])
+})
+it('carries a rename over, ignores an empty removal and caps posts per address', () => {
+  let f = run(EMPTY_FEED, { type: 'post', handle: 'mk', text: 'Hi' })
+  f = run(f, { type: 'post', handle: 'mk2', text: 'Again' })
+  expect(f.posts.map(p => p.by)).toEqual(['mk2', 'mk2'])
+  expect(apply(f, { type: 'leave', handle: 'x' }, 'nobody', 'v2', 1_000_000)).toBe(f)
+  for (let i = 0; i < 8; i++) f = run(f, { type: 'post', handle: 'mk2', text: 'n' + i })
+  expect(apply(f, { type: 'post', handle: 'ann', text: 'one more' }, 'ann', 'v1', 1_000_000)).toBe('post-limit')
+  for (const handle of ['admin_team', 'the_admin', 'eaves_official']) expect(apply(f, { type: 'post', handle, text: 'x' }, 'b', 'v3', 1_000_000)).toBe('taken')
 })

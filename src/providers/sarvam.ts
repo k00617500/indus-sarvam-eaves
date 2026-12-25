@@ -56,13 +56,13 @@ export function transcribe(file: Blob, mode: 'transcribe' | 'translate', languag
 export const translate = (input: string, from: string, to: string) => {
   const data = { input: input.slice(0,1000), from, to }
   const direct = (from === 'auto' || from === 'en-IN' || canTranslate(from)) && (to === 'en-IN' || canTranslate(to))
-  return direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text)
-    : post<{translation:string}>('/world', data).then(o => {
-      // An unchanged sentence is not a translation, so it is never shown as one.
-      if (!o.translation?.trim() || (from !== to && o.translation.trim().toLowerCase() === data.input.trim().toLowerCase()))
-        throw new SarvamError('That did not translate. Try again or rephrase it.', 502)
-      return o.translation
-    })
+  const reply = direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text) : post<{translation:string}>('/world', data).then(o => o.translation)
+  return reply.then(out => {
+    // An unchanged sentence is not a translation, so it is never shown as one.
+    if (!out?.trim() || (from !== to && out.trim().toLowerCase() === data.input.trim().toLowerCase()))
+      throw new SarvamError('That did not translate. Try again or rephrase it.', 502)
+    return out
+  })
 }
 export const romanise = (input:string, from:string) =>
   post<{transliterated_text:string}>('/transliterate',{ input:input.slice(0,1000),from }).then(o => o.transliterated_text)

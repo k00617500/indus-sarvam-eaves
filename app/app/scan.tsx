@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Image } from 'react-native'
 import { isLang, LANGUAGES, type Lang } from '../../src/core/places'
 import { detectScript } from '../../src/core/script'
-import { Bar, Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { handOff } from '../../src/features/handoff'
 import { errorText } from '../../src/features/useSay'
 import { OCR_PACKS, ocrSupported, readText, rotate } from '../../src/platform/ocr'
@@ -77,7 +77,14 @@ export default function Scan() {
     } catch (e) { if (!control.signal.aborted) setError(errorText(e)) }
     finally { if (abort.current === control) setProgress(null) }
   }
-  return <Screen width={780} eyebrow="Signs and menus" title="Scan">
+  return <Screen width={1080} eyebrow="Signs and menus" title="Scan">
+    <Columns side={
+    <Card tone="soft">
+      <Field label="Text to translate" placeholder="Read a photo or type the words" value={text} editable={!busy} onChangeText={v=>{setText(v);setVerified(false)}} multiline maxLength={500} />
+      {hint && <><T kind="small">{hint}</T><Check label="I checked the text against the photo" checked={verified} onPress={()=>setVerified(!verified)} /></>}
+      <Button icon="repeat" label="Translate this" disabled={busy || !text.trim() || (!!hint && !verified)} onPress={()=>{handOff(text.trim(), language ?? 'unknown'); router.push('/app/translate')}} />
+    </Card>
+    }>
     <Card tone="violet" style={{paddingVertical:30}}>
       {asset ? <Image source={{uri:asset.uri}} accessibilityLabel="Photo to read" resizeMode="contain" style={{width:'100%', height:220,transform:[{rotate:turns*90+'deg'}]}} />
         : <SignalArt scan width={210} />}
@@ -98,10 +105,6 @@ export default function Scan() {
       {busy && offline && <Bar value={progress!} label="Reading progress" />}
       <Note text={error} bad />
     </Card>
-    <Card tone="soft">
-      <Field label="Text to translate" placeholder="Read a photo or type the words" value={text} editable={!busy} onChangeText={v=>{setText(v);setVerified(false)}} multiline maxLength={500} />
-      {hint && <><T kind="small">{hint}</T><Check label="I checked the text against the photo" checked={verified} onPress={()=>setVerified(!verified)} /></>}
-      <Button icon="repeat" label="Translate this" disabled={busy || !text.trim() || (!!hint && !verified)} onPress={()=>{handOff(text.trim(), language ?? 'unknown'); router.push('/app/translate')}} />
-    </Card>
+    </Columns>
   </Screen>
 }

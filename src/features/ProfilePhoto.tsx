@@ -37,7 +37,7 @@ export function ProfilePhoto() {
       <Button icon="image" label={avatar ? 'Change photo' : 'Add photo'} onPress={() => void choose()} />
       {avatar && <Button label="Remove photo" onPress={() => set(undefined)} />}
     </Row>
-    <T kind="small">Your profile stays on this device. There are no online accounts yet.</T>
+    <T kind="small">Your photo stays on this device. The community page shows only your handle.</T>
     <Note text={error} bad />
   </Card>
 }

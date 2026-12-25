@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { LANGUAGES } from '../../src/core/places'
-import { Button, Card, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Field, Grid, Note, Row, Screen, T } from '../../src/design/ui'
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useSay } from '../../src/features/useSay'
 import { useApp } from '../../src/state'
@@ -33,13 +33,13 @@ export default function Phrasebook() {
       {removed && !has(removed.native) ? <Row><T kind="small">Removed from saved.</T><Button icon="corner-up-left" label="Undo" onPress={() => { toggle(removed.native, removed.roman, removed.meaning); setRemoved(null) }} /></Row> : null}
       {onlySaved ? (saved.length ? <Card>{saved.filter(s => match(s.meaning)).map(s => <PhraseRow key={s.native} {...s} saved onSave={() => flip(s.native, s.roman, s.meaning)} onHear={() => say(s.native, lang)} />)}</Card>
         : <Card><T>Nothing saved yet. Tap the bookmark on a phrase, or save words after listening.</T></Card>)
-        : SCENE_IDS.map(scene => {
+        : <Grid>{SCENE_IDS.map(scene => {
           const rows = PHRASES.filter(p => p.scene === scene && app.said(p) && (match(p.en) || match(p.fil)))
           return rows.length ? <Card key={scene}>
             <T kind="heading">{SCENES[scene]}</T>
             {rows.map(p => { const line = app.said(p)!; return <PhraseRow key={p.id} {...line} meaning={`${p.en} · ${p.fil}`} saved={has(line.native)} onSave={() => flip(line.native, line.roman, p.en)} onHear={() => say(line.native, lang)} /> })}
           </Card> : null
-        })}
+        }).filter(Boolean)}</Grid>}
       {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>No built-in {LANGUAGES[lang]} pack. Open Learn to translate scenes with Sarvam.</T></Card>}
     </Screen>)
 }

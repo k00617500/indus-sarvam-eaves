@@ -37,7 +37,7 @@ export function requestFor(path: string, data: Record<string,string>) {
   if (path === '/translate' && (from === 'auto' || supported(from)) && supported(to)) {
     const extra = isExtra(from) || isExtra(to)
     return { path, body: { input, source_language_code: from, target_language_code: to,
-      model: extra ? 'sarvam-translate:v1' : 'mayura:v1', mode: extra ? 'formal' : 'modern-colloquial' } }
+      model: extra ? 'sarvam-translate:v1' : 'mayura:v1', mode: 'formal' } }
   }
   const terms = path === '/terms'
   if (terms ? !isIndian(from) : path !== '/world' || !nameOf(from) || !nameOf(to)) return

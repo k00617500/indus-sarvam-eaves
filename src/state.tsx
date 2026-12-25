@@ -22,7 +22,8 @@ function useStore() {
         const raw = await loadData()
         const saved = parseData(raw)
         if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
-        setData(saved ?? EMPTY)
+        const last = saved?.attempts.at(-1)?.lang
+        setData(saved && !saved.profile.target && last && isLang(last) && last !== 'en' ? { ...saved, profile: { ...saved.profile, target: last, targets: [...new Set([...saved.profile.targets, last])] } } : saved ?? EMPTY)
       } catch {
         setCanSave(false); setStorageError('This device is not letting eaves read or save progress.')
         setData(EMPTY)
@@ -75,7 +76,7 @@ function useStore() {
         const beta = (scene && d.scenes[lang]?.[scene]) || { a: 1, b: 1 }
         return {
           // The first practice settles the language, so a later guess from what was heard cannot hide this progress.
-          profile: d.profile.target || lang === 'en' ? d.profile : { ...d.profile, target: lang },
+          profile: d.profile.target || lang === 'en' ? d.profile : { ...d.profile, target: lang, targets: [...new Set([...d.profile.targets, lang])] },
           skills: { ...d.skills, [k]: { p: assisted && correct ? was.p : trace(was.p, good), tries: was.tries + 1, last: at, v: BKT.version } },
           attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at, was: was.p, picked }].slice(-1000),
           scenes: scene ? { ...d.scenes, [lang]: { ...d.scenes[lang], [scene]: { a: beta.a + +good, b: beta.b + +!good } } } : d.scenes,
