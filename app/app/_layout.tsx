@@ -69,7 +69,7 @@ export default function Shell() {
         <Pressable accessibilityRole="link" accessibilityLabel="Eaves home page" onPress={() => router.navigate('/')} style={{ padding: rail ? 4 : 12, marginBottom: rail ? 2 : 12, alignItems: rail ? 'center' : 'flex-start' }}>{rail ? <Mark size={28} /> : <Wordmark />}</Pressable>
         <View><Marker index={index} wide length={0} row={row} />{items}</View>
       </View>}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, overflow: 'hidden' }}>
         {storageError ? <T kind="small" color={c.danger} center>{storageError}</T> : null}
         <Page key={path} from={before.current.from}><Slot /></Page>
       </View>

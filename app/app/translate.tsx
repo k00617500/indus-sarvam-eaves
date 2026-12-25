@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router'
 import { preparePost } from '../../src/core/posts'
 import { useEffect, useState } from 'react'
-import { Modal, Pressable, ScrollView, View } from 'react-native'
+import { Modal, Pressable, ScrollView,  } from 'react-native'
 import { PACKS, PACK_LANGS, PHRASES, type Phrase } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
 import { EXTRA, isExtra, nameOf } from '../../src/core/languages'
@@ -101,7 +101,7 @@ export default function Translate() {
 
   const isSaved = !!out && app.data.saved.some(s => s.native === out.native && s.lang === out.lang)
   return (
-    <Screen eyebrow="Say it" title="Translate" width={1080}>
+    <Screen title="Translate" width={1080}>
       <Row>
         <Button label={sourceName} icon="chevron-down" disabled={busy || rec.recording} onPress={() => { setQuery(''); setPicking(picking === 'from' ? '' : 'from') }} />
         <T>→</T>

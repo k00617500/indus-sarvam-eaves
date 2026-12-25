@@ -7,13 +7,14 @@ import { evaluate, lastDays, mixups } from '../../src/core/insights'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
 import { DotNumber } from '../../src/design/DotNumber'
-import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
 import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
 import { MASTERED, useApp } from '../../src/state'
 
 export default function Progress() {
   const app = useApp()
   const c = useTheme()
+  const { content } = useLayout()
   const [title, setTitle] = useState('')
   const [withStreak, setWithStreak] = useState(true)
   const [image, setImage] = useState('')
@@ -26,7 +27,7 @@ export default function Progress() {
     lines: [`${app.introduced} phrases practised`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
   /** `part` lights that share of the dots along the bottom. */
-  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number) => <Card tone={tone} style={{ flex: 1, minWidth: 140, minHeight: 156, padding: 20, justifyContent: 'space-between' }}>
+  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number) => <Card tone={tone} style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minHeight: 156, padding: 20, justifyContent: 'space-between' }}>
     <T kind="label">{label}</T>
     <DotNumber value={value} label={label} color={c.ink} />
     <View aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 8 }}>
@@ -35,7 +36,7 @@ export default function Progress() {
   </Card>
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
-    <Screen width={1080} eyebrow="Your memory" title="Progress" lead={`${language}, counted from your own practice`}>
+    <Screen width={1080} title="Progress" lead={`${language}, counted from your own practice`}>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
         {stat(app.introduced, 'Phrases tried', 'blue', app.introduced / PHRASES.length)}
         {stat(app.mastered, 'Estimated solid', 'aqua', app.mastered / PHRASES.length)}

@@ -22,7 +22,7 @@ export default function Phrasebook() {
   const flip = (native: string, roman: string, meaning: string) => { setRemoved(has(native) ? { native, roman, meaning } : null); toggle(native, roman, meaning) }
   const match = (text: string) => text.toLowerCase().includes(q.trim().toLowerCase())
   return (
-    <Screen width={1080} eyebrow="Keep it" title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
+    <Screen width={1080} title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
       <Field label="Search in English or Filipino" value={q} onChangeText={setQ} />
       <Row>
         <Button label="All" selected={!onlySaved} onPress={() => setOnlySaved(false)} />

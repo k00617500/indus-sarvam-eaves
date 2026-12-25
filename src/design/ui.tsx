@@ -15,16 +15,16 @@ import { display, semibold, sans, serif, useTheme } from './theme'
 export type { Icon } from './Glyph'
 const kinds = {
   hero: [52, 54, serif], title: [40, 43, serif], heading: [25, 30, display], script: [30, 44, sans],
-  body: [16, 25, sans], strong: [16, 24, semibold], small: [14, 21, sans], label: [14, 20, semibold], eyebrow: [12, 18, semibold],
+  body: [16, 25, sans], strong: [16, 24, semibold], small: [14, 21, sans], label: [14, 20, semibold], eyebrow: [14, 20, sans],
 } as const
-const tracking: Partial<Record<keyof typeof kinds, number>> = { hero: -1.4, title: -0.9, heading: -0.3, eyebrow: 2.3 }
+const tracking: Partial<Record<keyof typeof kinds, number>> = { hero: -1.4, title: -0.9, heading: -0.3 }
 
 export function T({ children, kind = 'body', color, style, center }: { children: ReactNode; kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; center?: boolean }) {
   const c = useTheme()
   const [fontSize, lineHeight, fontFamily] = kinds[kind]
   return <Text accessibilityRole={kind === 'hero' || kind === 'title' ? 'header' : undefined}
-    style={[{ fontSize, lineHeight, fontFamily, letterSpacing: tracking[kind], color: color ?? (kind === 'small' ? c.muted : kind === 'eyebrow' ? c.accent : c.ink) },
-      kind === 'eyebrow' && { textTransform: 'uppercase' }, center && { textAlign: 'center' }, style]}>{children}</Text>
+    style={[{ fontSize, lineHeight, fontFamily, letterSpacing: tracking[kind], color: color ?? (kind === 'small' || kind === 'eyebrow' ? c.muted : c.ink) },
+      center && { textAlign: 'center' }, style]}>{children}</Text>
 }
 
 export const Mark = ({ size = 24, color }: { size?: number; color?: string }) => {
@@ -139,7 +139,7 @@ export function Columns({ children, side, sideFirst }: { children: ReactNode; si
   </View>
 }
 
-export function Screen({ children, title, eyebrow, lead, width = 720 }: { children: ReactNode; title: string; eyebrow?: string; lead?: string; width?: number }) {
+export function Screen({ children, title, lead, width = 720 }: { children: ReactNode; title: string; lead?: string; width?: number }) {
   const c = useTheme()
   const { content: room, short } = useLayout()
   const big = room >= 680 && !short
@@ -151,7 +151,6 @@ export function Screen({ children, title, eyebrow, lead, width = 720 }: { childr
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: short ? 6 : big ? 18 : 12 }}>
       {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>
-        {eyebrow && !short && <T kind="eyebrow">{eyebrow}</T>}
         <T kind="title" style={{ fontSize: short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
       </View>
       <ThemeToggle />

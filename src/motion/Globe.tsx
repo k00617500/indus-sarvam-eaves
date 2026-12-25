@@ -6,7 +6,8 @@ import { project } from './geo'
 import { useReducedMotion } from './useReducedMotion'
 
 /** Phone version: fewer dots, drawn with plain views, turning in small steps. */
-export function Globe({ size }: { size: number }) {
+export const greeting = (_: number) => ''
+export function Globe({ size }: { size: number; show?: number }) {
   const colors = useTheme()
   const reduced = useReducedMotion()
   const [turn, setTurn] = useState(-95)

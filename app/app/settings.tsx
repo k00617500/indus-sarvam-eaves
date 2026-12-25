@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { parseData } from '../../src/core/data'
 import { act } from '../../src/providers/social'
-import { Button, Card, Check, Chips, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Chips, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
 import { useInstall } from '../../src/platform/install'
@@ -28,7 +28,7 @@ export default function Settings() {
     app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account ?? data.profile.account } })); setBackup(''); setNote('Backup restored.')
   }
   return (
-    <Screen width={1080} eyebrow="Yours" title="Profile" lead="Your progress stays on this device.">
+    <Screen width={1080} title="Profile" lead="Your progress stays on this device.">
       <Columns side={<>
       <Card>
         <T kind="heading">Your data</T>
@@ -44,10 +44,10 @@ export default function Settings() {
             if (!confirm) return setConfirm(true)
             // Public posts go first: once the secret is erased nobody could remove them.
             const { account, handle } = app.data.profile
-            const wipe = () => app.erase().then(() => router.replace('/'), () => setEraseError('Your public posts are removed, but this device could not be cleared.'))
+            const wipe = () => app.erase().then(() => router.replace('/'), () => setEraseError('This device could not be cleared. Try again.'))
             if (!account) return void wipe()
             void act(account, { type: 'leave', handle: handle || 'leaving' }).then(wipe,
-              () => setEraseError('Could not remove your public posts, so nothing was deleted. Try again when online.'))
+              () => setEraseError('Could not confirm that your public posts were removed, so this device was not cleared. Try again when online.'))
           }} />
         <Note text={eraseError} bad />
         {eraseError ? <Button kind="danger" label="Delete from this device only (public posts stay)" onPress={() => void app.erase().then(() => router.replace('/'), () => setEraseError('This device could not be cleared.'))} /> : null}

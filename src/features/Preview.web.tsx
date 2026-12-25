@@ -69,7 +69,7 @@ export function Preview({ width }: { width: number }) {
     <View style={{ height, alignItems: 'center', justifyContent: 'center' }}>
       <Mosaic width={width} height={height} />
       {page
-        ? <iframe key={page + run + dark} title="eaves preview" src={`${base}/app/${page}?demo=1&theme=${dark ? 'dark' : 'light'}`}
+        ? <iframe key={page + run + dark} title="eaves preview" allow="microphone 'none'; camera 'none'; geolocation 'none'" src={`${base}/app/${page}?demo=1&theme=${dark ? 'dark' : 'light'}`}
             style={{ width: frame, maxWidth: '100%', height: frame < width ? height - 32 : height, border: 0, borderRadius: frame < width ? 26 : 0, background: c.bg, position: 'relative', transition: 'width .4s cubic-bezier(.2,.8,.2,1)' }} />
         : <View style={{ backgroundColor: c.bg, borderRadius: 28, padding: 26, gap: 12, maxWidth: 480, marginHorizontal: 16, alignItems: 'center' }}>
             <T kind="title" center>Try eaves, right here</T>

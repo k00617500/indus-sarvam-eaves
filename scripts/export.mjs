@@ -5,6 +5,8 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { join, relative } from 'node:path'
 import { packs } from './ocr.mjs'
 
+// Expo reads .env too, so the security policy and the app agree on the service address.
+try { process.loadEnvFile() } catch { /* no .env here */ }
 const release = process.argv.includes('--cloudflare')
 const output = release ? '.expo/cloudflare' : 'dist'
 const base = release ? '' : process.env.EAVES_BASE || ''

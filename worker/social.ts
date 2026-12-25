@@ -39,7 +39,9 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   // Latin mixed with Cyrillic or Greek is how look-alike names are made.
   if (/\p{Script=Latin}/u.test(key) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(key)) return 'handle'
   if (feed.names[key] && feed.names[key] !== owner) return 'taken'
-  if (key.split('_').some(w => /^(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)\p{N}*$/u.test(w))) return 'taken'
+  // Compared without accents, digits or underscores. Ordinary words that contain "eaves" stay allowed.
+  const plain = key.normalize('NFKD').replace(/[\p{M}\p{N}_]/gu, '')
+  if (/admin|moderator|official|sarvam|(?<![lhr])eaves/.test(plain) || key.split('_').some(w => /^(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)\p{N}*$/u.test(w))) return 'taken'
   // One handle each, so nobody can sit on many names.
   const names = Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner))
   // A new name carries over to what was already shared, so the old one cannot be used to pose as its author.

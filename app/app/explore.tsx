@@ -11,8 +11,8 @@ export default function Explore() {
   const [width, setWidth] = useState(0)
   const router = useRouter()
   return (
-    <Screen width={1080} eyebrow="Explore" title="Places and languages">
-      <Card tone="aqua" style={{ padding: 0, overflow: 'hidden' }}><View onLayout={e => setWidth(e.nativeEvent.layout.width)}>{width > 0 && <WorldMap width={width} />}</View></Card>
+    <Screen width={1080} title="Places and languages">
+      <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>{width > 0 && <WorldMap width={width} />}</View>
       <Card>
         <T kind="heading">What would you like to learn?</T>
         <LearnPicker />

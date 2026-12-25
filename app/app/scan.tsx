@@ -77,7 +77,7 @@ export default function Scan() {
     } catch (e) { if (!control.signal.aborted) setError(errorText(e)) }
     finally { if (abort.current === control) setProgress(null) }
   }
-  return <Screen width={1080} eyebrow="Signs and menus" title="Scan">
+  return <Screen width={1080} title="Scan">
     <Columns side={
     <Card tone="soft">
       <Field label="Text to translate" placeholder="Read a photo or type the words" value={text} editable={!busy} onChangeText={v=>{setText(v);setVerified(false)}} multiline maxLength={500} />

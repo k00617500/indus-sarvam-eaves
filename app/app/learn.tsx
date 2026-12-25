@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Animated, Easing, Pressable, View } from 'react-native'
+import { useRef, useState,  } from 'react'
+import { Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
 import { isIndian, LANGUAGES } from '../../src/core/places'
@@ -12,8 +12,8 @@ import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { romanise, transcribe, translate } from '../../src/providers/sarvam'
 import { play } from '../../src/platform/sound'
+import { Turn } from '../../src/motion/Turn'
 import { Swipe } from '../../src/motion/Swipe'
-import { useReducedMotion } from '../../src/motion/useReducedMotion'
 import { MASTERED, useApp } from '../../src/state'
 
 type Kind = 'cards' | 'recall' | 'choose' | 'match' | 'test'
@@ -47,7 +47,7 @@ export default function Learn() {
 
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
-    <Screen width={1080} eyebrow="Practise" title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
+    <Screen width={1080} title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
       <Columns sideFirst side={<>
       {missing.length > 0 ? <Card>
         <T>There is no built-in {LANGUAGES[app.lang]} pack yet.</T>
@@ -55,11 +55,11 @@ export default function Learn() {
         <Note text={error} bad />
       </Card> : <>
         <Chips>
-          <Button label="Flashcards" selected={kind === 'cards'} onPress={() => setKind('cards')} />
-          <Button label="Say it" selected={kind === 'recall'} onPress={() => setKind('recall')} />
-          <Button label="Understand it" selected={kind === 'choose'} onPress={() => setKind('choose')} />
-          <Button label="Match" selected={kind === 'match'} onPress={() => setKind('match')} />
-          <Button label="Test" selected={kind === 'test'} onPress={() => setKind('test')} />
+          <Button label="Flashcards" selected={kind === 'cards'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('cards')} />
+          <Button label="Say it" selected={kind === 'recall'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('recall')} />
+          <Button label="Understand" selected={kind === 'choose'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('choose')} />
+          <Button label="Match" selected={kind === 'match'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('match')} />
+          <Button label="Test" selected={kind === 'test'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('test')} />
         </Chips>
         {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}
         {kind === 'test' && <Test key={app.lang + scene} scene={scene} />}
@@ -210,6 +210,7 @@ function Cards({ scene }: { scene: Scene }) {
   const [flipped, setFlipped] = useState(false)
   const [seen, setSeen] = useState(false)
   const [known, setKnown] = useState(0)
+  const last = useRef(0)
   const card = deck[at]
   const restart = (list: Phrase[]) => { setDeck(shuffle(list)); setAt(0); setKnown(0); setFlipped(false); setSeen(false) }
   if (!card) return <Card tone="aqua">
@@ -219,6 +220,9 @@ function Cards({ scene }: { scene: Scene }) {
   </Card>
   const line = app.said(card)!
   const grade = (knew: boolean) => {
+    // A double tap must not also grade the next, unread card.
+    if (Date.now() - last.current < 450) return
+    last.current = Date.now()
     // A self-grade after seeing the meaning is practice, never recall.
     play(at + 1 === deck.length ? 'done' : knew ? 'right' : 'flip')
     app.practise(card.id, 'recognise', knew, scene, seen)
@@ -230,7 +234,7 @@ function Cards({ scene }: { scene: Scene }) {
       <Turn flipped={flipped}>
         <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 340, justifyContent: 'space-between', alignItems: 'center', paddingVertical: 28 }}>
           <T kind="eyebrow">{flipped ? 'Meaning' : LANGUAGES[app.lang]}</T>
-          <Pressable accessibilityRole="button" accessibilityLabel="Flip the card" onPress={() => { play('flip'); setFlipped(!flipped); setSeen(true) }} style={{ alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityHint="Flips the card" onPress={() => { play('flip'); setFlipped(!flipped); setSeen(true) }} style={{ alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', gap: 8 }}>
             {flipped ? <T kind="title" center>{card.en}</T> : <><T kind="title" center style={{ lineHeight: 60 }}>{line.native}</T><T kind="small" center>{line.roman}</T></>}
           </Pressable>
           <Row style={{ justifyContent: 'center' }}>
@@ -303,17 +307,4 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
     })}
     {!two && <Button label={all ? 'Show this lesson only' : 'All lessons'} icon={all ? 'chevron-up' : 'chevron-down'} onPress={() => setAll(!all)} />}
   </View>
-}
-
-/** A quick turn each time the card is flipped. */
-function Turn({ flipped, children }: { flipped: boolean; children: ReactNode }) {
-  const reduced = useReducedMotion()
-  const t = useRef(new Animated.Value(1)).current
-  useEffect(() => {
-    t.setValue(reduced ? 1 : 0)
-    const run = Animated.timing(t, { toValue: 1, duration: 360, easing: Easing.out(Easing.cubic), useNativeDriver: false })
-    run.start()
-    return () => run.stop()
-  }, [flipped, reduced])
-  return <Animated.View style={{ transform: [{ perspective: 900 }, { rotateY: t.interpolate({ inputRange: [0, 1], outputRange: ['70deg', '0deg'] }) }] }}>{children}</Animated.View>
 }

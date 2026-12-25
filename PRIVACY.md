@@ -12,9 +12,9 @@
 
 **Map & posts.** Posts are stored locally and excluded from profile backups. A shared post file includes the caption, timestamp, phrase, language and any photo or approximate pin you attach. Review before sharing. Recipients can forward their copies. Delete all my data clears the timeline on this device.
 
-**Community.** Nothing is public until you tap Post or put your score on the board. Then your handle, post text, any attached translation, replies, likes and score are stored on Vercel and visible to everyone. Photos, location and recordings are never sent there. A scrambled form of your network address is kept with each post and report, for the daily limits. A random secret on this device proves the handle is yours; there is no password or email. You can remove everything you shared from the Community page.
+**Community.** Nothing is public until you tap Post or put your score on the board. Then your handle, post text, any attached translation, replies, likes and score are stored on Vercel and visible to everyone. Photos, location and recordings are never sent there. A scrambled form of your network address is kept with what you share and report, for the daily limits. On reports it stays after you remove your own posts. A random secret on this device proves the handle is yours; there is no password or email. You can remove everything you shared from the Community page.
 
-**Downloads.** Opening the live map loads map pictures from CARTO (OpenStreetMap data), which then sees your IP address and the area shown. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.
+**Downloads.** Scrolling to a map, including the one on the home page, loads map pictures from CARTO (OpenStreetMap data), which then sees your IP address and the area shown. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.
 
 **Limits.** Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers.
 

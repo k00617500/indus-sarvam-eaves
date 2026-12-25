@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { countryAt, pinLabel, roundPin, type Point } from '../core/map'
 import { useIsDark, useTheme } from '../design/theme'
 import { Button, Note, Row, T } from '../design/ui'
+import { MapCredit, PixelTile, tileUrl } from '../motion/PixelTile'
 import { watchGps } from '../platform/gps'
 
 const SIZE = 256
@@ -22,6 +23,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
   const [zoom, setZoom] = useState(2)
   const [center, setCenter] = useState<Point>(pin ?? { lat: 20, lon: 40 })
   const [width, setWidth] = useState(0)
+  const [pixels, setPixels] = useState(true)
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()
   const [error, setError] = useState('')
@@ -37,18 +39,18 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
   const mid = toWorld(center, zoom)
   const left = mid.x - width / 2, top = mid.y - height / 2
   const count = 2 ** zoom
-  const tiles: { key: string; src: string; x: number; y: number }[] = []
+  const tiles: { key: string; wx: number; ty: number; x: number; y: number }[] = []
   if (width) for (let tx = Math.floor(left / SIZE); tx * SIZE < left + width; tx++)
     for (let ty = Math.max(0, Math.floor(top / SIZE)); ty < count && ty * SIZE < top + height; ty++) {
       const wx = ((tx % count) + count) % count
-      tiles.push({ key: `${zoom}/${tx}/${ty}`, src: `https://${'abcd'[(wx + ty) % 4]}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/${zoom}/${wx}/${ty}@2x.png`, x: tx * SIZE - left, y: ty * SIZE - top })
+      tiles.push({ key: `${zoom}/${tx}/${ty}`, wx, ty, x: tx * SIZE - left, y: ty * SIZE - top })
     }
   const go = (z: number) => setZoom(Math.max(1, Math.min(18, z)))
   const marker = (p: Point, color: string, label: string) => {
     const w = toWorld(p, zoom)
     return <div aria-label={label} style={{ position: 'absolute', left: w.x - left - 9, top: w.y - top - 9, width: 18, height: 18, borderRadius: 9, background: color, border: '3px solid #fff', boxSizing: 'border-box', pointerEvents: 'none' }} />
   }
-  const box: CSSProperties = { position: 'relative', width: '100%', height, borderRadius: 18, overflow: 'hidden', background: c.soft, cursor: 'grab', touchAction: 'none', userSelect: 'none' }
+  const box: CSSProperties = { position: 'relative', width: '100%', height, borderRadius: 18, overflow: 'hidden', isolation: 'isolate', background: c.soft, cursor: 'grab', touchAction: 'none', userSelect: 'none' }
   return <View style={{ gap: 12 }}>
     <Row style={{ justifyContent: 'space-between' }}>
       <T kind="heading">Live map</T>
@@ -71,15 +73,18 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
           const r = e.currentTarget.getBoundingClientRect()
           onPin(roundPin(toPoint(left + e.clientX - r.left, top + e.clientY - r.top, zoom)))
         }}>
-        {tiles.map(t => <img key={t.key} src={t.src} alt="" draggable={false} style={{ position: 'absolute', left: t.x, top: t.y, width: SIZE, height: SIZE, pointerEvents: 'none' }} />)}
+        {tiles.map(t => pixels
+          ? <PixelTile key={t.key} z={zoom} x={t.wx} y={t.ty} left={t.x} top={t.y} size={SIZE} />
+          : <img key={t.key} src={tileUrl(dark, true, zoom, t.wx, t.ty)} alt="" draggable={false} style={{ position: 'absolute', left: t.x, top: t.y, width: SIZE, height: SIZE, pointerEvents: 'none' }} />)}
         {pin && marker(pin, '#E8650F', 'Your pin')}
         {fix && marker(fix, '#194FD7', 'Your live position')}
-        <div style={{ position: 'absolute', right: 6, bottom: 4, font: '10px system-ui', color: dark ? '#ddd' : '#333', background: dark ? '#0009' : '#fff9', padding: '1px 6px', borderRadius: 6 }}>© OpenStreetMap contributors © CARTO</div>
+        <MapCredit />
       </div>
     </View>
     <Row>
       <Button label="Zoom in" icon="plus" onPress={() => go(zoom + 1)} />
       <Button label="Zoom out" icon="minus" onPress={() => go(zoom - 1)} />
+      <Button icon={pixels ? 'map' : 'grid'} label={pixels ? 'Show street names' : 'Pixel map'} onPress={() => setPixels(!pixels)} />
       <Button label="Keyboard: pin the centre" onPress={() => onPin(roundPin(center))} />
       {fix && <Button icon="map-pin" label="Pin my location" onPress={() => onPin(roundPin(fix))} />}
       {pin && <Button label="Remove pin" onPress={() => onPin()} />}

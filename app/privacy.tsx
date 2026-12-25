@@ -7,16 +7,16 @@ export const SECTIONS: [string, string][] = [
   ['Microphone', 'Used only after you tap record, with a visible timer. Recording stops when you stop it, leave the screen or switch away, and at 28 seconds. Audio is not saved; the phone app holds the current clip in temporary storage until you leave the screen. Ask the people around you before recording them. Eaves does not identify, profile or copy voices.'],
   ['Camera and photos', 'Taking a photo does not upload it. Read with AI sends a resized copy. Offline reading stays in the browser. If your device has no voice for a language, your browser’s online voice may read it, and its provider receives the text. When a phone uses device speech, the phone\u2019s own voice engine does it, and some engines use the network.'],
   ['Location', 'Live GPS works on the map after you turn it on. eaves keeps the position in memory until you stop or leave, but the map pictures it asks CARTO for show the area around you. Choosing a pin rounds it to 0.1 degrees before you attach it to a post.'],
-  ['Community', 'Nothing is public until you tap Post or put your score on the board. Then your handle, post text, any translation you attach, replies, likes and score are stored on Vercel and visible to everyone using eaves. Photos, location and recordings are never sent there. A scrambled form of your network address is kept with each post and report, for the daily limits. A random secret on this device proves the handle is yours, so there is no password or email. You can remove everything you shared from the Community page.'],
+  ['Community', 'Nothing is public until you tap Post or put your score on the board. Then your handle, post text, any translation you attach, replies, likes and score are stored on Vercel and visible to everyone using eaves. Photos, location and recordings are never sent there. A scrambled form of your network address is kept with what you share and report, for the daily limits. On reports it stays after you remove your own posts. A random secret on this device proves the handle is yours, so there is no password or email. You can remove everything you shared from the Community page.'],
   ['Posts', 'Posts and photos stay on your device until you share. Anyone who receives your post file can see and forward your text, photo and approximate pin. Deleting your copy cannot erase shared copies.'],
-  ['Downloads', 'Opening the live map loads map pictures from CARTO, which then sees your IP address and the area shown. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.'],
+  ['Downloads', 'Scrolling to a map, including the one on the home page, loads map pictures from CARTO, which then sees your IP address and the area shown. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.'],
   ['Limits', 'Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers.'],
   ['Policy', 'Dated 25 December 2026.'],
 ]
 
 export default function Privacy() {
   const router = useRouter()
-  return <Screen eyebrow="Plain words" title="Privacy and help">
+  return <Screen title="Privacy and help">
     {SECTIONS.map(([h, t]) => <T key={h}><T kind="strong">{h}. </T>{t}</T>)}
     <Button label="Back" icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
   </Screen>

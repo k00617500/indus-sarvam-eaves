@@ -10,7 +10,10 @@ const PLACES: [string, number, number][] = [...CITIES, ['Delhi', 77.21, 28.61], 
 import { useReducedMotion } from './useReducedMotion'
 
 /** A dotted globe turning slowly. Decorative. */
-export function Globe({ size }: { size: number }) {
+export const greeting = (i: number) => { const city = PLACES[i % PLACES.length]![0]; return `${HELLO[city]} · ${city}` }
+export function Globe({ size, show = -1 }: { size: number; /** Turn to this city and show its greeting. */ show?: number }) {
+  const wanted = useRef(-1)
+  wanted.current = show
   const ref = useRef<HTMLCanvasElement>(null)
   const colors = useTheme()
   const rotation = useRef(-95)
@@ -38,9 +41,9 @@ export function Globe({ size }: { size: number }) {
       const night = colors.bg === '#000000'
       const now = performance.now(), grow = reduced ? 1 : Math.min(1, (now - born) / 900), R = r * (0.82 + 0.18 * (1 - (1 - grow) ** 3))
       const air = g.createRadialGradient(c, c, R * 0.86, c, c, R * 1.1)
-      air.addColorStop(0, 'transparent')
-      air.addColorStop(.55, night ? '#6F7BFF55' : '#649FF92E')
-      air.addColorStop(1, 'transparent')
+      air.addColorStop(0, night ? '#6F7BFF00' : '#8FA8FF00')
+      air.addColorStop(.55, night ? '#6F7BFF55' : '#8FA8FF40')
+      air.addColorStop(1, night ? '#6F7BFF00' : '#8FA8FF00')
       g.fillStyle = air; g.fillRect(0, 0, size, size)
       const sea = g.createRadialGradient(c - R * 0.45, c - R * 0.5, R * 0.1, c, c, R)
       sea.addColorStop(0, night ? '#2B3A9E' : '#FFFFFF')
@@ -127,9 +130,17 @@ export function Globe({ size }: { size: number }) {
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
     const leave = () => { if (held === null && over) { over = ''; draw(angle) } }
     canvas.addEventListener('pointerleave', leave)
+    let shown = -1, goal: number | null = null
     const tick = (now: number) => {
+      if (wanted.current !== shown) {
+        shown = wanted.current
+        const place = PLACES[Math.max(0, shown) % PLACES.length]!
+        if (shown >= 0) { picked = place[0]; goal = angle + ((((-place[1] - angle) % 360) + 540) % 360) - 180 }
+      }
       if (visible && now - last > 16) {
-        if (held === null && !over) { speed *= 0.93; angle += speed * 0.5 + Math.min(0.1, (now - last) / 1000) * 9 }
+        if (held !== null) goal = null
+        if (goal !== null) { angle += (goal - angle) * .09; if (Math.abs(goal - angle) < .3) goal = null }
+        else if (held === null && !over && !picked) { speed *= 0.93; angle += speed * 0.5 + Math.min(0.1, (now - last) / 1000) * 9 }
         last = now; draw(angle)
       }
       frame = requestAnimationFrame(tick)

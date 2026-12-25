@@ -13,7 +13,7 @@ import { Bar, Button, Card, Check, Columns, Note, Row, Screen, T, useLayout } fr
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { transcribe, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
+import { romanise, transcribe, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Result { native: string; english: string; code: string; sure: number | null }
@@ -80,17 +80,18 @@ export default function Listen() {
   async function getPhrases() {
     setError(''); setBusy('Getting phrases…')
     try {
-      // Four only, to stay inside the per-minute limit.
-      for (const id of ['greet0', 'greet4', 'way3', 'market0']) {
+      // Three only, to stay inside the per-minute limit.
+      for (const id of ['greet0', 'way3', 'market0']) {
         const native = await translate(PHRASES.find(p => p.id === id)!.en, 'en-IN', practice)
-        app.update(d => ({ book: { ...d.book, [`${practice}:${id}`]: { native, roman: native } } }))
+        const roman = isIndian(practice) ? await romanise(native, practice).catch(() => native) : native
+        app.update(d => ({ book: { ...d.book, [`${practice}:${id}`]: { native, roman } } }))
       }
     } catch (e) { setError(errorText(e)) } finally { setBusy('') }
   }
   const phase = rec.recording ? 'Listening' : pending ? 'Clip ready' : 'Voice recorder'
 
   return (
-    <Screen eyebrow="Speech to text" title="Listen" width={1080}>
+    <Screen title="Listen" width={1080}>
       <Columns side={<>
       {result && <Card>
         <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>

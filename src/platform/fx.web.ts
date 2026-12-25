@@ -41,4 +41,23 @@ export function installEffects() {
     card.style.setProperty('--mx', `${x * 100}%`); card.style.setProperty('--my', `${y * 100}%`)
     card.style.setProperty('--rx', `${(.5 - y) * 4}deg`); card.style.setProperty('--ry', `${(x - .5) * 4}deg`)
   }, { passive: true })
+  // A mouse can pull any sideways row along, the way a finger does.
+  let row: HTMLElement | null = null, from = 0, start = 0, moved = false
+  document.addEventListener('pointerdown', e => {
+    moved = false; row = null
+    if (e.pointerType !== 'mouse' || e.button || !(e.target instanceof Element) || e.target.closest('input,textarea')) return
+    for (let el: Element | null = e.target; el; el = el.parentElement) {
+      if (!(el instanceof HTMLElement) || el.scrollWidth <= el.clientWidth + 4) continue
+      if (/auto|scroll/.test(getComputedStyle(el).overflowX)) { row = el; from = e.clientX; start = el.scrollLeft; return }
+    }
+  })
+  document.addEventListener('pointermove', e => {
+    if (!row) return
+    if (!(e.buttons & 1)) { row.style.scrollSnapType = ''; row = null; return }
+    if (Math.abs(e.clientX - from) > 6) moved = true
+    if (moved) { row.style.scrollSnapType = 'none'; row.scrollLeft = start - (e.clientX - from) }
+  }, { passive: true })
+  document.addEventListener('pointerup', () => { if (row) row.style.scrollSnapType = ''; row = null })
+  // Letting go after a pull must not open the card under the pointer.
+  document.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false } }, true)
 }
