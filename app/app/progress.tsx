@@ -94,7 +94,7 @@ function Insights({ attempts, words }: { attempts: Attempt[]; words: Record<stri
           </View>
         </View>)}
       </View>
-      <T kind="small">Bar height is answers that day. The filled part is what you got right. {attempts.filter(a => a.correct).length} of {attempts.length} right overall.</T>
+      <T kind="small">Bar height is answers that day. The filled part is what you got right. {attempts.filter(a => a.correct && !a.assisted).length} of {attempts.length} right without help.</T>
     </Card>
     <Card>
       <T kind="heading">Confusion matrix: is the estimate right?</T>

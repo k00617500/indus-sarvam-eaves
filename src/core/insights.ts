@@ -4,7 +4,9 @@ import { dayKey, type Attempt } from './data'
 /** Daily totals, oldest first, with empty days kept. */
 export function lastDays(attempts: Attempt[], now: number, n: number) {
   return Array.from({ length: n }, (_, i) => {
-    const day = dayKey(now - (n - 1 - i) * 86_400_000)
+    const d = new Date(now)
+    d.setDate(d.getDate() - (n - 1 - i))
+    const day = dayKey(d.getTime())
     const list = attempts.filter(a => dayKey(a.at) === day)
     return { day, total: list.length, right: list.filter(a => a.correct && !a.assisted).length }
   })

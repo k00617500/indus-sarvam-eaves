@@ -10,7 +10,7 @@ import { useTheme } from '../../src/design/theme'
 import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { transcribe, translate } from '../../src/providers/sarvam'
+import { romanise, transcribe, translate } from '../../src/providers/sarvam'
 import { Swipe } from '../../src/motion/Swipe'
 import { MASTERED, useApp } from '../../src/state'
 
@@ -37,7 +37,7 @@ export default function Learn() {
       // One at a time, to stay inside Sarvam's per-minute limit.
       for (const p of missing) {
         const native = await translate(p.en, 'en-IN', app.lang)
-        const roman = native
+        const roman = isIndian(app.lang) ? await romanise(native, app.lang).catch(() => native) : native
         app.update(d => ({ book: { ...d.book, [`${app.lang}:${p.id}`]: { native, roman } } }))
       }
     } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
@@ -179,7 +179,8 @@ function Match({ scene }: { scene: Scene }) {
   function choose(id: string) {
     if (!chosen) return
     if (id === chosen) {
-      app.practise(id, 'recognise', !missed.includes(id), scene)
+      // The last pair is forced, so it proves nothing.
+      app.practise(id, 'recognise', !missed.includes(id), scene, solved.length === board.left.length - 1)
       setSolved([...solved, id]); setNote('Matched.')
     } else { setMissed([...missed, chosen]); setNote('Not that one.') }
     setChosen('')
@@ -213,7 +214,8 @@ function Cards({ scene }: { scene: Scene }) {
   </Card>
   const line = app.said(card)!
   const grade = (knew: boolean) => {
-    app.practise(card.id, 'recognise', knew, scene, false)
+    // A self-grade after seeing the meaning is practice, never recall.
+    app.practise(card.id, 'recognise', knew, scene, flipped)
     setKnown(known + +knew); setAt(at + 1); setFlipped(false)
   }
   return <>

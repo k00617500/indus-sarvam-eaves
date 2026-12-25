@@ -136,7 +136,7 @@ export function Journal() {
     <Note text={note} />
     {incoming && <Card tone="soft">
       <T kind="label">Shared post preview</T><PostView item={incoming} />
-      <Row><Button label="Add to timeline" onPress={async () => { if (await update([{...incoming, at:Date.now()},...posts],'Added to this device.')) setIncoming(undefined) }} disabled={busy} />
+      <Row><Button label="Add to timeline" onPress={async () => { if (await update([{...incoming, at:Date.now(), liked: undefined, reposted: undefined, replies: undefined},...posts],'Added to this device.')) setIncoming(undefined) }} disabled={busy} />
       <Button label="Dismiss" onPress={() => setIncoming(undefined)} /></Row>
     </Card>}
     {!posts.length && !busy && <T kind="small">Your first post will appear here. Open a shared Eaves post file to add it to your timeline.</T>}

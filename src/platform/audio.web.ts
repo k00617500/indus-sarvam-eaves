@@ -63,7 +63,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onError: (m: string) =
         if (drop.current) { setRecording(false); setLevel(0); return }
         setRecording(false); setLevel(0)
         const clip = new Blob(parts, { type: recorder.mimeType })
-        if (clip.size > 1000) void clean(clip).then(c => done.current(c))
+        if (clip.size > 1000) void clean(clip).then(c => { if (!gone.current && !drop.current) done.current(c) })
         else onError('That was too short to hear.')
       }
       recorder.start()

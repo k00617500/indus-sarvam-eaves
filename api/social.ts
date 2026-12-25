@@ -1,6 +1,6 @@
 /** The public feed and leaderboard, kept in one private Blob. No passwords, email or addresses are stored. */
 import { createHash } from 'node:crypto'
-import { BlobNotFoundError, get, put } from '@vercel/blob'
+import { BlobNotFoundError, BlobPreconditionFailedError, get, put } from '@vercel/blob'
 import { apply, EMPTY_FEED, view, type Action, type Feed } from '../worker/social'
 
 const FILE = 'social/feed.json'
@@ -42,7 +42,8 @@ async function handle(request: Request) {
       try {
         await put(FILE, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
         return Response.json(view(next, owner), { headers })
-      } catch {
+      } catch (e) {
+        if (etag ? !(e instanceof BlobPreconditionFailedError) : attempt > 1) throw e
         await new Promise(r => setTimeout(r, 40 + Math.random() * 150))
       }
     }

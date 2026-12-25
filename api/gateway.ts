@@ -3,7 +3,7 @@
  * 100 calls a day in total and 10 a minute per visitor. It stores counters, never clips or text.
  */
 import { createHash } from 'node:crypto'
-import { BlobNotFoundError, get, put } from '@vercel/blob'
+import { BlobNotFoundError, BlobPreconditionFailedError, get, put } from '@vercel/blob'
 import { nameOf } from '../src/core/languages'
 import { requestFor, reserve, type Counter } from '../worker/policy'
 
@@ -31,7 +31,10 @@ async function take(visitor: string): Promise<'ok' | 'day' | 'minute'> {
     try {
       await put(COUNTER, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
       return 'ok'
-    } catch {
+    } catch (e) {
+      // Only a lost race is retried. A first write has no tag, so it fails differently.
+      if (etag && !(e instanceof BlobPreconditionFailedError)) throw e
+      if (!etag && attempt > 1) throw e
       await new Promise(r => setTimeout(r, 40 + Math.random() * 120))
     }
   }

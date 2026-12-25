@@ -48,7 +48,7 @@ export default function Translate() {
   const outputLine = (p: Phrase) => !extra ? app.said(p) : isLang(extra) ? PACKS[extra]?.[p.id] : undefined
   const available = [...new Set([...PACK_LANGS, ...Object.keys(LANGUAGES), ...(picking === 'to' ? Object.keys(EXTRA) : [])])]
   const choose = (code: string) => {
-    if (picking === 'from' && isLang(code)) { setFrom(code); setText('') }
+    if (picking === 'from' && isLang(code)) { setFrom(code); if (!given) setText('') }
     if (picking === 'to') setExtra(code === lang ? '' : code)
     setOut(null); setQuery(''); setPicking(''); setError('')
   }
