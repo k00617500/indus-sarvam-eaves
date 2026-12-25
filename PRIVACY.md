@@ -10,13 +10,13 @@
 
 **Camera and photos.** A photo you pick for Scan is not kept. Choosing a photo in online mode starts reading and translating it immediately. Select the offline reader before choosing a photo to keep it on the device. When eaves reads text aloud without a key on a phone, the phone’s own voice engine does it, and some engines use the network.
 
-**Location.** Live GPS is opt-in. Street tiles reveal the area shown to OpenStreetMap. Looking up an address opens the selected coordinates on that site. The pixel map needs no connection. Journal pins are rounded to 0.1 degrees.
+**Location.** Live location is opt-in and stays on this device. Street maps come from OpenFreeMap, which sees your IP address and the area on screen. When you search for an address, or tap a spot on the map, the words or that spot go to OpenStreetMap to find the address. Places you save stay on this device. The country map needs no connection. Journal pins are rounded to 0.1 degrees.
 
 **Journal.** Posts are stored locally and excluded from profile backups. A shared post file includes the caption, timestamp, phrase, language and any photo or approximate pin you attach. Review before sharing. Recipients can forward their copies. Delete all my data clears the timeline on this device.
 
 **Community.** Sharing a post, reply, challenge or score makes it public. Then your handle, post text, any attached translation, replies, likes and score are stored on Vercel and visible to everyone. Photos, location and recordings are never sent there. A scrambled form of your network address is kept with what you share and report, for the daily limits. On reports it stays after you remove your own posts. A random secret on this device proves the handle is yours; there is no password or email. You can remove everything you shared from the Community page.
 
-**Downloads.** The pixel map is bundled. OpenStreetMap sees your IP address and the area shown when you use street tiles. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.
+**Downloads.** The country map is bundled. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.
 
 **Limits.** Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers.
 

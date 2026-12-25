@@ -48,7 +48,7 @@ export default function Onboarding() {
 
       </Row>
     } content={{ flexGrow: 1, maxWidth: 560, padding: 24, gap: 20 }}>
-      {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} show={city} onPick={i => setCity(i === city ? -1 : i)} /></View>}
+      {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} show={city} onPick={setCity} /></View>}
       <Swipe left={step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
         right={step > 0 ? { label: 'Back', icon: 'arrow-left', run: () => go(step - 1) } : undefined}>
         <Reveal key={step} style={{ gap: 12, paddingVertical: 8 }}>

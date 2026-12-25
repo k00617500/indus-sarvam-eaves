@@ -85,7 +85,7 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - 41 featured language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
-- Maps starts with a bundled pixel map. Select a city to zoom to street tiles from OpenStreetMap. Live GPS is optional. The private journal stores photos, text and rounded pins. Community supports public threads, five-question challenges and self-reported scores.
+- Maps shows streets from OpenFreeMap, with picture pins, address search and saved places, and falls back to a country map stored in the app. Live location is optional. The private journal stores photos, text and rounded pins. Community supports public threads, five-question challenges and self-reported scores.
 
 ## Built with Sarvam
 
@@ -160,7 +160,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 50 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 51 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [ ] Filipino, Cebuano and Ilocano speech with real keys
@@ -173,7 +173,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 See the [QA report](docs/QA_REPORT.md), [costs](docs/COSTS.md) and [next steps](NEXT_STEPS.md). Questions or a wrong phrase? [Open an issue](https://github.com/k00617500/indus-sarvam-eaves/issues).
 
-Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`. Sign reading: [Tesseract.js](https://github.com/naptha/tesseract.js). Font: Urbanist (OFL).
+Streets: [OpenFreeMap](https://openfreemap.org/) with data from [OpenStreetMap](https://www.openstreetmap.org/copyright), drawn by [MapLibre](https://maplibre.org/). Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`. Sign reading: [Tesseract.js](https://github.com/naptha/tesseract.js). Font: Urbanist (OFL).
 
 ## Languages and credits
 

@@ -3,7 +3,7 @@ import mark from './mark.json'
 import { Surface, type Tone } from './Surface'
 import { Glyph, type Icon } from './Glyph'
 import { GlassPage } from './GlassPage'
-import { Children, useEffect, useRef, type ReactNode } from 'react'
+import { Children, createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { act, fx } from '../motion/fx'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
@@ -71,11 +71,14 @@ export function IconButton({ icon, label, onPress, active }: { icon: Icon; label
   </Pressable>
 }
 
+/** Cards in a grid stretch, so every row has equal cards. */
+const InGrid = createContext(false)
 export const Card = ({ children, tone, style }: { children: ReactNode; tone?: Tone; style?: StyleProp<ViewStyle> }) => {
   const c = useTheme()
+  const fill = useContext(InGrid)
   // Light is kept for the few cards that matter. Everything else is a clear pane.
   const lit = !!tone && tone !== 'base' && tone !== 'soft'
-  return <View {...fx(lit ? 'tilt' : 'card')} style={[{ backgroundColor: lit ? c.card : c.pane, overflow: 'hidden', borderRadius: 16, padding: 22, gap: 10 }, !lit && { borderWidth: 1, borderColor: c.rim }, style]}>
+  return <View {...fx(lit ? 'tilt' : 'card')} style={[{ backgroundColor: lit ? c.card : c.pane, overflow: 'hidden', borderRadius: 16, padding: 22, gap: 10 }, !lit && { borderWidth: 1, borderColor: c.rim }, fill && { flexGrow: 1 }, style]}>
     {lit && <Surface tone={tone} />}{children}
   </View>
 }
@@ -145,10 +148,10 @@ export function Chips({ children }: { children: ReactNode }) {
 }
 
 /** Cards in two columns when there is room, one when there is not. */
-export function Grid({ children }: { children: ReactNode }) {
+export function Grid({ children, each }: { children: ReactNode; /** The least height of every card, so all rows match. */ each?: number }) {
   const { two } = useLayout()
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'stretch' }}>
-    {Children.toArray(children).map((child, i) => <View key={i} style={{ width: two ? '48%' : '100%', flexGrow: 1 }}>{child}</View>)}
+    {Children.toArray(children).map((child, i) => <View key={i} style={{ width: two ? '48%' : '100%', flexGrow: 1, minWidth: 0, minHeight: two ? each : undefined }}><InGrid.Provider value>{child}</InGrid.Provider></View>)}
   </View>
 }
 

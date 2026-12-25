@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { LANGUAGES } from '../../src/core/places'
-import { Glyph } from '../../src/design/Glyph'
+import { Glyph, type Icon } from '../../src/design/Glyph'
 import { thin, useTheme } from '../../src/design/theme'
 import { Arrow, Button, Glass, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
 import { useSay } from '../../src/features/useSay'
@@ -43,15 +43,21 @@ export default function Discover() {
         </View>
       </Glass>
     </Pressable>)
-  const link = (label: string, href: Href) => <Button kind="plain" label={label} onPress={() => router.push(href)} />
+  const quick: [Icon, string, Href][] = [['mic', 'Record', '/app/listen'], ['camera', 'Scan a sign', '/app/scan'], ['repeat', 'Translate', '/app/translate'], ['book-open', app.dueCount ? `Review ${app.dueCount}` : 'Practise', '/app/learn'],
+    ['map-pin', 'Map', '/app/maps'], ['life-buoy', 'New place', '/app/guide'], ['zap', 'Challenge', '/app/challenges'], ['edit-3', 'Post', '/app/community']]
   return (
     <Screen width={1080} title={name ? `Hello, ${name}` : 'Hello'}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Button icon="globe" label={target ? LANGUAGES[app.lang] : 'Choose a language'} onPress={() => router.push('/app/explore')} />
-        <Button icon="map-pin" label="Maps" onPress={() => router.push('/app/maps')} />
+        <Button icon="bookmark" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} />
       </Row>
       {targets.length > 1 && <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{targets.map(l => <Button key={l} label={LANGUAGES[l]} selected={target === l}
         onPress={() => app.update(d => ({ profile: { ...d.profile, target: l } }))} />)}</View>}
+      <View accessibilityLabel="Quick actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {quick.map(([icon, label, href]) => <Pressable key={href as string} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)}
+          style={({ pressed }) => ({ width: content >= 860 ? '11%' : '22%', flexGrow: 1, minWidth: 0, height: 88, borderRadius: 14, borderWidth: 1, borderColor: c.rim, backgroundColor: c.pane, alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? .7 : 1 })}>
+          <Glyph name={icon} size={22} color={c.accent} /><T kind="label" lines={1} center style={{ fontSize: 13 }}>{label}</T></Pressable>)}
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: wide ? 26 : 10 }}>
         <View style={{ flex: 1, gap: 12 }}>
           <Text key={scene} accessibilityRole="header" accessibilityLabel={SCENES[scene]} style={{ fontFamily: thin, fontSize: big, lineHeight: big * 1.06, letterSpacing: -big * .035, color: c.ink }}>
@@ -83,6 +89,5 @@ export default function Discover() {
         {tile('listen', 'Listen', 'Understand a conversation')}
         {tile('scan', 'Scan', 'Read a sign or menu')}
       </View>
-      <Row style={{ justifyContent: wide ? 'flex-start' : 'center' }}>{link('My journal', '/app/journal')}{link('Community', '/app/community')}{link('Phrasebook', '/app/phrasebook')}{link('Places and languages', '/app/explore')}</Row>
     </Screen>)
 }

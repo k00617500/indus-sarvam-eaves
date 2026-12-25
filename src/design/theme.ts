@@ -5,7 +5,6 @@ export const dark = {
 }
 export type Palette = typeof dark
 
-export const useIsDark = () => true
 export const useTheme = (): Palette => dark
 
 export const thin = 'Urbanist_300Light'

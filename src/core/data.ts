@@ -15,6 +15,8 @@ export interface Translation {
 }
 /** Recent keeps this many. The oldest that are not archived go first. */
 export const KEEP = 60
+/** A place the person named on the map. It never leaves the device. */
+export interface Spot { name: string; icon: 'home' | 'work' | 'study' | 'star'; lat: number; lon: number; at: number }
 export interface Profile {
   name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
@@ -27,7 +29,7 @@ export interface Data {
   version: 2
   onboarded: boolean
   profile: Profile
-  theme: 'system' | 'light' | 'dark'
+  theme: 'dark'
   /** Short tones for answers and recording. */
   sound: boolean
   heard: Hearing[]
@@ -40,11 +42,12 @@ export interface Data {
   attempts: Attempt[]
   saved: Saved[]
   history: Translation[]
+  spots: Spot[]
 }
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
-  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [],
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -85,7 +88,7 @@ export function parseData(json: string | null): Data | null {
   const num = (x: unknown, min: number, max: number) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
   const pick = <V,>(o: unknown, ok: (v: unknown) => boolean) => Object.fromEntries(Object.entries(isObject(o) ? o : {}).filter(([, v]) => ok(v))) as Record<string, V>
   return {
-    ...d, profile,
+    ...d, profile, theme: 'dark',
     book: pick<Said>(d.book, v => texts(v, ['native', 'roman'])),
     skills: pick<Skill>(d.skills, v => isObject(v) && num(v.p, 0, 1) && num(v.tries, 0, 1e9) && num(v.last, 0, 1e15)),
     scenes: pick(Object.fromEntries(Object.entries(d.scenes).map(([k, v]) => [k, pick(v, b => isObject(b) && num(b.a, 1, 1e6) && num(b.b, 1, 1e6))])), isObject),
@@ -94,6 +97,7 @@ export function parseData(json: string | null): Data | null {
     saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && isLang(s.lang)),
     history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && !!nameOf(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
+    spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
   }
 }

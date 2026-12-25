@@ -24,6 +24,24 @@ input:hover, textarea:hover { border-color: #9a9a94 !important }
 [data-bare] { scrollbar-width: none; overflow-x: hidden !important }
 [data-bare]::-webkit-scrollbar { display: none }
 * { scrollbar-width: thin; scrollbar-color: #3A3C50 transparent }
+/* Map bubbles */
+.eaves-pin { all: unset; box-sizing: border-box; display: grid; justify-items: center; cursor: pointer; font-family: Urbanist_500Medium, system-ui; filter: drop-shadow(0 3px 6px #0008) }
+.eaves-pin .face { box-sizing: border-box; position: relative; min-width: 46px; height: 46px; padding: 0 11px; display: grid; place-items: center; border-radius: 23px; border: 3px solid #fff; background: #0E0F13; color: #fff; font-size: 14px; white-space: nowrap; transition: transform .18s }
+.eaves-pin .face::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0 }
+.eaves-pin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50% }
+.eaves-pin .name { margin-top: 11px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 13px; line-height: 16px; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 4px #000 }
+.eaves-pin:hover .face, .eaves-pin:focus-visible .face, .eaves-pin[data-chosen] .face { transform: scale(1.14) translateY(-3px) }
+.eaves-pin:focus-visible .face { outline: 3px solid #DFFA56; outline-offset: 2px }
+.eaves-pin[data-chosen] { z-index: 2 }
+.eaves-pin[data-chosen] .face, .eaves-pin[data-kind=me] .face { border-color: #DFFA56 }
+.eaves-pin[data-chosen] .face::after, .eaves-pin[data-kind=me] .face::after { border-top-color: #DFFA56 }
+.eaves-pin[data-kind=spot] .face { background: #6C4DF6; font-size: 20px; padding: 0 }
+.eaves-pin[data-kind=post] .face { background: #E2447F; padding: 0 }
+.eaves-pin[data-kind=many] .face { background: #DFFA56; color: #12160A; font-size: 17px }
+.eaves-pin[data-kind=me]::before { content: ''; position: absolute; top: 0; width: 46px; height: 46px; border-radius: 50%; background: #DFFA56; animation: eaves-here 2s ease-out infinite }
+@keyframes eaves-here { from { transform: scale(1); opacity: .5 } to { transform: scale(2.1); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .eaves-pin[data-kind=me]::before { animation: none; opacity: 0 } }
+.maplibregl-ctrl-attrib { font: 12px system-ui }
 /* Scanning light */
 @keyframes scan { 0%, 100% { top: 0 } 50% { top: calc(100% - 3px) } }
 [data-scan=on]::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 3px; background: #DFFA56; animation: scan 2.4s ease-in-out infinite }

@@ -37,7 +37,10 @@ export default function Landing() {
   const [showHow, setShowHow] = useState(false)
   const [tool, setTool] = useState(0)
   const [city, setCity] = useState(-1)
+  const [area, setArea] = useState('')
+  const [home, setHome] = useState(0)
   const pin = PINS[city]
+  const back = () => { setCity(-1); setArea(''); setHome(home + 1) }
   const open = () => router.push(app.data.onboarded ? '/app' : '/onboarding')
   return <View style={{ flex: 1 }}><GlassPage bare header={
     <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: pad, paddingVertical: 12, flexWrap: 'nowrap' }}>
@@ -57,10 +60,11 @@ export default function Landing() {
         </Reveal>
       </View>
       <Reveal index={1} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
-        <Globe size={short ? Math.max(180, height - 130) : wide ? Math.min(500, page * .43) : Math.min(320, page)} show={city} onPick={i => setCity(i === city ? -1 : i)} />
+        <Globe size={short ? Math.max(180, height - 130) : wide ? Math.min(500, page * .43) : Math.min(320, page)} show={city} home={home} onArea={setArea} onPick={i => { setCity(i); setArea('') }} />
         <View accessibilityLiveRegion="polite" style={{ minHeight: 76, alignItems: 'center', gap: 4 }}>
-          {pin ? <><T kind="label">{pin.city}, {pin.country}</T><Row style={{ justifyContent: 'center' }}><Button kind="plain" icon="volume-2" label={`${pin.hello} · ${LANGUAGES[pin.lang]}`} onPress={() => void say(pin.hello, pin.lang)} /><Button kind="plain" icon="chevron-right" label="Next place" onPress={() => setCity((city + 1) % PINS.length)} /></Row></>
-            : <Button kind="plain" icon="map-pin" label="Drag to spin. Tap a pin to meet a place" onPress={() => setCity(0)} />}
+          {pin ? <><T kind="label">{pin.city}, {pin.country}</T><Row style={{ justifyContent: 'center' }}><Button kind="plain" icon="volume-2" label={`${pin.hello} · ${LANGUAGES[pin.lang]}`} onPress={() => void say(pin.hello, pin.lang)} /><Button kind="plain" icon="chevron-right" label="Next place" onPress={() => setCity((city + 1) % PINS.length)} /><Button kind="plain" icon="minimize-2" label="Zoom out" onPress={back} /></Row></>
+            : area ? <><T kind="label">{area}</T><Button kind="plain" icon="minimize-2" label="Zoom out" onPress={back} /></>
+            : <Button kind="plain" icon="map-pin" label="Drag to spin. Tap any place to fly there" onPress={() => setCity(0)} />}
         </View>
       </Reveal>
     </View>
@@ -93,7 +97,7 @@ export default function Landing() {
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
         <T kind="heading">Yours stays yours</T>
-        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam and Google Gemini. Community posts are public. Street maps come from OpenStreetMap.</T>
+        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam and Google Gemini. Community posts are public. Street maps come from OpenFreeMap and OpenStreetMap.</T>
       </View>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>

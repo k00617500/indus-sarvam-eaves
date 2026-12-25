@@ -1,19 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTheme } from '../design/theme'
 import { CITIES } from './geo'
-import { mercator, PixelTile } from './PixelTile'
+import { isLand, RAMP } from './landPixels'
 import { useReducedMotion } from './useReducedMotion'
 
-const TOP = mercator(0, 78).y, BOTTOM = mercator(0, -57).y, Z = 2, COUNT = 2 ** Z
+/** Where a place falls on a square web map, from 0 to 1 on both axes. */
+const mercator = (lon: number, lat: number) => {
+  const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180)
+  return { x: (lon + 180) / 360, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) }
+}
+const TOP = mercator(0, 78).y, BOTTOM = mercator(0, -57).y
 const FROM = new Map([[4, 0], [2, 1], [6, 3], [8, 5], [10, 7]])
 
-/** The bundled world map drawn as pixels, with routes moving between cities. */
+/** The world in white pixels, with routes moving between cities. Colour follows the pointer. */
 export function WorldMap({ width }: { width: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const reduced = useReducedMotion()
   const c = useTheme()
-  const [near, setNear] = useState(false)
-  const height = Math.round((BOTTOM - TOP) * width), tile = width / COUNT
+  const height = Math.round((BOTTOM - TOP) * width)
   useEffect(() => {
     const canvas = ref.current!, ratio = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = width * ratio; canvas.height = height * ratio
@@ -21,9 +25,24 @@ export function WorldMap({ width }: { width: number }) {
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     const at = (lon: number, lat: number) => { const p = mercator(lon, lat); return { x: p.x * width, y: (p.y - TOP) * width } }
     const block = (x: number, y: number, s: number, color: string) => { g.fillStyle = color; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s) }
-    let frame = 0, visible = false
+    const cell = width < 500 ? 4 : 7, land: [number, number][] = []
+    for (let y = 0; y < height; y += cell) for (let x = 0; x < width; x += cell) {
+      const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * ((y + cell / 2) / width + TOP)))) * 180 / Math.PI
+      if (isLand((x + cell / 2) / width * 360 - 180, lat)) land.push([x, y])
+    }
+    let frame = 0, visible = false, mouse: { x: number; y: number } | null = null, spot = { x: 0, y: 0 }, glow = 0
+    const reach = Math.max(110, width * .2)
+    const move = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; if (glow < .05) spot = { ...mouse }; if (reduced) draw(0) }
+    const leave = () => { mouse = null; if (reduced) draw(0) }
     const draw = (time: number) => {
       g.clearRect(0, 0, width, height)
+      glow += ((mouse ? 1 : 0) - glow) * (reduced ? 1 : .12)
+      if (mouse) { spot.x += (mouse.x - spot.x) * (reduced ? 1 : .25); spot.y += (mouse.y - spot.y) * (reduced ? 1 : .25) }
+      for (const [x, y] of land) {
+        const away = glow > .03 ? Math.hypot(x - spot.x, y - spot.y) / (reach * glow) : 1
+        g.fillStyle = away < 1 ? RAMP[Math.round(away * 60)]! : '#fff'
+        g.fillRect(x, y, cell - 1.5, cell - 1.5)
+      }
       CITIES.forEach(([, lon, lat], i) => {
         const to = at(lon, lat), start = FROM.get(i)
         if (start !== undefined) {
@@ -44,17 +63,14 @@ export function WorldMap({ width }: { width: number }) {
     const seen = new IntersectionObserver(([e]) => {
       visible = !!e?.isIntersecting
       cancelAnimationFrame(frame)
-      if (visible) { setNear(true); frame = requestAnimationFrame(draw) }
+      if (visible) { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw) }
     })
     seen.observe(canvas)
+    canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerleave', leave)
     draw(0)
-    return () => { cancelAnimationFrame(frame); seen.disconnect() }
+    return () => { cancelAnimationFrame(frame); seen.disconnect(); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerleave', leave) }
   }, [width, reduced, c, height])
-  const tiles = []
-  for (let x = 0; x < COUNT; x++) for (let y = 0; y < COUNT; y++) if ((y + 1) / COUNT > TOP && y / COUNT < BOTTOM)
-    tiles.push(<PixelTile key={`${x}/${y}`} z={Z} x={x} y={y} left={x * tile} top={(y / COUNT - TOP) * width} size={tile} cell={width < 500 ? 5 : 7} />)
-  return <div role="img" aria-label="A pixel world map with routes between cities worldwide" style={{ position: 'relative', width, height, overflow: 'hidden', isolation: 'isolate', borderRadius: 18 }}>
-    {near && tiles}
+  return <div role="img" aria-label="A pixel world map with routes between cities worldwide" style={{ position: 'relative', width, height, overflow: 'hidden', background: '#000', borderRadius: 16 }}>
     <canvas ref={ref} style={{ width, height, display: 'block', position: 'relative' }} />
   </div>
 }

@@ -1,167 +1,145 @@
+import type { Map as Engine, Marker } from 'maplibre-gl'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { countryAt, pinLabel, type Point } from '../core/map'
 import { useTheme } from '../design/theme'
 import { Glyph, type Icon } from '../design/Glyph'
 import { Note, T } from '../design/ui'
 import { isDemo } from '../platform/demo'
-import { PixelTile } from '../motion/PixelTile'
+import { loadEngine, loadStreets, offlineStyle } from '../platform/mapStyle'
 import { watchGps } from '../platform/gps'
-import type { MapPlace } from './PinMap'
+import type { MapPlace, MapProps } from './PinMap'
 
-const SIZE = 256
-/** The built-in outline has no detail past this. */
-const MOST = isDemo ? 5 : 18
-const toWorld = (p: Point, z: number) => {
-  const n = SIZE * 2 ** z, s = Math.sin((Math.max(-85, Math.min(85, p.lat)) * Math.PI) / 180)
-  return { x: ((p.lon + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n }
-}
-const toPoint = (x: number, y: number, z: number): Point => {
-  const n = SIZE * 2 ** z
-  return { lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI, lon: ((((x / n) % 1) + 1) % 1) * 360 - 180 }
+const SPOT = { home: '⌂', work: '▣', study: '✎', star: '★' }
+/** A round picture with a tail, a name under it, and a number when several places share the spot. */
+function bubble(p: MapPlace, count: number, chosen: boolean, me = false) {
+  const el = document.createElement('button')
+  el.type = 'button'; el.className = 'eaves-pin'
+  el.dataset.kind = me ? 'me' : count > 1 ? 'many' : p.kind ?? 'city'
+  if (chosen) el.dataset.chosen = ''
+  el.setAttribute('aria-label', count > 1 ? `${count} places near ${p.label}` : `${p.label}${p.lang ? ', ' + p.lang : ''}`)
+  const face = document.createElement('span'); face.className = 'face'
+  if (count > 1) face.textContent = String(count)
+  else if (p.photo) { const img = new Image(); img.src = p.photo; img.alt = ''; img.draggable = false; face.append(img) }
+  else face.textContent = p.icon ? SPOT[p.icon] : p.hello ?? [...p.label][0]?.toUpperCase() ?? ''
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = count > 1 ? '' : p.label
+  el.append(face, name)
+  return el
 }
 
-/** A pixel map that works offline, and street detail from OpenStreetMap when you zoom in. Drag, scroll, pinch or use the buttons. */
-export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, top: over, card }: {
-  pin?: Point; onPin: (p?: Point) => void; places?: MapPlace[]; tall?: boolean; /** Moves the map here when it changes. */ focus?: Point & { zoom?: number }; onPlace?: (p: MapPlace) => void; onHold?: (p: MapPlace) => void; /** Sits on the top left, such as a search box. */ top?: ReactNode; /** Sits on the bottom left, about the chosen place. */ card?: ReactNode
-}) {
+/** Streets from OpenFreeMap, with country shapes stored in the app for when there is no connection. */
+export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me }: MapProps) {
   const c = useTheme()
+  const { height: screen } = useWindowDimensions()
   const [width, setWidth] = useState(0)
-  const height = Math.max(tall ? 440 : 320, Math.min(tall ? 620 : 440, width * .58))
-  // One world must cover the frame, so it never repeats sideways or leaves an empty strip.
-  const least = Math.max(1, Math.ceil(Math.log2(Math.max(width, height) / SIZE)))
-  const [wish, setZoom] = useState(pin && !isDemo ? 12 : 1)
-  const zoom = Math.max(least, Math.min(MOST, wish))
-  const [middle, setCenter] = useState<Point>(pin ?? { lat: 18, lon: 60 })
-  const [streets, setStreets] = useState(!!pin && !isDemo)
+  const wide = width >= 680
+  const height = tall ? Math.max(420, Math.min(760, screen - (wide ? 170 : 330))) : 340
+  const box = useRef<HTMLDivElement>(null)
+  const map = useRef<Engine>(undefined), lib = useRef<Awaited<ReturnType<typeof loadEngine>>>(undefined)
+  const pins = useRef(new Map<string, Marker>()), mine = useRef<Marker>(undefined), drop = useRef<Marker>(undefined)
+  const [ready, setReady] = useState(false)
+  const [streets, setStreets] = useState<'loading' | 'on' | 'off'>('loading')
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()
   const [error, setError] = useState('')
-  const drag = useRef<{ x: number; y: number; from: { x: number; y: number }; moved: boolean } | null>(null)
-  const world = SIZE * 2 ** zoom, raw = toWorld(middle, zoom)
-  const mid = { x: raw.x, y: Math.max(height / 2, Math.min(world - height / 2, raw.y)) }
-  const left = mid.x - width / 2, top = mid.y - height / 2
-  const center = toPoint(mid.x, mid.y, zoom)
-  const go = (z: number) => { const to = Math.max(least, Math.min(MOST, z)); setZoom(to); if (!isDemo) setStreets(to > 5) }
-  useEffect(() => { if (focus) { setCenter(focus); go(focus.zoom ?? 12) } }, [focus])
+  const now = useRef({ places, onPlace, onPin, onHold, pin }); now.current = { places, onPlace, onPin, onHold, pin }
+  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  /** Places closer than a thumb become one bubble with a number. */
+  const sync = () => {
+    const m = map.current, L = lib.current
+    if (!m || !L) return
+    const size = 512 * 2 ** m.getZoom(), at = (p: Point) => { const q = L.MercatorCoordinate.fromLngLat([p.lon, p.lat]); return { x: q.x * size, y: q.y * size } }
+    const groups: { first: MapPlace; all: MapPlace[]; x: number; y: number }[] = []
+    for (const p of now.current.places) {
+      const q = at(p), near = groups.find(g => Math.abs(g.x - q.x) < 62 && Math.abs(g.y - q.y) < 58)
+      if (near) near.all.push(p); else groups.push({ first: p, all: [p], ...q })
+    }
+    const wanted = new Set<string>()
+    for (const g of groups) {
+      const on = !!now.current.pin && g.all.some(p => p.lat === now.current.pin!.lat && p.lon === now.current.pin!.lon)
+      const key = [g.first.lat, g.first.lon, g.first.label, g.all.length, on].join()
+      wanted.add(key)
+      if (pins.current.has(key)) continue
+      const el = bubble(g.first, g.all.length, on)
+      let timer: ReturnType<typeof setTimeout>, held = false
+      const hold = () => { held = true; navigator.vibrate?.(12); if (g.all.length === 1) now.current.onHold?.(g.first) }
+      el.onpointerdown = () => { held = false; timer = setTimeout(hold, 450) }
+      el.onpointerup = el.onpointerleave = el.onpointermove = () => clearTimeout(timer)
+      el.oncontextmenu = e => { e.preventDefault(); clearTimeout(timer); hold() }
+      el.onclick = e => {
+        e.stopPropagation()
+        if (held) return
+        if (g.all.length > 1) { const b = new L.LngLatBounds(); g.all.forEach(p => b.extend([p.lon, p.lat])); m.fitBounds(b, { padding: 110, maxZoom: 13 }) }
+        else if (now.current.onPlace) now.current.onPlace(g.first)
+        else now.current.onPin({ lat: g.first.lat, lon: g.first.lon })
+      }
+      pins.current.set(key, new L.Marker({ element: el, anchor: 'bottom', offset: [0, 8] }).setLngLat([g.first.lon, g.first.lat]).addTo(m))
+    }
+    for (const [key, marker] of pins.current) if (!wanted.has(key)) { marker.remove(); pins.current.delete(key) }
+  }
+  useEffect(() => {
+    let gone = false, m: Engine | undefined
+    void loadEngine().then(L => {
+      if (gone || !box.current) return
+      lib.current = L
+      const start = now.current.pin
+      m = map.current = new L.Map({ container: box.current, style: offlineStyle, center: start ? [start.lon, start.lat] : [96, 16], zoom: start ? 13 : 1.6, minZoom: .8, maxZoom: 19, renderWorldCopies: true, attributionControl: false, dragRotate: false, pitchWithRotate: false, cooperativeGestures: false })
+      m.touchZoomRotate.disableRotation()
+      m.addControl(new L.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · OpenFreeMap' }), 'bottom-right')
+      m.on('load', () => { if (!gone) { setReady(true); sync() } })
+      m.on('zoomend', sync); m.on('zoom', () => sync())
+      m.on('click', e => { const p = e.lngLat.wrap(); now.current.onPin({ lat: p.lat, lon: p.lng }) })
+      if (isDemo) { m.setMaxZoom(6.5); return setStreets('off') }
+      void loadStreets().then(style => { if (!gone) { m!.setStyle(style, { diff: false }); setStreets('on') } }, () => { if (gone) return; setStreets('off'); m!.setMaxZoom(6.5) }) // Country shapes have nothing to show closer than this.
+    }, e => { if (!gone) { setError((e as Error).message); setStreets('off') } })
+    return () => { gone = true; pins.current.forEach(x => x.remove()); pins.current.clear(); mine.current = drop.current = undefined; m?.remove(); map.current = undefined }
+  }, [])
+  useEffect(() => { if (ready) sync() }, [ready, places, pin])
+  useEffect(() => { map.current?.resize() }, [width, height])
+  const fly = (p: Point, zoom: number) => { const m = map.current; if (!m) return; const to = { center: [p.lon, p.lat] as [number, number], zoom, padding: wide && card ? { left: 330, top: 0, right: 0, bottom: 0 } : { left: 0, top: 0, right: 0, bottom: 0 } }; if (calm) m.jumpTo(to); else m.flyTo({ ...to, duration: 1400 }) }
+  useEffect(() => { if (ready && focus) fly(focus, focus.zoom ?? 13) }, [ready, focus])
+  // The spot that was tapped, when it is not one of the places.
+  useEffect(() => {
+    const m = map.current, L = lib.current
+    if (!ready || !m || !L) return
+    drop.current?.remove(); drop.current = undefined
+    if (pin && !places.some(p => p.lat === pin.lat && p.lon === pin.lon)) drop.current = new L.Marker({ color: '#FF5C7A', scale: 1.15 }).setLngLat([pin.lon, pin.lat]).addTo(m)
+  }, [ready, pin, places])
+  useEffect(() => {
+    const m = map.current, L = lib.current
+    if (!ready || !m || !L) return
+    if (!fix) { mine.current?.remove(); mine.current = undefined; return }
+    mine.current ??= new L.Marker({ element: bubble({ ...fix, label: 'You', photo: me?.photo, hello: me?.name.slice(0, 1).toUpperCase() || undefined }, 1, false, true), anchor: 'bottom', offset: [0, 8] }).setLngLat([fix.lon, fix.lat]).addTo(m)
+    mine.current.setLngLat([fix.lon, fix.lat])
+  }, [ready, fix])
   useEffect(() => {
     if (!live) return
     let active = true, cancel: (() => void) | undefined, first = true
-    const fail = () => { if (active) { setLive(false); setError('Your location is not available. Allow it in your browser, or tap the map to drop a pin.') } }
-    void watchGps(p => { if (!active) return; setFix(p); if (first) { first = false; setCenter(p); go(15) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
+    const fail = () => { if (active) { setLive(false); setError('Your location is not available. Allow it in your browser, or tap the map to choose a place.') } }
+    void watchGps(p => { if (!active) return; setFix(p); if (first) { first = false; fly(p, 15.5) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
     const stop = () => { if (document.hidden) { setLive(false); setFix(undefined) } }
     document.addEventListener('visibilitychange', stop)
     return () => { active = false; cancel?.(); document.removeEventListener('visibilitychange', stop) }
   }, [live])
-  const count = 2 ** zoom, tiles: { key: string; wx: number; ty: number; x: number; y: number }[] = []
-  if (width) for (let tx = Math.floor(left / SIZE); tx * SIZE < left + width; tx++)
-    for (let ty = Math.max(0, Math.floor(top / SIZE)); ty < count && ty * SIZE < top + height; ty++)
-      tiles.push({ key: `${zoom}/${tx}/${ty}`, wx: ((tx % count) + count) % count, ty, x: tx * SIZE - left, y: ty * SIZE - top })
-  /** On screen, taking the short way round the world. */
-  const spot = (p: Point) => { const w = toWorld(p, zoom); let x = w.x - left; if (x < 0) x += world; else if (x > world) x -= world; return { x, y: w.y - top } }
 
-  const fingers = useRef(new Map<number, { x: number; y: number }>()), spread = useRef(0), pulled = useRef(0)
-  const gap = () => { const [a, b] = [...fingers.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }
-  const board = useRef<HTMLDivElement>(null)
-  // The wheel zooms toward the pointer. React's own wheel handler cannot stop the page from scrolling too.
-  const wheel = useRef<(e: WheelEvent) => void>(() => {})
-  wheel.current = e => {
-    if ((e.target as Element).closest('[data-over]')) return
-    e.preventDefault()
-    if (drag.current) return
-    pulled.current += e.deltaY
-    if (Math.abs(pulled.current) < 60) return
-    const z = Math.max(least, Math.min(MOST, zoom + (pulled.current < 0 ? 1 : -1))), k = 2 ** (z - zoom)
-    pulled.current = 0
-    const r = board.current!.getBoundingClientRect(), px = e.clientX - r.left - width / 2, py = e.clientY - r.top - height / 2
-    setCenter(toPoint((mid.x + px) * k - px, (mid.y + py) * k - py, z)); go(z)
-  }
-  useEffect(() => {
-    const el = board.current!, on = (e: WheelEvent) => wheel.current(e)
-    el.addEventListener('wheel', on, { passive: false })
-    return () => el.removeEventListener('wheel', on)
-  }, [])
-  const hold = useRef<ReturnType<typeof setTimeout>>(undefined), held = useRef(false)
-  const labels: { x: number; y: number }[] = []
-  const dot = (p: Point, color: string, label: string) => { const s = spot(p); return <div role="img" aria-label={label} style={{ position: 'absolute', left: s.x - 9, top: s.y - 9, width: 18, height: 18, borderRadius: 9, background: color, border: '3px solid #0B0C10', boxShadow: '0 0 0 2px #fff', boxSizing: 'border-box', pointerEvents: 'none' }} /> }
-  const tool = (icon: Icon, label: string, run: () => void, on = false, off = false) => <button key={label} type="button" title={label} aria-label={label} aria-pressed={on || undefined} disabled={off} onClick={run}
-    style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', border: 0, borderBottom: `1px solid ${c.line}`, background: on ? c.action : 'transparent', color: c.ink, cursor: 'pointer', opacity: off ? .35 : 1 }}><Glyph name={icon} size={18} color={on ? '#12160A' : c.ink} /></button>
-  const hush = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onPointerUp: (e: React.PointerEvent) => e.stopPropagation(), 'data-over': '' }
-  const wide = width >= 640
-  const frame: CSSProperties = { position: 'relative', width: '100%', height, borderRadius: 14, overflow: 'clip', isolation: 'isolate', background: '#0A0C18', cursor: 'grab', touchAction: 'none', userSelect: 'none' }
-  return <View style={{ gap: 10 }}>
-    {!wide && over}
-    <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-      <div role="application" aria-label="Map. Drag to move, tap to pin a place, arrow keys to move." tabIndex={0} style={frame} ref={board}
-        onKeyDown={e => {
-          if (e.target !== e.currentTarget) return
-          const by = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] }[e.key]
-          if (by) { e.preventDefault(); setCenter(toPoint(mid.x + by[0]!, mid.y + by[1]!, zoom)) } else if (e.key === '+' || e.key === '=') go(zoom + 1); else if (e.key === '-') go(zoom - 1); else if (e.key === 'Enter') onPin(center)
-        }}
-        onPointerDown={e => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-          if (fingers.current.size > 1) { spread.current = gap(); if (drag.current) drag.current.moved = true; return }
-          drag.current = { x: e.clientX, y: e.clientY, from: mid, moved: false }
-        }}
-        onPointerMove={e => {
-          if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-          if (fingers.current.size > 1) {
-            const now = gap()
-            if (now > spread.current * 1.4 || now < spread.current / 1.4) { const up = now > spread.current; go(zoom + (up ? 1 : -1)); spread.current *= up ? 2 : .5 }
-            return
-          }
-          const d = drag.current
-          if (!d) return
-          const dx = e.clientX - d.x, dy = e.clientY - d.y
-          if (Math.abs(dx) + Math.abs(dy) > 5) d.moved = true
-          if (d.moved) setCenter(toPoint(d.from.x - dx, d.from.y - dy, zoom))
-        }}
-        onPointerCancel={e => { fingers.current.delete(e.pointerId); drag.current = null }}
-        onPointerUp={e => {
-          fingers.current.delete(e.pointerId)
-          const rest = [...fingers.current.values()][0]
-          if (rest) { drag.current = { ...rest, from: mid, moved: true }; return }
-          const d = drag.current; drag.current = null
-          if (!d || d.moved) return
-          const r = e.currentTarget.getBoundingClientRect()
-          onPin(toPoint(left + e.clientX - r.left, top + e.clientY - r.top, zoom))
-        }}>
-        {tiles.map(t => !streets
-          ? <PixelTile key={t.key} z={zoom} x={t.wx} y={t.ty} left={t.x} top={t.y} size={SIZE} />
-          : <img key={t.key} src={`https://tile.openstreetmap.org/${zoom}/${t.wx}/${t.ty}.png`} onError={e => { e.currentTarget.style.visibility = 'hidden'; setError('Some street pictures did not load. Check your connection, or zoom out for the offline map.') }} alt="" draggable={false} referrerPolicy="strict-origin-when-cross-origin" style={{ position: 'absolute', left: Math.round(t.x), top: Math.round(t.y), width: SIZE, height: SIZE, filter: 'invert(1) hue-rotate(180deg) saturate(.6) brightness(1.2)', pointerEvents: 'none' }} />)}
-        {places.map((p, i) => {
-          const { x, y } = spot(p)
-          if (x < 6 || x > width - 6 || y < 6 || y > height - 6) return null
-          const crowded = labels.some(a => Math.abs(a.x - x) < 98 && Math.abs(a.y - y) < 26)
-          if (!crowded) labels.push({ x, y })
-          return <button key={i} type="button" aria-label={`${p.label}${p.lang ? ', ' + p.lang : ''}`} {...hush}
-            onPointerDown={e => { e.stopPropagation(); held.current = false; hold.current = setTimeout(() => { held.current = true; navigator.vibrate?.(12); onHold?.(p) }, 450) }}
-            onPointerUp={e => { e.stopPropagation(); clearTimeout(hold.current) }} onPointerLeave={() => clearTimeout(hold.current)}
-            onContextMenu={e => { e.preventDefault(); clearTimeout(hold.current); held.current = true; onHold?.(p) }}
-            onClick={() => { if (held.current) return void (held.current = false)
-              // Pins that sit on top of each other are pulled apart first.
-              if (zoom < 9 && places.some((o, k) => { const q = spot(o); return k !== i && Math.hypot(q.x - x, q.y - y) < 14 })) { setCenter(p); return go(zoom + 3) }
-              if (onPlace) onPlace(p); else onPin({ lat: p.lat, lon: p.lon }) }}
-            style={{ position: 'absolute', left: x, top: y, transform: 'translate(-50%,-50%)', padding: 0, width: 32, height: 32, background: 'transparent', border: 0, cursor: 'pointer' }}>
-            <span style={{ display: 'block', margin: 'auto', width: 11, height: 11, borderRadius: 6, background: p.saved ? '#75EEFF' : '#DFFA56', boxShadow: '0 0 0 3px #0B0C10CC' }} />
-            {!crowded && zoom < 11 && <span style={{ position: 'absolute', left: 24, top: 6, background: '#070912DC', color: '#fff', padding: '3px 6px', borderRadius: 4, font: '12px Urbanist_500Medium, sans-serif', whiteSpace: 'nowrap', textAlign: 'left' }}>{p.label}{p.lang && zoom > 2 ? <span style={{ color: '#C6C6D6' }}> · {p.lang}</span> : null}</span>}
-          </button>
-        })}
-        {pin && dot(pin, '#FF8A73', 'Your pin')}
-        {fix && dot(fix, '#3D7BFF', 'You are here')}
-        {wide && over && <div {...hush} style={{ position: 'absolute', left: 14, top: 14, width: 320, cursor: 'default' }}>{over}</div>}
-        <div {...hush} style={{ position: 'absolute', right: 14, top: 14, borderRadius: 10, overflow: 'hidden', background: c.card, border: `1px solid ${c.line}` }}>
-          {tool('plus', 'Zoom in', () => go(zoom + 1), false, zoom >= MOST)}{tool('minus', 'Zoom out', () => go(zoom - 1), false, zoom <= least)}
-          {tool('navigation', live ? 'Stop using my location' : 'Use my location', () => { setError(''); setFix(undefined); setLive(!live) }, live)}
-          {!isDemo && tool(streets ? 'grid' : 'map', streets ? 'Offline pixel map' : 'Street map', () => { setError(''); if (streets) { setStreets(false); setZoom(4) } else { setStreets(true); setZoom(z => Math.max(z, 6)) } })}
-        </div>
-        {wide && card && <div {...hush} style={{ position: 'absolute', left: 14, bottom: 14, width: 320, maxHeight: height - 110, overflow: 'auto', cursor: 'default' }}>{card}</div>}
-        {streets && <a {...hush} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ position: 'absolute', bottom: 0, right: 0, background: '#0B0C10D9', padding: '3px 6px', color: 'white', font: '12px system-ui' }}>© OpenStreetMap contributors</a>}
+  const tool = (icon: Icon, label: string, run: () => void, on = false) => <button key={label} type="button" title={label} aria-label={label} aria-pressed={on || undefined} onClick={run}
+    style={{ width: 46, height: 46, display: 'grid', placeItems: 'center', border: 0, borderRadius: 23, background: on ? c.action : '#0E0F13F2', boxShadow: '0 2px 10px #0006', cursor: 'pointer' }}><Glyph name={icon} size={19} color={on ? '#12160A' : c.ink} /></button>
+  const over: CSSProperties = { position: 'absolute', zIndex: 3 }
+  return <View style={{ gap: 10 }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    <div style={{ position: 'relative', height, borderRadius: 16, overflow: 'clip', isolation: 'isolate', background: '#1C3D70' }}>
+      <div ref={box} role="application" aria-label="Map. Drag to move, tap to choose a place, plus and minus to zoom." style={{ position: 'absolute', inset: 0 }} />
+      {top && <div style={{ ...over, left: 14, top: 14, width: wide ? 330 : 'calc(100% - 88px)' }}>{top}</div>}
+      <div style={{ ...over, right: 14, top: 14, display: 'grid', gap: 10 }}>
+        {tool('navigation', live ? 'Stop using my location' : 'Use my location', () => { setError(''); setFix(undefined); setLive(!live) }, live)}
+        {tool('plus', 'Zoom in', () => map.current?.zoomIn())}{tool('minus', 'Zoom out', () => map.current?.zoomOut())}
+        {tool('globe', 'Show the whole world', () => map.current?.easeTo({ center: [60, 18], zoom: 1.2, padding: { left: 0, top: 0, right: 0, bottom: 0 } }))}
       </div>
-    </View>
-    {!wide && card}
-    {live && <T kind="small">{fix ? 'Using your location · ' + pinLabel(fix) : 'Finding your location…'}</T>}
+      {card && <div style={{ ...over, left: wide ? 14 : 8, right: wide ? undefined : 8, bottom: wide ? 14 : 8, width: wide ? 330 : undefined, maxHeight: height - (wide ? 100 : 190), overflow: 'auto', borderRadius: 16 }}>{card}</div>}
+      {streets === 'loading' && <div role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
+    </div>
+    {streets === 'off' && !isDemo && <T kind="small">Street detail needs a connection. This is the map stored in the app.</T>}
+    {live && !fix && <T kind="small">Finding your location…</T>}
     {pin && !card && <T kind="small">Pinned in {countryAt(pin) ?? 'open water'} · {pinLabel(pin)}</T>}
     <Note text={error} bad />
   </View>

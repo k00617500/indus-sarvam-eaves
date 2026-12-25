@@ -6,11 +6,15 @@ import { useTheme } from '../design/theme'
 import { Button, Note, Row, T } from '../design/ui'
 import { watchGps } from '../platform/gps'
 
-export interface MapPlace extends Point { label: string; lang?: string; saved?: boolean }
+export interface MapPlace extends Point { label: string; lang?: string; /** Shown in the bubble when there is no photo. */ hello?: string; photo?: string; icon?: 'home' | 'work' | 'study' | 'star'; kind?: 'city' | 'post' | 'spot' }
+export interface MapProps {
+  pin?: Point; onPin: (p?: Point) => void; places?: MapPlace[]; tall?: boolean; /** Moves the map here when it changes. */ focus?: Point & { zoom?: number }
+  onPlace?: (p: MapPlace) => void; onHold?: (p: MapPlace) => void; /** Sits on the top left, such as a search box. */ top?: ReactNode; /** About the chosen place. */ card?: ReactNode; /** The person's own bubble. */ me?: { name: string; photo?: string }
+}
 
 const origin = { lat: 0, lon: 0 }
 /** The installed app draws the built-in outline map. The web version adds streets. */
-export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: { pin?: Point; places?: MapPlace[]; tall?: boolean; onPin: (p?: Point) => void; focus?: Point & { zoom?: number }; onPlace?: (p: MapPlace) => void; onHold?: (p: MapPlace) => void; top?: ReactNode; card?: ReactNode }) {
+export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: MapProps) {
   const c = useTheme()
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()
@@ -59,7 +63,7 @@ export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: {
       }} style={{ width: '100%', aspectRatio: 2, borderRadius: 18, backgroundColor: c.sky, overflow: 'hidden' }}>
       {width > 0 && <View pointerEvents="none"><Svg width={width} height={width/2} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
         <Path d={outlines} fill={c.card} stroke={c.blue} strokeOpacity={.38} fillRule="evenodd" strokeWidth={.32 / zoom} />
-        {places.map((o, i) => <G key={i}>{marker(o, o.saved ? c.purple : c.violet)}</G>)}
+        {places.map((o, i) => <G key={i}>{marker(o, o.kind === 'city' ? c.violet : c.purple)}</G>)}
         {pin && marker(pin,c.purple)}
         {fix && marker(fix,c.blue)}
       </Svg></View>}

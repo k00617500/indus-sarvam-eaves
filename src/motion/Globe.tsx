@@ -6,7 +6,7 @@ import { PINS } from './pins'
 import { useReducedMotion } from './useReducedMotion'
 
 /** Phone version: the same black globe with fewer pixels, turning in small steps. */
-export function Globe({ size, show = -1, onPick }: { size: number; show?: number; onPick?: (pin: number) => void }) {
+export function Globe({ size, show = -1, onPick }: { size: number; show?: number; onPick?: (pin: number) => void; onArea?: (name: string) => void; home?: number }) {
   const reduced = useReducedMotion()
   const [turn, setTurn] = useState(-110)
   useEffect(() => {

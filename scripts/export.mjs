@@ -1,7 +1,7 @@
 // Web export plus everything that makes it installable and offline.
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { packs } from './ocr.mjs'
 
@@ -16,9 +16,15 @@ execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdi
 // The router's sample icons are never shown, so they are left out.
 rmSync(join(output, 'assets/node_modules/expo-router'), { recursive: true, force: true })
 rmSync(join(output, 'metadata.json'), { force: true })
+// The street map engine is served as plain files, because its worker has to load from our own address. Named .js so every web server sends them as scripts.
+mkdirSync(join(output, 'map'), { recursive: true })
+for (const name of ['maplibre-gl', 'maplibre-gl-worker', 'maplibre-gl-shared'])
+  writeFileSync(join(output, 'map', name + '.js'), readFileSync('node_modules/maplibre-gl/dist/' + name + '.mjs', 'utf8').replace(/(maplibre-gl(?:-worker|-shared)?)\.mjs/g, '$1.js').replace(/\n\/\/# sourceMappingURL=.*/, ''))
+writeFileSync(join(output, 'map/maplibre-gl.css'), readFileSync('node_modules/maplibre-gl/dist/maplibre-gl.css', 'utf8'))
+writeFileSync(join(output, 'map/start.js'), "import * as engine from './maplibre-gl.js'\nengine.setWorkerUrl(new URL('./maplibre-gl-worker.js', import.meta.url).href)\nglobalThis.eavesMap = engine\ndispatchEvent(new Event('eaves-map'))\n")
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
-html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'}; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
+html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://tiles.openfreemap.org https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Hear it. Understand it. Speak it.">
   <link rel="manifest" href="${base}/manifest.webmanifest">

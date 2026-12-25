@@ -54,9 +54,9 @@ export default function Settings() {
         <Note text={note} />
       </Card>
 
-      <Card>
+      <Card style={{ flexGrow: 1 }}>
         <T kind="heading">This device</T>
-        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the pixel map and New to this place. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
+        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map and New to this place. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
         <T kind="small">{how}</T>
         <Row>
           {install && <Button icon="download" label="Install Eaves" onPress={install} />}
@@ -75,7 +75,7 @@ export default function Settings() {
         {open === 'Preferences' && <PreferenceFields />}
       </Card> : null}
 
-      <Card tone="blue">
+      <Card tone="blue" style={{ flexGrow: 1 }}>
         <T kind="heading">Sarvam and Google AI</T>
         <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
         <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway to Sarvam, Google Gemini or both.</T>

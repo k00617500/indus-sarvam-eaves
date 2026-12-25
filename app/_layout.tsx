@@ -9,7 +9,7 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { useIsDark, useTheme } from '../src/design/theme'
+import { useTheme } from '../src/design/theme'
 import { installEffects } from '../src/platform/fx'
 import { Provider } from '../src/state'
 
@@ -19,9 +19,8 @@ const Loading = () => <View style={{ flex: 1, justifyContent: 'center' }}><Activ
 
 function Root() {
   const c = useTheme()
-  const dark = useIsDark()
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-    <StatusBar style={dark ? 'light' : 'dark'} />
+    <StatusBar style="light" />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade' }} />
   </SafeAreaView>
 }

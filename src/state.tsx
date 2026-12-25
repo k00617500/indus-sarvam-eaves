@@ -24,7 +24,7 @@ function useStore() {
   useEffect(() => {
     void (async () => {
       try {
-        if (isDemo) return setData(sampleData(Date.now(), new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark'))
+        if (isDemo) return setData(sampleData(Date.now()))
         const raw = await loadData()
         const saved = parseData(raw)
         if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
@@ -105,7 +105,7 @@ function useStore() {
         words: isLang(actual) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
-    async erase() { if (isDemo) return setData(sampleData(Date.now(), data.theme)); await clearKey(); await wipeData(); forgetOwn(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); forgetOwn(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>
