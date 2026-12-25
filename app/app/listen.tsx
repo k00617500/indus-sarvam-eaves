@@ -2,7 +2,7 @@ import { DotWave } from '../../src/motion/DotWave'
 import { SignalArt } from '../../src/motion/SignalArt'
 import { Swipe } from '../../src/motion/Swipe'
 import { Reveal } from '../../src/motion/Reveal'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { PACKS, PHRASES, SCENES, type Scene } from '../../src/content/phrases'
@@ -34,7 +34,9 @@ export default function Listen() {
   /** Prism's second opinion on the language, and the situation it hears. */
   const [second, setSecond] = useState<Decision | null>(null)
   const [check, setCheck] = useState<'ask' | 'pick' | 'done'>('ask')
-  const rec = useRecording(clip => { setPending(clip); setResult(null); setTerms([]); setSecond(null) }, setError)
+  /** Counts clips, so a slow second opinion never lands on a newer one. */
+  const turn = useRef(0)
+  const rec = useRecording(clip => { turn.current++; setPending(clip); setResult(null); setTerms([]); setSecond(null) }, setError)
 
   async function understand() {
     const clip = pending!
@@ -47,7 +49,8 @@ export default function Listen() {
       const sure = t.language_probability ?? null
       setResult({ native: t.transcript, english, code, sure })
       setCheck('ask')
-      void decide(t.transcript).then(setSecond, () => {})
+      const mine = turn.current
+      void decide(t.transcript).then(d => { if (turn.current === mine) setSecond(d) }, () => {})
       setPending(null)
       app.heardClip({ language: code, probability: sure ?? 0.5 }, t.transcript)
       // A confident detection moves the lessons to that language. An unsure one waits for the person's yes.

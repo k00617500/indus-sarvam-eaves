@@ -83,10 +83,10 @@ export function Community() {
         <T kind="small">{popular.length ? 'Tap a popular tag to add it' : 'Suggested tags. Tap one to add it'}</T>
         <Chips>{(popular.length ? [...popular, ...starters].slice(0, 10) : starters).map(t => <Button key={t} label={t} onPress={() => addTag(t)} />)}</Chips>
         {latest && <Button icon="repeat" selected={attach} label={attach ? `Attached: ${latest.native.slice(0, 40)}` : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
-        <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post publicly'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } })} />
+        <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post publicly'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => { if (!sent) void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } }) }} />
         <T kind="small">Anyone using eaves can read what you post here, with your handle. Photos and your location are never sent.</T>
       </> : <>
-        <Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={() => void send({ type: 'score', solid: app.mastered, answers: mine.length, streak: app.streak }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') })} />
+        <Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={() => { if (!sent) void send({ type: 'score', solid: app.mastered, answers: mine.length, streak: app.streak }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') }) }} />
         <T kind="small">Shares your handle, solid phrases, answers and streak. Scores are reported by each device and are not verified.</T>
       </>}
       <Note text={note} />

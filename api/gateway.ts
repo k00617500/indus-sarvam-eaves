@@ -90,12 +90,13 @@ async function think(path: string, body: Record<string, unknown>, key: string) {
 const DOC = 'https://api.sarvam.ai/doc-ai/v1/job/'
 /** Document AI works as a job: send the page, wait for it here, and give back only the words. */
 async function readPage(input: string, key: string) {
-  const headers = { 'api-subscription-key': key }, until = Date.now() + 48_000
+  const headers = { 'api-subscription-key': key }, until = Date.now() + 52_000
   const body = new FormData()
   body.set('file', new Blob([Buffer.from(input.slice(input.indexOf(',') + 1), 'base64')], { type: 'image/jpeg' }), 'page.jpg')
   body.set('output_format', 'md')
   const ask = async (path: string, init?: RequestInit) => {
-    const r = await fetch(DOC + path, { redirect: 'manual', signal: AbortSignal.timeout(20_000), headers, ...init })
+    const r = await fetch(DOC + path, { redirect: 'manual', // One deadline for the whole job, so it always ends before Vercel stops the function at 60 seconds.
+      signal: AbortSignal.timeout(Math.max(1, Math.min(20_000, until - Date.now()))), headers, ...init })
     if (!r.ok) throw new Error('document ' + r.status)
     return r.json()
   }
@@ -108,7 +109,7 @@ async function readPage(input: string, key: string) {
     if (['failed', 'rejected'].includes(status) || Date.now() > until) throw new Error('document ' + status)
   }
   const out = await ask(id + '/results') as { documents: { language?: string; pages: { blocks: { text?: string; reading_order: number }[] }[] }[] }
-  const text = out.documents.flatMap(d => d.pages.flatMap(p => [...p.blocks].sort((a, b) => a.reading_order - b.reading_order).map(b => (b.text ?? '').replace(/<\/t[dh]>/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]*>/g, '').trim()))).filter(Boolean).join('\n')
+  const text = out.documents.flatMap(d => d.pages.flatMap(p => [...p.blocks].sort((a, b) => a.reading_order - b.reading_order).map(b => (b.text ?? '').replace(/<\/t[dh]>/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]*>/g, '').replace(/[ \t]{2,}/g, ' ').trim()))).filter(Boolean).join('\n')
   return { text: text.slice(0, 1000), language: out.documents[0]?.language ?? 'und', clear: !!text }
 }
 

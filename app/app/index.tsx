@@ -35,10 +35,12 @@ export default function Discover() {
   </View>
   const tile = (kind: 'listen' | 'scan', title: string, sub: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityHint={sub} onPress={() => router.push(kind === 'listen' ? '/app/listen' : '/app/scan')} style={{ flex: 1, minWidth: 0 }}>
-      <Glass move={kind === 'listen' ? 'trace' : 'brackets'} style={{ flexGrow: 1, padding: wide ? 24 : 16, gap: wide ? 18 : 12, justifyContent: 'space-between' }}>
-        <Row style={{ justifyContent: 'space-between' }}><Glyph name={kind === 'listen' ? 'mic' : 'camera'} color={c.ink} /><Arrow name="arrow-up-right" size={22} color={c.ink} /></Row>
-        <SignalArt scan={kind === 'scan'} width={wide ? Math.min(240, content * .3) : 120} />
-        <View><Text style={{ fontFamily: thin, fontSize: wide ? 38 : 28, lineHeight: wide ? 44 : 34, letterSpacing: -1, color: c.ink }}>{title}</Text><T kind="small">{sub}</T></View>
+      <Glass move={kind === 'listen' ? 'trace' : 'brackets'} style={{ flexGrow: 1, padding: wide ? 28 : 18, gap: wide ? 28 : 18, justifyContent: 'space-between' }}>
+        <SignalArt scan={kind === 'scan'} width={wide ? 190 : 116} />
+        <View>
+          <Row style={{ justifyContent: 'space-between' }}><Text style={{ fontFamily: thin, fontSize: wide ? 38 : 28, lineHeight: wide ? 44 : 34, letterSpacing: -1, color: c.ink }}>{title}</Text><Arrow name="arrow-up-right" size={20} color={c.muted} /></Row>
+          <T kind="small">{sub}</T>
+        </View>
       </Glass>
     </Pressable>)
   const link = (label: string, href: Href) => <Button kind="plain" label={label} onPress={() => router.push(href)} />
@@ -58,14 +60,13 @@ export default function Discover() {
           <T color={c.muted}>{picked === undefined ? next.why : `${inScene.filter(p => tried(p.id)).length} of ${inScene.length} phrases tried.`}</T>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Start ${minutes} minutes of ${SCENES[scene]}`} onPress={() => router.push({ pathname: '/app/learn', params: { scene } })}
-          style={({ pressed }) => ({ width: wide ? 92 : 68, height: wide ? 92 : 68, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3F8F72', borderWidth: 1, borderColor: '#B9F0D8', opacity: pressed ? .8 : 1,
-            boxShadow: [{ inset: true, offsetX: 0, offsetY: 0, blurRadius: 18, spreadDistance: 0, color: '#A5E8CB99' }] })}>
-          <Glyph name="play" size={wide ? 30 : 24} color="#FFFFFF" />
+          style={({ pressed }) => ({ width: wide ? 92 : 68, height: wide ? 92 : 68, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: c.action, opacity: pressed ? .8 : 1 })}>
+          <Glyph name="play" size={wide ? 28 : 22} color="#12160A" />
         </Pressable>
       </View>
       <View style={{ gap: 4 }}>
         <Ribbon count={ORDER.length} at={at} known={ORDER.map(p => tried(p.id))} label={phrase.en} onMove={i => { if (i !== at) setPicked(i) }} />
-        <Row style={{ justifyContent: 'space-between' }}><T kind="small">Drag to browse phrases</T><T kind="small">{at + 1} of {ORDER.length}</T></Row>
+        <T kind="small">{at + 1} of {ORDER.length}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 92 }}>
         <View style={{ flex: 1, gap: 2 }}>
