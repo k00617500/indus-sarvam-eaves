@@ -1,9 +1,9 @@
 // Web export plus everything that makes it installable and offline.
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { packs } from './ocr.mjs'
+import './ocr.mjs'
 
 // Expo reads .env too, so the security policy and the app agree on the service address.
 try { process.loadEnvFile() } catch { /* no .env here */ }
@@ -11,7 +11,7 @@ const release = process.argv.includes('--cloudflare')
 const output = release ? '.expo/cloudflare' : 'dist'
 const base = release ? '' : process.env.EAVES_BASE || ''
 rmSync(output, { recursive: true, force: true })
-execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdio: 'inherit', env: { ...process.env, EAVES_BASE: base, EXPO_PUBLIC_LOCAL_GATEWAY:base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'1':'0', EXPO_PUBLIC_OCR_PACKS: JSON.stringify(packs) } })
+execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdio: 'inherit', env: { ...process.env, EAVES_BASE: base, EXPO_PUBLIC_LOCAL_GATEWAY:base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'1':'0' } })
 
 // The router's sample icons are never shown, so they are left out.
 rmSync(join(output, 'assets/node_modules/expo-router'), { recursive: true, force: true })
@@ -22,6 +22,14 @@ for (const name of ['maplibre-gl', 'maplibre-gl-worker', 'maplibre-gl-shared'])
   writeFileSync(join(output, 'map', name + '.js'), readFileSync('node_modules/maplibre-gl/dist/' + name + '.mjs', 'utf8').replace(/(maplibre-gl(?:-worker|-shared)?)\.mjs/g, '$1.js').replace(/\n\/\/# sourceMappingURL=.*/, ''))
 writeFileSync(join(output, 'map/maplibre-gl.css'), readFileSync('node_modules/maplibre-gl/dist/maplibre-gl.css', 'utf8'))
 writeFileSync(join(output, 'map/start.js'), "import * as engine from './maplibre-gl.js'\nengine.setWorkerUrl(new URL('./maplibre-gl-worker.js', import.meta.url).href)\nglobalThis.eavesMap = engine\ndispatchEvent(new Event('eaves-map'))\n")
+// The hand tracker for the Signs page, also served from our own address. Google's build sends usage logs, so that part is switched off here.
+mkdirSync(join(output, 'hands'), { recursive: true })
+const kit = readFileSync('node_modules/@mediapipe/tasks-vision/vision_bundle.mjs', 'utf8'), LOG = 'flush(t,e){if(this.error)'
+if (kit.split(LOG).length !== 2) throw new Error('The hand tracker changed. Check how it logs before shipping it.')
+writeFileSync(join(output, 'hands/vision.js'), kit.replace(LOG, 'flush(t,e){return this.j=[],void t?.();if(this.error)').replace(/\n\/\/# sourceMappingURL=.*/, ''))
+writeFileSync(join(output, 'hands/start.js'), "import * as kit from './vision.js'\nglobalThis.eavesHands = kit\ndispatchEvent(new Event('eaves-hands'))\n")
+for (const name of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) copyFileSync('node_modules/@mediapipe/tasks-vision/wasm/' + name, join(output, 'hands', name))
+copyFileSync('assets/hand/hand_landmarker.task', join(output, 'hands/hand_landmarker.task'))
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
 html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://tiles.openfreemap.org https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
@@ -47,21 +55,22 @@ writeFileSync(join(output, 'register.js'), `if (window.self === window.top && 's
   if (reg.waiting) offer(reg.waiting)
   reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', e => { if (e.target.state === 'installed') offer(e.target) }))
 })\n`)
-// The reader and its language files are large, so they are cached only once used.
+// The reader, its language files and the hand tracker are large, so they are cached only once used.
 const files = walk(output).map(f => relative(output, f).replaceAll('\\', '/'))
-  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !['sw.js', 'metadata.json'].includes(f))
+  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('hands/') && !['sw.js', 'metadata.json'].includes(f))
 const version = createHash('sha256').update(files.map(f => f + createHash('sha1').update(readFileSync(join(output, f))).digest('hex')).join()).digest('hex').slice(0, 10)
-writeFileSync(join(output, 'sw.js'), `const CACHE = 'eaves-${version}', OCR = 'eaves-ocr-1', BASE = '${base}/'
+writeFileSync(join(output, 'sw.js'), `const CACHE = 'eaves-${version}', OCR = 'eaves-ocr-1', HANDS = 'eaves-hands-1.5.0', BASE = '${base}/'
 const FILES = ${JSON.stringify([`${base}/`, ...files.map(f => `${base}/${f}`)])}
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))))
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('eaves-') && k !== CACHE && k !== OCR).map(k => caches.delete(k)))).then(() => self.clients.claim())))
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('eaves-') && k !== CACHE && k !== OCR && k !== HANDS).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting() })
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith(BASE)) return
   if (e.request.mode === 'navigate') return e.respondWith(fetch(e.request).catch(() => caches.match(BASE)))
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-    if (res.ok && url.pathname.startsWith(BASE + 'ocr/')) { const copy = res.clone(); caches.open(OCR).then(c => c.put(e.request, copy)) }
+    const keep = url.pathname.startsWith(BASE + 'ocr/') ? OCR : url.pathname.startsWith(BASE + 'hands/') ? HANDS : ''
+    if (res.ok && keep) { const copy = res.clone(); caches.open(keep).then(c => c.put(e.request, copy)) }
     return res
   })))
 })

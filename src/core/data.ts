@@ -43,11 +43,13 @@ export interface Data {
   saved: Saved[]
   history: Translation[]
   spots: Spot[]
+  /** Sign letters the camera check has accepted. */
+  signs: string[]
 }
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
-  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [],
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [],
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -98,6 +100,7 @@ export function parseData(json: string | null): Data | null {
     history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && !!nameOf(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
+    signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$/.test(s)))],
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
   }
 }

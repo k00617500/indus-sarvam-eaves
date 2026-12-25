@@ -39,19 +39,18 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "@paddleocr/paddleocr-js": "^0.4.2",
     "@tesseract.js-data/ben": "^1.0.0",
-    "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/guj": "^1.0.0",
-    "@tesseract.js-data/hin": "^1.0.0",
     "@tesseract.js-data/kan": "^1.0.0",
     "@tesseract.js-data/mal": "^1.0.0",
-    "@tesseract.js-data/mar": "^1.0.0",
     "@tesseract.js-data/ori": "^1.0.0",
     "@tesseract.js-data/pan": "^1.0.0",
-    "@tesseract.js-data/tam": "^1.0.0",
     "@tesseract.js-data/tel": "^1.0.0",
     "@types/react": "~19.3.0",
     "d3-geo": "^3.1.2",
+    "onnxruntime-web": "^1.24.3",
     "topojson-client": "^3.1.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
@@ -66,7 +65,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json",
     "gateway:local": "node --env-file=.env scripts/local-gateway.mjs",
     "build:cloudflare": "node scripts/export.mjs --cloudflare",
-    "build:web": "node scripts/ocr.mjs && node scripts/export.mjs",
+    "build:web": "node scripts/export.mjs",
     "sarvam:check": "node --env-file=.env scripts/sarvam-check.mjs"
   },
   "private": true

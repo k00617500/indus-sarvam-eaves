@@ -56,7 +56,7 @@ export default function Settings() {
 
       <Card style={{ flexGrow: 1 }}>
         <T kind="heading">This device</T>
-        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map and New to this place. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
+        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map, New to this place and the sign alphabet. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
         <T kind="small">{how}</T>
         <Row>
           {install && <Button icon="download" label="Install Eaves" onPress={install} />}

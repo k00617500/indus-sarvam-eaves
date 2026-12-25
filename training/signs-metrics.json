@@ -1,0 +1,108 @@
+{
+ "dataset": "ASLNow! fingerspelling (MIT)",
+ "hands": 1874,
+ "letters": "ABCDEFGHIKLMNOPQRSTUVWXY",
+ "test": "5 parts, each tested once",
+ "warning": "The data does not name its volunteers, so the same person can be in training and test. Expect less with a new hand.",
+ "models": {
+  "nearest neighbours": {
+   "accuracy": 0.9632,
+   "macroF1": 0.9645
+  },
+  "logistic regression": {
+   "accuracy": 0.9461,
+   "macroF1": 0.948
+  },
+  "small neural network": {
+   "accuracy": 0.9664,
+   "macroF1": 0.9671
+  }
+ },
+ "shipped": "small neural network",
+ "whenSure": {
+  "0.5": {
+   "answered": 0.989,
+   "right": 0.9703
+  },
+  "0.7": {
+   "answered": 0.939,
+   "right": 0.9847
+  },
+  "0.8": {
+   "answered": 0.899,
+   "right": 0.9887
+  },
+  "0.9": {
+   "answered": 0.812,
+   "right": 0.9941
+  }
+ },
+ "recall": {
+  "A": 0.877,
+  "B": 1.0,
+  "C": 1.0,
+  "D": 0.931,
+  "E": 1.0,
+  "F": 0.984,
+  "G": 0.989,
+  "H": 0.971,
+  "I": 1.0,
+  "K": 0.984,
+  "L": 1.0,
+  "M": 0.989,
+  "N": 0.976,
+  "O": 0.949,
+  "P": 0.972,
+  "Q": 0.979,
+  "R": 0.893,
+  "S": 0.952,
+  "T": 0.971,
+  "U": 0.915,
+  "V": 0.988,
+  "W": 1.0,
+  "X": 0.943,
+  "Y": 0.963
+ },
+ "mixUps": [
+  {
+   "signed": "A",
+   "read": "S",
+   "times": 8
+  },
+  {
+   "signed": "U",
+   "read": "R",
+   "times": 6
+  },
+  {
+   "signed": "R",
+   "read": "U",
+   "times": 5
+  },
+  {
+   "signed": "X",
+   "read": "D",
+   "times": 4
+  },
+  {
+   "signed": "S",
+   "read": "A",
+   "times": 4
+  },
+  {
+   "signed": "O",
+   "read": "E",
+   "times": 4
+  },
+  {
+   "signed": "U",
+   "read": "V",
+   "times": 3
+  },
+  {
+   "signed": "Y",
+   "read": "I",
+   "times": 2
+  }
+ ]
+}

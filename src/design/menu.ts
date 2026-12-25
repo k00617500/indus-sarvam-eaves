@@ -11,6 +11,7 @@ export const GROUPS: Group[] = [
     { path: '/app/scan', label: 'Scan', icon: 'camera' }, { path: '/app/translate', label: 'Translate', icon: 'repeat' }] },
   { name: 'Learn', icon: 'book-open', places: [
     { path: '/app/learn', label: 'Practise', icon: 'book-open' }, { path: '/app/phrasebook', label: 'Phrasebook', icon: 'bookmark' },
+    { path: '/app/signs', label: 'Signs', icon: 'thumbs-up' },
     { path: '/app/progress', label: 'Progress', icon: 'bar-chart-2' }] },
   { name: 'Maps', icon: 'map', places: [
     { path: '/app/maps', label: 'Map', icon: 'map-pin' }, { path: '/app/guide', label: 'New to this place', icon: 'life-buoy' }, { path: '/app/explore', label: 'Places and languages', icon: 'globe' }] },

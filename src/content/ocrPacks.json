@@ -1,0 +1,33 @@
+{
+  "from": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/",
+  "models": {
+    "PP-OCRv5_mobile_det": { "size": 4843520, "sha256": "781056046c9ed77a15c94681605db6a0f62317c2e9cce6931c71da2478d4bc30" },
+    "latin_PP-OCRv5_mobile_rec": { "size": 8069120, "sha256": "0fd8634124d871d25492311da077517ba3b4277ea67a0dec9e46ce537978c7cb" },
+    "PP-OCRv6_small_rec": { "size": 21319680, "sha256": "d267ab077a44a0eedb1ea8f8c542d263f211de8e9d7a029bf9fcfff7e5a88fb1" },
+    "korean_PP-OCRv5_mobile_rec": { "size": 13537280, "sha256": "568ed8b43a260adc9f484d92105e425ea8cddf8ce16940c177bc12864cfb0eb0" },
+    "arabic_PP-OCRv5_mobile_rec": { "size": 8028160, "sha256": "9bd3ac8530211c961a173496059b6d12917ef2fb587f3014f128d99ac8422731" },
+    "cyrillic_PP-OCRv5_mobile_rec": { "size": 8079360, "sha256": "3f5657de92e90edeb63483424aadcf19caee571b45d35af75a163a2ca576a260" },
+    "th_PP-OCRv5_mobile_rec": { "size": 7915520, "sha256": "199bf93fe0c055162beeff1c7173f7dfc5822d7811c07eefb18543f430f71b5d" },
+    "el_PP-OCRv5_mobile_rec": { "size": 7833600, "sha256": "7a69b483daa1a26f9e478aa24949db10252e4cc7230d1f1d57ddf6b4dbf72cd4" },
+    "devanagari_PP-OCRv5_mobile_rec": { "size": 7936000, "sha256": "21cbdcb0c5656923500359ba053b814fc6089dbffa5e5017125d8654c0551817" },
+    "ta_PP-OCRv5_mobile_rec": { "size": 7905280, "sha256": "e454d8910ba80d05355a9049b3d343f5866246c15ed5c22e0bd96cd1e8032a17" }
+  },
+  "packs": [
+    { "id": "latin", "label": "A B C letters", "model": "latin_PP-OCRv5_mobile_rec", "code": "" },
+    { "id": "cjk", "label": "Chinese, Japanese", "model": "PP-OCRv6_small_rec", "code": "", "likely": "zh" },
+    { "id": "ko", "label": "Korean", "model": "korean_PP-OCRv5_mobile_rec", "code": "ko" },
+    { "id": "arabic", "label": "Arabic letters", "model": "arabic_PP-OCRv5_mobile_rec", "code": "", "likely": "ar" },
+    { "id": "cyrillic", "label": "Cyrillic letters", "model": "cyrillic_PP-OCRv5_mobile_rec", "code": "" },
+    { "id": "th", "label": "Thai", "model": "th_PP-OCRv5_mobile_rec", "code": "th" },
+    { "id": "el", "label": "Greek", "model": "el_PP-OCRv5_mobile_rec", "code": "el" },
+    { "id": "devanagari", "label": "Hindi, Marathi", "model": "devanagari_PP-OCRv5_mobile_rec", "code": "", "likely": "hi-IN" },
+    { "id": "ta-IN", "label": "Tamil", "model": "ta_PP-OCRv5_mobile_rec", "code": "ta-IN" },
+    { "id": "bn-IN", "label": "Bengali", "tesseract": "ben", "code": "bn-IN" },
+    { "id": "te-IN", "label": "Telugu", "tesseract": "tel", "code": "te-IN" },
+    { "id": "kn-IN", "label": "Kannada", "tesseract": "kan", "code": "kn-IN" },
+    { "id": "gu-IN", "label": "Gujarati", "tesseract": "guj", "code": "gu-IN" },
+    { "id": "ml-IN", "label": "Malayalam", "tesseract": "mal", "code": "ml-IN" },
+    { "id": "pa-IN", "label": "Punjabi", "tesseract": "pan", "code": "pa-IN" },
+    { "id": "od-IN", "label": "Odia", "tesseract": "ori", "code": "od-IN" }
+  ]
+}

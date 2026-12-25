@@ -9,6 +9,7 @@
     ] }
   ],
   "rewrites": [
+    { "source": "/ocr/paddle/:model.tar", "destination": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/:model_onnx_infer.tar" },
     { "source": "/api/social", "destination": "/api/social" },
     { "source": "/api/:path", "destination": "/api/gateway?path=:path" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }

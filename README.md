@@ -77,10 +77,11 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 | | On your device | Online, through the gateway |
 |---|---|---|
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
-| **Scan** | Print reader for 10 Indian scripts and English (web) | A box, language and translation for each sign or label |
+| **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
 | **Translate** | 42 built-in phrases, language detection as you type | More than 100 languages, typed or spoken |
 | **Your voice** | Samples stay here | Hear translations in your own voice (Sarvam and Google, both beta) |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
+| **Signs** | American Sign Language alphabet: spell your name, check your hand with the camera (web) | |
 | **Learn** | Say it, understand it, match, in 25 languages | AI voices, spoken answers |
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
@@ -103,7 +104,11 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 
 **Google Gemini** covers what Sarvam does not: it listens beside Saaras for languages outside India, marks each block of text in a photo, and translates and speaks non-Indian languages. If one service fails, the other is tried where it can do the job.
 
-**Language detection** combines three answers: Saaras, Gemini and a small Naive Bayes model on the device, trained on 32 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
+**Language detection** combines three answers: Saaras, Gemini and a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
+
+**Sign letters** are read by a small neural network on 21 hand points, found on the device by MediaPipe. It read 97% of 1,874 volunteer hands correctly in a five-part test. The data does not name its volunteers, so the same person can be in training and test, and a new hand will score lower. No Deaf signer has reviewed the page. Indian Sign Language is not included yet.
+
+**Train both models yourself:** [open the notebook in Google Colab](https://colab.research.google.com/github/k00617500/indus-sarvam-eaves/blob/main/training/eaves_training.ipynb).
 
 Offline lessons are built in for Hindi, Tamil, Bengali, Telugu, Marathi and Kannada. Listening and translation also cover the other Indian languages Sarvam supports.
 
@@ -160,7 +165,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 51 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 57 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [ ] Filipino, Cebuano and Ilocano speech with real keys
@@ -173,7 +178,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 See the [QA report](docs/QA_REPORT.md), [costs](docs/COSTS.md) and [next steps](NEXT_STEPS.md). Questions or a wrong phrase? [Open an issue](https://github.com/k00617500/indus-sarvam-eaves/issues).
 
-Streets: [OpenFreeMap](https://openfreemap.org/) with data from [OpenStreetMap](https://www.openstreetmap.org/copyright), drawn by [MapLibre](https://maplibre.org/). Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`. Sign reading: [Tesseract.js](https://github.com/naptha/tesseract.js). Font: Urbanist (OFL).
+Streets: [OpenFreeMap](https://openfreemap.org/) with data from [OpenStreetMap](https://www.openstreetmap.org/copyright), drawn by [MapLibre](https://maplibre.org/). Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`. Text in photos: [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache-2.0) and [Tesseract.js](https://github.com/naptha/tesseract.js). Hand tracking: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0). Hand shapes: [ASLNow!](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (MIT). Font: Urbanist (OFL).
 
 ## Languages and credits
 

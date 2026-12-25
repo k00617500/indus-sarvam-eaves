@@ -5,17 +5,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { identify, sameCode } from '../../src/core/identify'
 import { nameOf } from '../../src/core/languages'
-import { LANGUAGES, type Lang } from '../../src/core/places'
 import { sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, Columns, Field, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Chips, Columns, Field, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
 import { Camera, liveCamera, type Shot } from '../../src/features/Camera'
 import { handOff } from '../../src/features/handoff'
 import { Hold } from '../../src/features/Hold'
 import { LanguagePicker } from '../../src/features/LanguagePicker'
 import { Player } from '../../src/features/Player'
 import { errorText, say, speechOf } from '../../src/features/useSay'
-import { OCR_PACKS, ocrSupported, readable, readText } from '../../src/platform/ocr'
+import { OCR_PACKS, ocrSupported, readText } from '../../src/platform/ocr'
 import { copyText } from '../../src/platform/share'
 import { scanPage, see, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
@@ -39,9 +38,9 @@ export default function Scan() {
   const [photo, setPhoto] = useState<Shot>()
   const [live, setLive] = useState(false)
   const [mode, setMode] = useState<'scene' | 'page' | 'offline'>('scene')
-  const [script, setScript] = useState<Lang>('en')
+  const [script, setScript] = useState(OCR_PACKS[0]!)
   const [to, setTo] = useState<string>('en')
-  const [picking, setPicking] = useState<'' | 'to' | 'fix'>('')
+  const [picking, setPicking] = useState<'' | 'to' | 'fix' | 'script'>('')
   const [blocks, setBlocks] = useState<Block[] | null>(null)
   const [about, setAbout] = useState('')
   const [by, setBy] = useState('')
@@ -79,8 +78,8 @@ export default function Scan() {
       let found: Block[], source: string, scene = ''
       if (mode === 'offline') {
         setProgress(0)
-        const rows = await readText(await readable(shot.uri), script === 'en' ? 'eng' : OCR_PACKS[script]!.file, p => { if (!gone()) setProgress(p) }, stop.signal)
-        found = rows.map(r => ({ box: r.box, text: r.text, code: script, sure: null, clear: r.confidence >= .8, translation: '' })); source = 'Read on this device'
+        const rows = await readText(shot.uri, script, p => { if (!gone()) setProgress(p) }, stop.signal)
+        found = rows.map(r => ({ box: r.box, text: r.text, code: script.code || 'und', sure: null, clear: r.confidence >= .8, translation: '' })); source = script.model ? 'Read on this device by PaddleOCR' : 'Read on this device by Tesseract'
       } else {
         const ctx = ImageManipulator.manipulate(shot.uri)
         if (Math.max(shot.width, shot.height) > 1600) ctx.resize(shot.width > shot.height ? { width: 1600 } : { height: 1600 })
@@ -100,7 +99,7 @@ export default function Scan() {
         }
       }
       if (gone()) return
-      const checked = await Promise.all(found.map(settle))
+      const likely = mode === 'offline' ? script.likely : undefined, checked = (await Promise.all(found.map(settle))).map(b => (likely && !nameOf(b.code) ? { ...b, code: likely, sure: .5 } : b))
       if (gone()) return
       if (!checked.length) throw new Error('No readable text was found. Move closer, hold the camera straight and use good light.')
       setBlocks(checked); setAbout(scene); setBy(source)
@@ -138,12 +137,12 @@ export default function Scan() {
       <Card style={{ flexGrow: 1, minHeight: 380, justifyContent: 'space-between' }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">{live ? 'Point at the words' : photo ? 'Your photo' : 'Photo reader'}</T>{mode !== 'offline' && <Button icon="chevron-down" label={`Into ${nameOf(to)}`} onPress={() => setPicking(picking === 'to' ? '' : 'to')} />}</Row>
         {picking === 'to' && <LanguagePicker label="Translate into" value={to} onPick={l => { setTo(l); setPicking(''); setBlocks(b => b?.map(x => ({ ...x, translation: '' })) ?? null) }} onClose={() => setPicking('')} />}
-        {live ? <Camera onShot={use} onClose={() => setLive(false)} /> : photo ? <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 120, alignItems: 'center' }}>
+        {live ? <Camera onShot={use} onClose={() => setLive(false)} /> : photo ? <View key="photo" onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 120, alignItems: 'center' }}>
           {!!height && <View {...{ dataSet: busy && !blocks ? { scan: 'on' } : {} }} style={{ width: wide, height, borderRadius: 10, overflow: 'hidden' }}>
             <Image source={{ uri: photo.uri }} accessibilityLabel="Your photo" style={{ width: wide, height }} />
             {blocks?.map((b, i) => b.box && <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${nameOf(b.code) ?? 'Unclear language'}: ${b.text.slice(0, 60)}`} accessibilityState={{ selected: i === chosen }} onPress={() => setChosen(i)}
               style={{ position: 'absolute', left: b.box[0]! * wide, top: b.box[1]! * height, width: Math.max(14, (b.box[2]! - b.box[0]!) * wide), height: Math.max(14, (b.box[3]! - b.box[1]!) * height), borderWidth: i === chosen ? 3 : 1.5, borderRadius: 4, borderColor: COLORS[i % COLORS.length], backgroundColor: i === chosen ? COLORS[i % COLORS.length] + '26' : 'transparent' }}>
-              <View style={{ position: 'absolute', left: -1, top: b.box[1]! * height > 24 ? -22 : 0, backgroundColor: COLORS[i % COLORS.length], paddingHorizontal: 5, borderRadius: 3 }}><T kind="label" lines={1} color="#0B0C10" style={{ fontSize: 12, lineHeight: 18 }}>{i + 1} {nameOf(b.code) ?? '?'}{b.sure !== null ? ` ${Math.round(b.sure * 100)}%` : ''}</T></View>
+              <View style={{ position: 'absolute', left: -1, top: b.box[1]! * height > 24 ? -22 : 0, backgroundColor: COLORS[i % COLORS.length], paddingHorizontal: 5, borderRadius: 3 }}><T kind="label" lines={1} color="#0B0C10" style={{ fontSize: 12, lineHeight: 18 }}>{i + 1}{i === chosen || blocks.length < 4 ? ` ${nameOf(b.code) ?? '?'}${b.sure !== null ? ` ${Math.round(b.sure * 100)}%` : ''}` : ''}</T></View>
             </Pressable>)}
           </View>}
         </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><T center color={c.muted}>Signs, menus, labels, forms. Several languages in one photo are fine.</T></View>}
@@ -158,9 +157,10 @@ export default function Scan() {
         <Row style={{ justifyContent: 'center' }}>
           {([['scene', 'Signs and scenes'], ['page', 'Full page'], ...(ocrSupported ? [['offline', 'Offline']] : [])] as [typeof mode, string][]).map(([m, l]) => <Button key={m} label={l} selected={mode === m} disabled={!!busy} onPress={() => { reset(); setMode(m) }} />)}
         </Row>
-        {mode === 'offline' && <Row>{(['en', ...Object.keys(OCR_PACKS)] as Lang[]).map(k => <Button key={k} label={LANGUAGES[k]} selected={script === k} disabled={!!busy} onPress={() => { reset(); setScript(k) }} />)}</Row>}
+        {mode === 'offline' && picking !== 'script' && <Button icon="chevron-down" label={`Writing: ${script.label}`} disabled={!!busy} onPress={() => setPicking('script')} style={{ alignSelf: 'center' }} />}
+        {mode === 'offline' && picking === 'script' && <Chips>{OCR_PACKS.map(p => <Button key={p.id} label={p.label} selected={script.id === p.id} disabled={!!busy} onPress={() => { reset(); setScript(p) }} />)}</Chips>}
         {mode === 'offline' && <Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} style={{ alignSelf: 'center' }} />}
-        <T kind="small" center>{mode === 'offline' ? 'Pick the printed language. Its files download once, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy.'}</T>
+        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy.'}</T>
       </Card>
     </Columns>
     {blocks && blocks.length > 1 && <Card>
