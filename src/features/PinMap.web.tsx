@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { countryAt, pinLabel, roundPin, type Point } from '../core/map'
 import { useIsDark, useTheme } from '../design/theme'
 import { Button, Note, Row, T } from '../design/ui'
-import { MapCredit, PixelTile, tileUrl } from '../motion/PixelTile'
+import { hasCarto, MapCredit, PixelTile, tileUrl } from '../motion/PixelTile'
 import { watchGps } from '../platform/gps'
 
 const SIZE = 256
@@ -46,6 +46,27 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
       tiles.push({ key: `${zoom}/${tx}/${ty}`, wx, ty, x: tx * SIZE - left, y: ty * SIZE - top })
     }
   const go = (z: number) => setZoom(Math.max(1, Math.min(18, z)))
+  const fingers = useRef(new Map<number, { x: number; y: number }>())
+  const spread = useRef(0)
+  const gap = () => { const [a, b] = [...fingers.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }
+  // The wheel zooms toward the pointer. React's own wheel handler cannot stop the page from scrolling too.
+  const board = useRef<HTMLDivElement>(null)
+  const wheel = useRef<(e: WheelEvent) => void>(() => {})
+  const pulled = useRef(0)
+  wheel.current = e => {
+    e.preventDefault()
+    pulled.current += e.deltaY
+    if (Math.abs(pulled.current) < 60) return
+    const z = Math.max(1, Math.min(18, zoom + (pulled.current < 0 ? 1 : -1))), k = 2 ** (z - zoom)
+    pulled.current = 0
+    const r = board.current!.getBoundingClientRect(), px = e.clientX - r.left - width / 2, py = e.clientY - r.top - height / 2
+    setCenter(toPoint((mid.x + px) * k - px, (mid.y + py) * k - py, z)); setZoom(z)
+  }
+  useEffect(() => {
+    const el = board.current!, on = (e: WheelEvent) => wheel.current(e)
+    el.addEventListener('wheel', on, { passive: false })
+    return () => el.removeEventListener('wheel', on)
+  }, [])
   const marker = (p: Point, color: string, label: string) => {
     const w = toWorld(p, zoom)
     return <div aria-label={label} style={{ position: 'absolute', left: w.x - left - 9, top: w.y - top - 9, width: 18, height: 18, borderRadius: 9, background: color, border: '3px solid #fff', boxSizing: 'border-box', pointerEvents: 'none' }} />
@@ -58,16 +79,29 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     </Row>
     <View onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       <div role="application" aria-label="Map. Drag to move, click to pin a place." style={box}
-        onWheel={e => go(zoom + (e.deltaY < 0 ? 1 : -1))}
-        onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, from: mid, moved: false } }}
+        ref={board}
+        onPointerDown={e => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          if (fingers.current.size > 1) { spread.current = gap(); if (drag.current) drag.current.moved = true; return }
+          drag.current = { x: e.clientX, y: e.clientY, from: mid, moved: false }
+        }}
         onPointerMove={e => {
+          if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          if (fingers.current.size > 1) {
+            const now = gap()
+            if (now > spread.current * 1.4 || now < spread.current / 1.4) { go(zoom + (now > spread.current ? 1 : -1)); spread.current = now }
+            return
+          }
           const d = drag.current
           if (!d) return
           const dx = e.clientX - d.x, dy = e.clientY - d.y
           if (Math.abs(dx) + Math.abs(dy) > 5) d.moved = true
           if (d.moved) setCenter(toPoint(d.from.x - dx, d.from.y - dy, zoom))
         }}
+        onPointerCancel={e => { fingers.current.delete(e.pointerId); drag.current = null }}
         onPointerUp={e => {
+          fingers.current.delete(e.pointerId)
           const d = drag.current; drag.current = null
           if (!d || d.moved) return
           const r = e.currentTarget.getBoundingClientRect()
@@ -75,7 +109,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
         }}>
         {tiles.map(t => pixels
           ? <PixelTile key={t.key} z={zoom} x={t.wx} y={t.ty} left={t.x} top={t.y} size={SIZE} />
-          : <img key={t.key} src={tileUrl(dark, true, zoom, t.wx, t.ty)} alt="" draggable={false} style={{ position: 'absolute', left: t.x, top: t.y, width: SIZE, height: SIZE, pointerEvents: 'none' }} />)}
+          : <img key={t.key} src={tileUrl(dark, true, zoom, t.wx, t.ty)} alt="" draggable={false} referrerPolicy="strict-origin-when-cross-origin" style={{ position: 'absolute', left: t.x, top: t.y, width: SIZE, height: SIZE, pointerEvents: 'none' }} />)}
         {pin && marker(pin, '#E8650F', 'Your pin')}
         {fix && marker(fix, '#194FD7', 'Your live position')}
         <MapCredit />
@@ -84,7 +118,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     <Row>
       <Button label="Zoom in" icon="plus" onPress={() => go(zoom + 1)} />
       <Button label="Zoom out" icon="minus" onPress={() => go(zoom - 1)} />
-      <Button icon={pixels ? 'map' : 'grid'} label={pixels ? 'Show street names' : 'Pixel map'} onPress={() => setPixels(!pixels)} />
+      {hasCarto && <Button icon={pixels ? 'map' : 'grid'} label={pixels ? 'Show street names' : 'Pixel map'} onPress={() => setPixels(!pixels)} />}
       <Button label="Keyboard: pin the centre" onPress={() => onPin(roundPin(center))} />
       {fix && <Button icon="map-pin" label="Pin my location" onPress={() => onPin(roundPin(fix))} />}
       {pin && <Button label="Remove pin" onPress={() => onPin()} />}
@@ -92,6 +126,6 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     {live && <T kind="small">{fix ? 'GPS on · ' + pinLabel(fix) : 'Finding your location…'}</T>}
     {pin && <T kind="strong">Pinned · {countryAt(pin) ?? 'Approximate location'} · {pinLabel(pin)}</T>}
     <Note text={error} bad />
-    <T kind="small">Map pictures load from CARTO when this map is open. With Live GPS on, CARTO receives requests for the map squares around you. Your post includes only the pin you choose, rounded to 0.1°.</T>
+    <T kind="small">{hasCarto ? 'Map pictures load from CARTO when this map is open. With Live GPS on, CARTO receives requests for the map squares around you.' : 'This is the simple built-in map. The detailed CARTO map is not set up yet.'} Your post includes only the pin you choose, rounded to 0.1°.</T>
   </View>
 }

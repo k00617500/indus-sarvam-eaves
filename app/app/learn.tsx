@@ -84,7 +84,6 @@ const weakestFirst = (list: Phrase[], score: (id: string) => number) => shuffle(
 /** Productive recall: produce the phrase before seeing it. A reveal means it does not count. */
 function Recall({ scene }: { scene: Scene }) {
   const app = useApp()
-  const c = useTheme()
   const { say, error: sayError } = useSay()
   const inScene = PHRASES.filter(p => p.scene === scene)
   const next = (skip?: string) => weakestFirst(inScene.filter(p => p.id !== skip), id => app.mastery(id, 'produce'))[0]!.id
@@ -123,8 +122,8 @@ function Recall({ scene }: { scene: Scene }) {
       <T kind="small">Say or type this in {LANGUAGES[app.lang]}. Swipe the card to skip.</T>
       <T kind="title">{phrase.en}</T>
       {['Filipino','Tagalog'].includes(app.data.profile.native) && <T kind="small">{phrase.fil}</T>}
-      {hinted && !revealed && <T color={c.muted}>Starts with “{line.roman.split(' ')[0]}…”</T>}
-      {revealed ? <View><T kind="script">{line.native}</T><T color={c.muted}>{line.roman}</T></View> : null}
+      {hinted && !revealed && <T>Starts with “{line.roman.split(' ')[0]}…”</T>}
+      {revealed ? <View><T kind="script">{line.native}</T><T>{line.roman}</T></View> : null}
       <Field label="Type it in Latin letters or the local script" value={typed} onChangeText={setTyped} autoCapitalize="none" />
       <Row>
         <Button kind="primary" label="Check" disabled={!typed.trim()} onPress={() => answer(Math.max(similarity(typed, line.roman), similarity(typed, line.native)) >= 0.75, '')} />

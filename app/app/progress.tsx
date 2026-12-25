@@ -31,7 +31,7 @@ export default function Progress() {
     <T kind="label">{label}</T>
     <DotNumber value={value} label={label} color={c.ink} />
     <View aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 8 }}>
-      {Array.from({ length: 14 }, (_, i) => { const on = i < Math.ceil(Math.min(1, part) * 14); return <View key={i} style={{ width: on ? 6 : 3, height: on ? 6 : 3, borderRadius: 3, backgroundColor: on ? c.accent : c.muted, opacity: on ? 1 : .5 }} /> })}
+      {Array.from({ length: 14 }, (_, i) => { const on = i < (part > 0 ? Math.max(1, Math.floor(Math.min(1, part) * 14)) : 0); return <View key={i} style={{ width: on ? 6 : 3, height: on ? 6 : 3, borderRadius: 3, backgroundColor: on ? c.accent : c.muted, opacity: on ? 1 : .5 }} /> })}
     </View>
   </Card>
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`

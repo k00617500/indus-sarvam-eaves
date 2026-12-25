@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from '../design/theme'
-import { CITIES, eachLand } from './geo'
+import { CITIES } from './geo'
 import { MapCredit, mercator, PixelTile } from './PixelTile'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -13,8 +13,6 @@ export function WorldMap({ width }: { width: number }) {
   const reduced = useReducedMotion()
   const c = useTheme()
   const [near, setNear] = useState(false)
-  /** No connection: draw the built-in dots instead of leaving a hole. */
-  const [failed, setFailed] = useState(false)
   const height = Math.round((BOTTOM - TOP) * width), tile = width / COUNT
   useEffect(() => {
     const canvas = ref.current!, ratio = Math.min(2, window.devicePixelRatio || 1)
@@ -26,7 +24,6 @@ export function WorldMap({ width }: { width: number }) {
     let frame = 0, visible = false
     const draw = (time: number) => {
       g.clearRect(0, 0, width, height)
-      if (failed) eachLand((lon, lat) => { const p = at(lon, lat); block(p.x, p.y, Math.max(2, width / 260), c.muted + '85') })
       CITIES.forEach(([, lon, lat], i) => {
         const to = at(lon, lat), start = FROM.get(i)
         if (start !== undefined) {
@@ -52,13 +49,13 @@ export function WorldMap({ width }: { width: number }) {
     seen.observe(canvas)
     draw(0)
     return () => { cancelAnimationFrame(frame); seen.disconnect() }
-  }, [width, reduced, c, height, failed])
+  }, [width, reduced, c, height])
   const tiles = []
   for (let x = 0; x < COUNT; x++) for (let y = 0; y < COUNT; y++) if ((y + 1) / COUNT > TOP && y / COUNT < BOTTOM)
-    tiles.push(<PixelTile key={`${x}/${y}`} z={Z} x={x} y={y} left={x * tile} top={(y / COUNT - TOP) * width} size={tile} cell={width < 500 ? 5 : 7} onFail={() => setFailed(true)} />)
+    tiles.push(<PixelTile key={`${x}/${y}`} z={Z} x={x} y={y} left={x * tile} top={(y / COUNT - TOP) * width} size={tile} cell={width < 500 ? 5 : 7} />)
   return <div role="img" aria-label="A pixel world map with routes between cities worldwide" style={{ position: 'relative', width, height, overflow: 'hidden', isolation: 'isolate', borderRadius: 18 }}>
-    {near && !failed && tiles}
+    {near && tiles}
     <canvas ref={ref} style={{ width, height, display: 'block', position: 'relative' }} />
-    {near && !failed && <MapCredit />}
+    {near && <MapCredit />}
   </div>
 }
