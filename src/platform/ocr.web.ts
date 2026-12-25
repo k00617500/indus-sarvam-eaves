@@ -22,7 +22,7 @@ async function shrink(uri: string, grey: boolean) {
 
 /** Downloads a model once, checks that it is the exact file we tested, and hands the reader a private address for it. */
 async function model(name: string, onBytes: (n: number) => void, signal: AbortSignal) {
-  const { size, sha256 } = data.models[name as keyof typeof data.models], url = `${here()}/paddle/${name}.tar`
+  const { size, sha256 } = data.models[name as keyof typeof data.models], url = `${here()}/paddle/${name}_onnx_infer.tar`
   const store = await caches.open('eaves-ocr-1').catch(() => null), kept = await store?.match(url)
   const r = kept ?? await fetch(url, { signal })
   if (!r.ok || !r.body) throw new Error('The reader’s files could not be downloaded. Check your connection and try again.')

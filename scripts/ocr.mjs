@@ -18,7 +18,7 @@ copyFileSync(ort + '.wasm', 'public/ocr/paddle/ort.wasm')
 // Vercel passes model requests on to PaddleOCR's own server (vercel.json). A copy in a folder has no such rule, so it needs the files.
 const same = (bytes, name) => createHash('sha256').update(bytes).digest('hex') === models[name].sha256
 if (process.env.EAVES_BASE || process.argv.includes('--models')) for (const name of Object.keys(models)) {
-  const file = `public/ocr/paddle/${name}.tar`
+  const file = `public/ocr/paddle/${name}_onnx_infer.tar`
   if (existsSync(file) && same(readFileSync(file), name)) continue
   try {
     const bytes = Buffer.from(await (await fetch(`${from}${name}_onnx_infer.tar`, { signal: AbortSignal.timeout(180_000) })).arrayBuffer())
