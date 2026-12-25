@@ -32,7 +32,7 @@ You can look up how to ask a question. What happens when someone answers? Eaves 
 
 ## Try it
 
-Live: <https://eaves-six.vercel.app>
+Live: <https://eaves-main.vercel.app>
 
 <details open>
 <summary><b>In a browser</b></summary>

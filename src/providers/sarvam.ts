@@ -1,7 +1,7 @@
 /** The mobile and local builds share the published gateway. */
 import { canTranslate } from '../core/support'
 /** Same origin on the live site. The local preview and the phone app point at the live gateway. */
-const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-six.vercel.app'
+const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'
 export const API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname) ? '' : LIVE) + '/api'
 
 export class SarvamError extends Error {
