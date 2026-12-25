@@ -8,6 +8,7 @@ export const SECTIONS: [string, string][] = [
   ['Camera and photos', 'A photo you pick for Scan is read inside your browser and not kept or uploaded. When eaves reads text aloud without a key on a phone, the phone\u2019s own voice engine does it, and some engines use the network.'],
   ['Location', 'Asked only when you tap Use my location. It is turned into the nearest city on the list and the coordinates are thrown away.'],
   ['Downloads', 'The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.'],
+  ['Corrections', 'When you correct a detected language, eaves remembers the mix-up on your device, and sends the transcript to Sarvam once more to pick words in the right language.'],
   ['Limits', 'Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers. For emergencies in India, call 112.'],
   ['Policy', 'Dated 25 December 2026. Contact: to be added by the project owner before public release.'],
 ]

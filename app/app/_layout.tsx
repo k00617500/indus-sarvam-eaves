@@ -1,13 +1,13 @@
-import Feather from '@expo/vector-icons/Feather'
+import { Icon } from '../../src/design/Icon'
 import { Slot, usePathname, useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Animated, Easing, Platform, Pressable, useWindowDimensions, View } from 'react-native'
 import { useReducedMotion } from '../../src/motion/useReducedMotion'
 import { useTheme } from '../../src/design/theme'
-import { T, Wordmark, type Icon } from '../../src/design/ui'
+import { T, Wordmark, type IconName } from '../../src/design/ui'
 import { useApp } from '../../src/state'
 
-const NAV: [Href, string, Icon, string[]][] = [
+const NAV: [Href, string, IconName, string[]][] = [
   ['/app', 'Discover', 'compass', ['/app', '/app/listen', '/app/scan', '/app/explore']],
   ['/app/translate', 'Translate', 'repeat', ['/app/translate']],
   ['/app/learn', 'Learn', 'book-open', ['/app/learn', '/app/phrasebook']],
@@ -38,7 +38,7 @@ function Marker({ index, wide, length }: { index: number; wide: boolean; length:
     return () => run.stop()
   }, [index, reduced])
   const step = wide ? 60 : length / NAV.length
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', borderRadius: 18, backgroundColor: c.soft },
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', borderRadius: 14, backgroundColor: c.soft },
     wide ? { left: 0, right: 0, height: 56, top: Animated.multiply(at, step) } : { top: 4, height: 56, width: Math.max(0, step - 8), left: Animated.add(Animated.multiply(at, step), 4) }]} />
 }
 
@@ -55,14 +55,14 @@ export default function Shell() {
   const items = NAV.map(([href, label, icon, paths]) => {
     const on = paths.includes(path)
     return <Pressable key={label} accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ selected: on }} aria-current={on ? 'page' : undefined} onPress={() => router.navigate(href)}
-      style={{ flex: wide ? undefined : 1, minHeight: 56, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center', gap: wide ? 12 : 2, paddingHorizontal: wide ? 14 : 0, borderRadius: 18, marginBottom: wide ? 4 : 0 }}>
-      <Feather name={icon} size={20} color={on ? c.accent : c.muted} />
-      <T kind="label" color={on ? c.ink : c.muted} style={wide ? { fontSize: 15 } : { fontSize: 12 }}>{label}</T>
+      style={{ flex: wide ? undefined : 1, minHeight: 56, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: wide ? 'flex-start' : 'center', gap: wide ? 12 : 2, paddingHorizontal: wide ? 14 : 0, borderRadius: 14, marginBottom: wide ? 4 : 0 }}>
+      <Icon name={icon} size={20} color={on ? c.bg : c.muted} />
+      <T kind="label" color={on ? c.bg : c.muted} style={wide ? { fontSize: 15 } : { fontSize: 11 }}>{label}</T>
     </Pressable>
   })
   return (
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-      {wide && <View style={{ width: 220, padding: 16, gap: 4, borderRightWidth: 1, borderColor: c.line }}>
+      {wide && <View style={{ width: 232, padding: 18, gap: 4, borderRightWidth: 1, borderColor: c.line }}>
         <Pressable accessibilityRole="link" accessibilityLabel="Eaves home page" onPress={() => router.navigate('/')} style={{ padding: 12, marginBottom: 12 }}><Wordmark /></Pressable>
         <View><Marker index={index} wide length={0} />{items}</View>
       </View>}
@@ -70,8 +70,10 @@ export default function Shell() {
         {storageError ? <T kind="small" color={c.danger} center>{storageError}</T> : null}
         <Page key={path} from={before.current.from}><Slot /></Page>
       </View>
-      {!wide && <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingVertical: 4 }}>
-        {width > 0 && <Marker index={index} wide={false} length={width} />}{items}
+      {!wide && <View style={{ borderTopWidth: 1, borderColor: c.line, paddingHorizontal: 4 }}>
+        <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', paddingVertical: 4 }}>
+          {width > 0 && <Marker index={index} wide={false} length={width} />}{items}
+        </View>
       </View>}
     </View>)
 }

@@ -11,8 +11,16 @@ export const HEARD: Record<string, string> = {
   asm: 'as-IN', urd: 'ur-IN', npi: 'ne-IN', gom: 'kok-IN', kas: 'ks-IN', snd: 'sd-IN', san: 'sa-IN', sat: 'sat-IN', mni: 'mni-IN', brx: 'brx-IN', mai: 'mai-IN', dgo: 'doi-IN',
 }
 
+const names = new Map<string, string>()
+let display: Intl.DisplayNames | null | undefined
 export function countryName(code: string): string {
-  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code } catch { return code }
+  let name = names.get(code)
+  if (name === undefined) {
+    if (display === undefined) try { display = new Intl.DisplayNames(['en'], { type: 'region' }) } catch { display = null }
+    try { name = display?.of(code) ?? code } catch { name = code }
+    names.set(code, name)
+  }
+  return name
 }
 
 /** Name, ISO code or country, starting matches first. */

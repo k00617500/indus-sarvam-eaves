@@ -16,7 +16,9 @@ export function Reveal({ children, index = 0, style }: { children: ReactNode; in
     if (native || reduced || typeof IntersectionObserver === 'undefined' || !el) { run.start(); return () => run.stop() }
     const seen = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { seen.disconnect(); run.start() } })
     seen.observe(el)
-    return () => { seen.disconnect(); run.stop() }
+    // Never leave content hidden if the observer stays silent.
+    const anyway = setTimeout(() => { seen.disconnect(); run.start() }, 2500)
+    return () => { clearTimeout(anyway); seen.disconnect(); run.stop() }
   }, [reduced])
   return <Animated.View ref={ref as never} style={[{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }, style]}>{children}</Animated.View>
 }

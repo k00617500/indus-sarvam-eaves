@@ -26,6 +26,8 @@ writeFileSync('dist/404.html', html) // GitHub Pages serves this for deep links
 writeFileSync('dist/register.js', `if ('serviceWorker' in navigator) navigator.serviceWorker.register('${base}/sw.js', { scope: '${base}/' }).then(reg => {
   const offer = worker => {
     if (!navigator.serviceWorker.controller) return
+    const busy = [...document.querySelectorAll('input,textarea')].some(f => f.value)
+    if (location.hostname === 'localhost' && !busy) { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); return worker.postMessage('update') }
     const b = document.createElement('button')
     b.textContent = 'A new version of eaves is ready. Tap to update.'
     b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:80px;z-index:9;padding:14px;border:0;border-radius:24px;background:#121211;color:#F4F4F1;font:500 14px system-ui'

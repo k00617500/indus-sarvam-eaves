@@ -10,7 +10,7 @@ export function PhraseRow({ native, roman, meaning, onHear, onSave, saved }: {
   const side = onSave && { label: saved ? 'Remove' : 'Save', icon: saved ? 'trash-2' as const : 'bookmark' as const, run: onSave }
   return <Swipe left={side} right={side}><View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderColor: c.line }}>
     <View style={{ flex: 1 }}>
-      <T kind="heading">{native}</T>
+      <T kind="script" style={{ fontSize: 24, lineHeight: 34 }}>{native}</T>
       <T kind="small">{roman}</T>
       <T>{meaning}</T>
     </View>

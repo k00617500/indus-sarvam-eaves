@@ -57,7 +57,7 @@ export default function Settings() {
         <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. It never contains your key.</T>
         <Row>
           <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify(app.data))} />
-          <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
+          <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {}, fixes: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
         </Row>
         <Field label="Restore: paste a backup here" value={backup} onChangeText={setBackup} multiline />
         <Button label="Restore" disabled={!backup.trim()} onPress={restore} />

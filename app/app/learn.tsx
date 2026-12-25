@@ -6,7 +6,7 @@ import { similarity } from '../../src/core/learn'
 import { isIndian, LANGUAGES } from '../../src/core/places'
 import { canTranslate, canVoice, sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Chips, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { romanise, transcribe, translate } from '../../src/providers/sarvam'
@@ -65,9 +65,9 @@ export default function Learn() {
         {kind === 'match' && <Match key={app.lang + scene} scene={scene} />}
       </>}
       </>}>
-      <Row>
+      <Chips>
         {SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => pick(s, '')} />)}
-      </Row>
+      </Chips>
       <Row>
         <Button icon="shuffle" label="Choose for me" onPress={() => { const n = app.recommend(); pick(n.scene, n.why) }} />
         <Button icon="book" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} />
@@ -96,35 +96,38 @@ function Recall({ scene }: { scene: Scene }) {
   /** Changes with each question, so a late voice result cannot grade the wrong one. */
   const turn = useRef(0)
   const line = app.said(phrase)!
-  const move = () => { turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
+  const move = () => { cancelRec.current(); turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
   const answer = (correct: boolean, how: string) => {
     app.practise(phrase.id, 'produce', correct, scene, revealed || hinted)
     setNote(`${how} ${correct ? (revealed || hinted ? 'Noted. It does not count as remembered because you peeked.' : 'Well done.') : 'It will come back.'} Answer: ${line.roman}`)
     move()
   }
+  const cancelRec = useRef<() => void>(() => {})
+  /** The question that was on screen when recording began. */
+  const asked = useRef(0)
   const rec = useRecording(async clip => {
-    const asked = turn.current
     setNote('Listening…')
     try {
       const { transcript } = await transcribe(clip, 'transcribe', sarvamCode(app.lang))
-      if (asked !== turn.current) return
+      if (asked.current !== turn.current) return
       answer(similarity(transcript, line.native) >= 0.7, `Sarvam heard “${transcript}”.`)
     } catch (e) { setNote(errorText(e)) }
   }, setNote)
+  cancelRec.current = rec.cancel
 
   const skip = () => { setNote(''); move() }
   return (
     <Swipe left={{ label: 'Skip', icon: 'skip-forward', run: skip }} right={{ label: 'Skip', icon: 'skip-forward', run: skip }}>
     <Card>
       <T kind="small">Say or type this in {LANGUAGES[app.lang]}. Swipe the card to skip.</T>
-      <T kind="title">{phrase.en}</T>
-      <T kind="small">{phrase.fil}</T>
+      <T kind="title" center style={{ marginTop: 24 }}>{phrase.en}</T>
+      <T kind="small" center style={{ marginBottom: 20 }}>{phrase.fil}</T>
       {hinted && !revealed && <T color={c.muted}>Starts with “{line.roman.split(' ')[0]}…”</T>}
       {revealed ? <View><T kind="script">{line.native}</T><T color={c.muted}>{line.roman}</T></View> : null}
       <Field label="Type it in Latin letters or the local script" value={typed} onChangeText={setTyped} autoCapitalize="none" />
       <Row>
         <Button kind="primary" label="Check" disabled={!typed.trim()} onPress={() => answer(Math.max(similarity(typed, line.roman), similarity(typed, line.native)) >= 0.75, '')} />
-        {app.hasKey && canVoice(app.lang) && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : rec.start} />}
+        {app.hasKey && canVoice(app.lang) && <Button icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop' : 'Say it'} onPress={rec.recording ? rec.stop : () => { asked.current = turn.current; void rec.start() }} />}
       </Row>
       <Row>
         <Button kind="plain" label="Hint" disabled={hinted || revealed} onPress={() => setHinted(true)} />

@@ -40,6 +40,8 @@ export default function Translate() {
   /** A scanned sign keeps its script's language; a typed reply is detected by Sarvam. */
   const sourceOf = (input: string) => {
     if (given && isIndian(given.from) && input === given.text) return given.from
+    // Several of these share a script, so the chosen language decides.
+    if (isExtra(lang)) return lang
     const found = detectScript(input)
     return found?.langs.length === 1 ? found.langs[0]! : found?.langs.includes(lang) ? lang : 'auto'
   }

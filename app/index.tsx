@@ -3,9 +3,10 @@ import { useRef, useState } from 'react'
 import { Animated, ScrollView, useWindowDimensions, View } from 'react-native'
 import { PHRASES } from '../src/content/phrases'
 import { PACKS } from '../src/content/phrases'
-import { Button, GlowCard, Note, Row, T, Wordmark } from '../src/design/ui'
-import { dark, useTheme } from '../src/design/theme'
+import { Button, Note, Panel, Row, T, Wordmark } from '../src/design/ui'
+import { useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
+import { Mosaic } from '../src/motion/Mosaic'
 import { HelloTicker, HelloTurn } from '../src/motion/Hello'
 import { fx } from '../src/motion/fx'
 import { Reveal } from '../src/motion/Reveal'
@@ -27,7 +28,7 @@ export default function Landing() {
   const c = useTheme()
   const { width } = useWindowDimensions()
   const wide = width >= 900
-  const page = Math.min(1040, width) - 48
+  const page = Math.min(1120, width) - (width >= 900 ? 48 : 24)
   const { how, install } = useInstall()
   const [showHow, setShowHow] = useState(false)
   const scrolled = useRef(new Animated.Value(0)).current
@@ -39,52 +40,64 @@ export default function Landing() {
     <ScrollView stickyHeaderIndices={[0]} scrollEventThrottle={16}
       onScroll={e => { const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent; scrolled.setValue(contentOffset.y); progress.setValue(contentOffset.y / Math.max(1, contentSize.height - layoutMeasurement.height)) }}>
       <View {...fx('glass')} style={{ backgroundColor: c.bg + 'CC' }}>
-        <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1040, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'nowrap' }}>
+        <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'nowrap' }}>
           <Wordmark />
           <Row style={{ flexWrap: 'nowrap' }}><ThemeToggle />{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" onPress={open} /></Row>
         </Row>
         <View style={{ height: 2, overflow: 'hidden' }}><Animated.View style={{ height: 2, width: '100%', backgroundColor: c.accent, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0], extrapolate: 'clamp' }) }] }} /></View>
       </View>
-      <View style={{ width: '100%', maxWidth: 1040, alignSelf: 'center', padding: 24, gap: 48, overflow: 'hidden' }}>
-      <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 0 : 8, alignItems: wide ? 'center' : 'stretch' }}>
-        <View style={{ flex: wide ? 1.15 : undefined, gap: 16, zIndex: 1 }}>
-          <Reveal><T kind="eyebrow">Eaves for the first days</T></Reveal>
-          <Reveal><T kind="hero" style={wide ? { fontSize: 84, lineHeight: 84, letterSpacing: -2.1 } : undefined}>The world speaks. Now you can, too.</T></Reveal>
-          <Reveal index={1}><T color={c.muted}>Hear it. Understand it. Speak it. A pocket companion for the first days somewhere you do not know the language, starting with India.</T></Reveal>
-          <Reveal index={2}><Row><Button kind="primary" icon="arrow-right" label="Open Eaves" onPress={open} />
-            <Button icon="download" label="Install Eaves" onPress={() => (install ? install() : setShowHow(true))} /></Row></Reveal>
-          {showHow && <Note text={how} />}
-          <Reveal index={3}><HelloTurn /></Reveal>
-          <T kind="small">Free to open. No account.</T>
-        </View>
-        <Reveal index={2} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
-          {/* The globe lags a little behind as you scroll past. */}
-          <Animated.View style={{ borderRadius: 999, backgroundColor: dark.bg, transform: [{ translateY: scrolled.interpolate({ inputRange: [0, 600], outputRange: [0, wide ? 90 : 30], extrapolate: 'clamp' }) }] }}><Globe size={wide ? Math.min(480, page * 0.47) : Math.min(360, page)} /></Animated.View>
-          <T kind="small" style={{ marginTop: 8 }}>Drag the globe to spin it.</T>
-        </Reveal>
+      <View style={{ width: '100%', maxWidth: 1120, alignSelf: 'center', padding: wide ? 24 : 12, gap: 48, overflow: 'hidden' }}>
+      <View style={{ paddingTop: wide ? 64 : 24, paddingHorizontal: 12, gap: 20 }}>
+        <Reveal><T kind="eyebrow" color={c.muted}>Eaves for the first days</T></Reveal>
+        <Reveal index={1}><T kind="hero" style={wide ? { fontSize: 104, lineHeight: 104, letterSpacing: -3, maxWidth: 900 } : { fontSize: 48, lineHeight: 50 }}>The world speaks. Now you can, too.</T></Reveal>
+        <Reveal index={2}><View style={{ flexDirection: wide ? 'row' : 'column', gap: 24, alignItems: wide ? 'flex-end' : 'stretch', justifyContent: 'space-between' }}>
+          <T color={c.muted} style={{ maxWidth: 520, fontSize: wide ? 20 : 17, lineHeight: wide ? 30 : 26 }}>Hear it. Understand it. Speak it. A pocket companion for the first days somewhere you do not know the language, starting with India.</T>
+          <Row><Button kind="primary" icon="arrow-right" label="Open Eaves" onPress={open} />
+            <Button icon="download" label="Install Eaves" onPress={() => (install ? install() : setShowHow(true))} /></Row>
+        </View></Reveal>
+        {showHow && <Note text={how} />}
+        <T kind="small">Free to open. No account.</T>
       </View>
+      <Reveal index={3}><View>
+        <Mosaic height={wide ? 420 : 260} />
+        <View style={{ marginTop: wide ? -130 : -70, marginHorizontal: wide ? 160 : 16, padding: 24, borderRadius: 24, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, gap: 8 }}>
+          <T kind="eyebrow" color={c.muted}>Say hello</T>
+          <HelloTurn />
+        </View>
+      </View></Reveal>
+      <Reveal><View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: 24 }}>
+        <View style={{ flex: wide ? 1 : undefined, gap: 12, paddingHorizontal: 12 }}>
+          <T kind="eyebrow" color={c.muted}>Wherever you land</T>
+          <T kind="title" style={wide ? { fontSize: 54, lineHeight: 57, letterSpacing: -1.4 } : undefined}>Turn the globe. Every place has its own way of saying hello.</T>
+          <T kind="small">Drag it to spin.</T>
+        </View>
+        <Animated.View style={{ transform: [{ translateY: scrolled.interpolate({ inputRange: [300, 1100], outputRange: [40, -20], extrapolate: 'clamp' }) }] }}>
+          <Globe size={wide ? Math.min(480, page * 0.45) : Math.min(340, page - 24)} />
+        </Animated.View>
+      </View></Reveal>
       <Reveal><HelloTicker /></Reveal>
-      <View style={{ backgroundColor: '#0E0F13', borderRadius: 36, overflow: 'hidden', paddingVertical: 24, gap: 8, alignItems: 'center' }}>
-        <T kind="eyebrow" color="#FF9A4D" center>Where it starts</T>
-        <T kind="title" color="#FFFFFF" center style={{ paddingHorizontal: 20 }}>From Manila to anywhere in India</T>
-        <T kind="small" color="#A3A1B2" center style={{ paddingHorizontal: 20 }}>One traveller, ten languages to listen for.</T>
+      <View style={{ backgroundColor: c.soft, borderRadius: 24, overflow: 'hidden', paddingVertical: 32, gap: 8, alignItems: 'center' }}>
+        <T kind="eyebrow" color={c.accent} center>Where it starts</T>
+        <T kind="title" center style={{ paddingHorizontal: 20 }}>From Manila to anywhere in India</T>
+        <T kind="small" center style={{ paddingHorizontal: 20 }}>One traveller, ten languages to listen for.</T>
         <WorldMap width={page} />
       </View>
-      <Reveal index={3}>
-        <GlowCard glow="teal">
-          <T kind="small" color={c.stageMuted}>At the market · Hindi</T>
-          <T kind="heading" color={c.onStage}>{sample.en}</T>
+      <Reveal>
+        <Panel>
+          <T kind="eyebrow" color={c.stageMuted}>At the market · Hindi</T>
+          <T kind="title" color={c.onStage}>{sample.en}</T>
           <T kind="script" color={c.onStage} style={{ marginTop: 16 }}>{said.native}</T>
           <T color={c.stageMuted}>{said.roman}</T>
           <T kind="small" color={c.stageMuted} style={{ marginTop: 16 }}>{sample.fil}</T>
-        </GlowCard>
+        </Panel>
       </Reveal>
       <View style={{ gap: 0 }}>
         <Reveal><View style={{ gap: 8, paddingBottom: 24 }}>
           <T kind="eyebrow">What it does</T>
           <T kind="title" style={wide ? { fontSize: 54, lineHeight: 57, letterSpacing: -1.1 } : undefined}>Hear it, understand it, speak it.</T>
         </View></Reveal>
-        {FEATURES.map(([name, text], i) => <Reveal key={name} index={i}><View style={{ flexDirection: wide ? 'row' : 'column', gap: 8, paddingVertical: 20, borderTopWidth: 1, borderColor: c.line }}>
+        {FEATURES.map(([name, text], i) => <Reveal key={name} index={i}><View style={{ flexDirection: wide ? 'row' : 'column', gap: 8, paddingVertical: 28, borderTopWidth: 1, borderColor: c.line }}>
+          <T kind="small" style={{ width: 40 }}>{`0${i + 1}`}</T>
           <T kind="title" style={wide ? { width: 260 } : undefined}>{name}</T>
           <T style={{ flex: wide ? 1 : undefined }}>{text}</T>
         </View></Reveal>)}

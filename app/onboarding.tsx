@@ -2,11 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import { PURPOSES } from '../src/core/data'
 import { LANGUAGES, NATIVE_NAMES } from '../src/core/places'
-import { Bar, Button, Card, Row, T } from '../src/design/ui'
+import { Bar, Button, Card, Glass, Row, T } from '../src/design/ui'
 import { useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
 import { HelloTurn } from '../src/motion/Hello'
 import { Swipe } from '../src/motion/Swipe'
+import { Mosaic } from '../src/motion/Mosaic'
 import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../src/features/ProfileFields'
@@ -35,13 +36,17 @@ export default function Onboarding() {
   const p = app.data.profile
   const scene = app.recommend(() => 0.5)
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', padding: 24, gap: 20 }}>
-      <Row style={{ flexWrap: 'nowrap', gap: 16 }}>
+    <View style={{ flex: 1 }}>
+    <Glass>
+      <Row style={{ flexWrap: 'nowrap', gap: 16, flex: 1, maxWidth: 560, marginHorizontal: 'auto' }}>
         <Bar value={(step + 1) / STEPS.length} label="Setup progress" />
         <T kind="small">{step + 1} of {STEPS.length}</T>
         <ThemeToggle />
       </Row>
+    </Glass>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', padding: 24, paddingTop: 88, gap: 20 }}>
       {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} /></View>}
+      {step === 6 && <Mosaic height={180} />}
       <Swipe left={step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
         right={step > 0 ? { label: 'Back', icon: 'arrow-left', run: () => go(step - 1) } : undefined}>
         <Reveal key={step} style={{ gap: 12, paddingVertical: 8 }}>
@@ -70,5 +75,6 @@ export default function Onboarding() {
           <Button kind="primary" label={step === 0 ? 'Get started' : step === 6 ? 'Start exploring' : 'Continue'} onPress={() => (step === 6 ? finish() : go(step + 1))} />
         </Row>
       </Row>
-    </ScrollView>)
+    </ScrollView>
+    </View>)
 }

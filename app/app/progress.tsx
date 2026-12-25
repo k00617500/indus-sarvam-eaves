@@ -3,10 +3,11 @@ import { Image, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { dayKey } from '../../src/core/data'
 import { LANGUAGES } from '../../src/core/places'
-import { useTheme, type Glow } from '../../src/design/theme'
+import { useTheme } from '../../src/design/theme'
 import { DotNumber } from '../../src/design/DotNumber'
-import { Bar, Button, Card, Check, Field, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
+import { Mosaic } from '../../src/motion/Mosaic'
 import { MASTERED, useApp } from '../../src/state'
 
 export default function Progress() {
@@ -23,16 +24,17 @@ export default function Progress() {
     title: title.trim() || `I am learning ${language}`,
     lines: [`${app.introduced} phrases practised`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
-  const stat = (value: number, label: string, glow: Glow) => <GlowCard glow={glow} style={{ flex: 1, minWidth: 140 }}><DotNumber value={value} label={label} color={c.onStage} /><T kind="small" color={c.stageMuted}>{label}</T></GlowCard>
+  const stat = (value: number, label: string) => <Card style={{ flex: 1, minWidth: 140 }}><DotNumber value={value} label={label} color={c.ink} /><T kind="small">{label}</T></Card>
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
     <Screen width={1080} eyebrow="Your memory" title="Progress" lead={`${language}, counted from your own practice`}>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
-        {stat(app.introduced, 'phrases tried', 'blue')}
-        {stat(app.mastered, 'estimated solid', 'teal')}
-        {stat(app.dueCount, 'due for review', 'ember')}
-        {stat(app.streak, 'day streak', 'rose')}
+        {stat(app.introduced, 'phrases tried')}
+        {stat(app.mastered, 'estimated solid')}
+        {stat(app.dueCount, 'due for review')}
+        {stat(app.streak, 'day streak')}
       </Row>
+      <Mosaic height={72} radius={24} />
       {!mine.length && <Card tone="soft"><T>Nothing here yet. Your first practice will show up.</T></Card>}
       <Card>
         <T kind="heading">By scene</T>

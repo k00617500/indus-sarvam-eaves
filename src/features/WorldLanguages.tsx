@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { nameOf } from '../core/languages'
-import { isLang } from '../core/places'
+import { isIndian } from '../core/places'
 import { AREAS, countryName, HEARD, searchWorld, WORLD } from '../core/world'
 import { useTheme } from '../design/theme'
 import { Button, Card, Field, Row, T } from '../design/ui'
 
 function support(iso: string) {
   const code = HEARD[iso]
-  if (!code) return 'Listed only. eaves cannot hear or translate it yet.'
-  return isLang(code) || code === 'en-IN' ? 'Listen, translate and speak' : 'Listen and translate'
+  if (!code) return 'eaves cannot hear or translate it yet.'
+  return isIndian(code) || code === 'en-IN' ? 'Listen, translate and speak' : 'Listen and translate'
 }
 
 export function WorldLanguages() {

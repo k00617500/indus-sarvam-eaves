@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather'
+import { Icon } from '../../src/design/Icon'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { PHRASES } from '../../src/content/phrases'
@@ -7,12 +7,13 @@ import { usualFix } from '../../src/core/fixes'
 import { nameOf } from '../../src/core/languages'
 import { INDIAN, isIndian, LANGUAGES, type Lang } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, Columns, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Columns, Panel, Note, Row, Screen, T } from '../../src/design/ui'
+import { DotWave } from '../../src/motion/DotWave'
 import { Pulse } from '../../src/motion/Pulse'
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { transcribe, usefulTerms, type Term } from '../../src/providers/sarvam'
+import { transcribe, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Result { native: string; english: string; code: string; sure: number | null }
@@ -58,6 +59,10 @@ export default function Listen() {
     setResult({ ...was, code: actual, sure: null }); setCheck('done'); setTerms([])
     app.correctHeard(was.code, actual, was.native)
     setBusy('Picking words worth learning…')
+    try {
+      const english = await translate(was.native, actual, 'en-IN')
+      setResult(r => r && { ...r, english })
+    } catch { /* keep the first English if Sarvam cannot redo it */ }
     try { setTerms(await usefulTerms(was.native, LANGUAGES[actual])) }
     catch (e) { setError(errorText(e)) } finally { setBusy('') }
   }
@@ -117,24 +122,23 @@ export default function Listen() {
         <Row>{top.map(([w, n]) => <T key={w}>{w} <T kind="small">×{n}</T></T>)}</Row>
       </Card>}
       </>}>
-      <GlowCard glow="blue" style={{ minHeight: 360 }}>
+      <Panel style={{ minHeight: 360 }}>
         <View style={{ alignItems: 'center', paddingVertical: 12, gap: 16 }}>
         <View accessibilityLiveRegion="polite"><T kind="heading" color={c.onStage} center>{rec.recording ? `Recording · ${rec.seconds}s of 28` : pending ? 'Clip ready' : 'Ready'}</T></View>
-        {/* Bars follow the real microphone level. */}
-        <View accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 56 }}>
-          {[0.3, 0.55, 0.8, 1, 0.8, 0.55, 0.3].map((w, i) => <View key={i} style={{ width: 6, borderRadius: 3, height: 6 + (rec.recording ? rec.level * w * 50 : 0), backgroundColor: c.onStage }} />)}
-        </View>
+        {/* The dots follow the real microphone level. */}
+        <DotWave level={rec.level} active={rec.recording} color={c.onStage} />
         <View style={{ width: 88, height: 88, alignItems: 'center', justifyContent: 'center', marginVertical: 20 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 1, borderStyle: 'dashed', borderColor: c.stageMuted }} />
         <Pulse size={88} color={c.onStage} fast={rec.recording} />
         <Pressable accessibilityRole="button" accessibilityLabel={rec.recording ? 'Stop recording' : 'Start recording'} disabled={!rec.recording && !canRecord} onPress={rec.recording ? rec.stop : () => { setError(''); setPending(null); void rec.start() }}
-          style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: rec.recording || canRecord ? 1 : 0.4 }}>
-          <Feather name={rec.recording ? 'square' : 'mic'} size={32} color={c.onAccent} />
+          style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.onStage, alignItems: 'center', justifyContent: 'center', opacity: rec.recording || canRecord ? 1 : 0.45 }}>
+          <Icon name={rec.recording ? 'square' : 'mic'} size={32} color={c.stage} />
         </Pressable>
         </View>
         {rec.recording && <Button label="Discard" onPress={rec.cancel} />}
         <Check color={c.onStage} label="The people I record are fine with it" checked={consent} onPress={() => setConsent(!consent)} />
         </View>
-      </GlowCard>
+      </Panel>
       {!app.hasKey && <Card tone="soft">
         <T kind="strong">Listening needs your own Sarvam key</T>
         <T kind="small">Speech is recognised by Sarvam, not on this device. Add a key in Profile, or choose the language yourself and use the built-in phrasebook.</T>

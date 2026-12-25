@@ -25,15 +25,17 @@ export function LanguageFields() {
   const [q, setQ] = useState('')
   const [all, setAll] = useState(false)
   const needle = q.trim().toLowerCase()
+  const same = (saved: string) => KNOWN.find(k => k === saved || NATIVE_OF[k] === saved) ?? saved
+  const first = same(p.native), also = p.also.map(same)
   const known = KNOWN.filter(k => !needle || k.toLowerCase().includes(needle) || (NATIVE_OF[k] ?? '').toLowerCase().includes(needle))
   const shown = (list: string[], mine: string[]) => (needle || all ? list : [...new Set([...list.slice(0, 10), ...list.filter(k => mine.includes(k))])])
   return <View style={{ gap: 12 }}>
     <Field label="Search languages you know" value={q} onChangeText={setQ} placeholder="Filipino, Hiligaynon, 中文…" />
     <Row><Button kind="plain" icon={all ? 'chevron-up' : 'chevron-down'} label={all ? 'Show fewer choices' : `Show all ${KNOWN.length} choices`} onPress={() => setAll(!all)} /></Row>
     <T kind="label">Your first language</T>
-    <Row>{shown(known, [p.native]).map(k => <Button key={k} label={k} selected={p.native === k} onPress={() => set({ native: k })} />)}</Row>
+    <Row>{shown(known, [first]).map(k => <Button key={k} label={k} selected={first === k} onPress={() => set({ native: k })} />)}</Row>
     <T kind="label">Also understand</T>
-    <Row>{shown(known.filter(k => k !== p.native), p.also).map(k => <Button key={k} label={k} selected={p.also.includes(k)} onPress={() => set({ also: toggle(p.also, k) })} />)}</Row>
+    <Row>{shown(known.filter(k => k !== first), also).map(k => <Button key={k} label={k} selected={also.includes(k)} onPress={() => set({ also: toggle(also, k) })} />)}</Row>
     <T kind="label">Want to learn</T>
     <LearnPicker value={p.target} auto="Suggest from my location" onPick={target => set({ target })} />
   </View>
