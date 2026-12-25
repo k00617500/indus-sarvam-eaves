@@ -35,7 +35,8 @@ function useStore() {
   if (!data) return null
 
   const update = (fn: (d: Data) => Partial<Data>) => setData(d => ({ ...d!, ...fn(d!) }))
-  const lang: Lang = data.profile.target || belief[0]!.lang
+  /** Without a chosen language, never teach English to someone who is reading it. */
+  const lang: Lang = data.profile.target || (belief.find(b => b.lang !== 'en') ?? belief[0]!).lang
   const skill = (id: string, mode: Mode) => data.skills[`${lang}:${id}:${mode}`]
   const mastery = (id: string, mode: Mode) => skill(id, mode)?.p ?? BKT.start
   const said = (p: Phrase): Said | undefined => PACKS[lang]?.[p.id] ?? data.book[`${lang}:${p.id}`]

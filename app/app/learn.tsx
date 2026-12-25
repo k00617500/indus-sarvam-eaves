@@ -111,6 +111,7 @@ function Recall({ scene }: { scene: Scene }) {
       answer(similarity(transcript, line.native) >= 0.7, `Sarvam heard “${transcript}”.`)
     } catch (e) { setNote(errorText(e)) }
   }, setNote)
+  cancelRec.current = rec.cancel
 
   const skip = () => { setNote(''); move() }
   return (
@@ -272,7 +273,8 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
     <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><T kind="label">{app.streak} day streak</T></Row>
     {SCENE_IDS.map((s, i) => {
       const list = PHRASES.filter(p => p.scene === s)
-      const level = list.reduce((sum, p) => sum + Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')), 0) / list.length
+      const tried = (id: string, mode: 'produce' | 'recognise') => app.data.skills[`${app.lang}:${id}:${mode}`]?.p ?? 0
+      const level = list.reduce((sum, p) => sum + Math.max(tried(p.id, 'produce'), tried(p.id, 'recognise')), 0) / list.length
       const done = list.every(p => Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')) >= MASTERED)
       const on = s === scene
       return <Pressable key={s} accessibilityRole="button" accessibilityLabel={SCENES[s]} accessibilityState={{ selected: on }} onPress={() => onPick(s)}

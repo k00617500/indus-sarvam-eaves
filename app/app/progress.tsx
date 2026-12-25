@@ -41,7 +41,8 @@ export default function Progress() {
         <T kind="heading">By scene</T>
         {SCENE_IDS.map(s => {
           const list = PHRASES.filter(p => p.scene === s)
-          const avg = (mode: 'recognise' | 'produce') => list.reduce((a, p) => a + app.mastery(p.id, mode), 0) / list.length
+          // The model's starting guess is not progress, so a phrase counts only once it has been tried.
+          const avg = (mode: 'recognise' | 'produce') => list.reduce((a, p) => a + (app.data.skills[`${app.lang}:${p.id}:${mode}`]?.p ?? 0), 0) / list.length
           return <View key={s} style={{ gap: 4, paddingVertical: 6 }}>
             <T>{SCENES[s]}</T>
             <Row><T kind="small" style={{ width: 92 }}>Say it</T><Bar value={avg('produce')} label={`${SCENES[s]}, say it`} /></Row>
