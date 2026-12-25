@@ -128,7 +128,7 @@ docs/           architecture, costs, QA, security, release
 
 ## Privacy
 
-There is no account or analytics. Progress stays on your device. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the Sarvam key, keeps only call counts, and stops at 100 calls a day and 10 a minute per visitor. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
+There is no account or analytics. Progress stays on your device. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the Sarvam key, keeps call counts and short-lived scrambled network addresses for the rate limit, and stops at 100 calls a day and 10 a minute per visitor. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
 
 **Never commit a key.** `.env` is ignored.
 

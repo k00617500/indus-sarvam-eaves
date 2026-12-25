@@ -57,7 +57,7 @@ async function handle(request: Request) {
   const url = new URL(request.url)
   const path = '/' + (url.searchParams.get('path') ?? '')
   const origin = request.headers.get('origin')
-  const own = !origin || new URL(origin).host === request.headers.get('host') || LOCAL.test(origin)
+  const own = !origin || (URL.canParse(origin) ? new URL(origin).host : '') === request.headers.get('host') || LOCAL.test(origin)
   if (!own) return new Response(null, { status: 403 })
   const headers: Record<string, string> = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-origin': origin ?? url.origin,
     'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type,x-eaves' }

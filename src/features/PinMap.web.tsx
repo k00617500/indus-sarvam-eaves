@@ -87,6 +87,6 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     {live && <T kind="small">{fix ? 'GPS on · ' + pinLabel(fix) : 'Finding your location…'}</T>}
     {pin && <T kind="strong">Pinned · {countryAt(pin) ?? 'Approximate location'} · {pinLabel(pin)}</T>}
     <Note text={error} bad />
-    <T kind="small">Map pictures load from CARTO when this map is open. Your post includes only the pin you choose, rounded to 0.1°.</T>
+    <T kind="small">Map pictures load from CARTO when this map is open. With Live GPS on, CARTO receives requests for the map squares around you. Your post includes only the pin you choose, rounded to 0.1°.</T>
   </View>
 }

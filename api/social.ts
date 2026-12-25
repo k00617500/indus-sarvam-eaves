@@ -21,7 +21,7 @@ async function read(): Promise<{ feed: Feed; etag?: string }> {
 async function handle(request: Request) {
   const url = new URL(request.url)
   const origin = request.headers.get('origin')
-  if (origin && new URL(origin).host !== request.headers.get('host') && !LOCAL.test(origin)) return new Response(null, { status: 403 })
+  if (origin && (URL.canParse(origin) ? new URL(origin).host : '') !== request.headers.get('host') && !LOCAL.test(origin)) return new Response(null, { status: 403 })
   const headers = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-origin': origin ?? url.origin,
     'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type,x-eaves,x-eaves-account' }
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })

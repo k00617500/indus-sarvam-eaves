@@ -64,8 +64,9 @@ export function Journal() {
     clearDraft()
     void loadPosts().then(raw => {
       const rows: unknown = JSON.parse(raw ?? '[]')
-      if (!Array.isArray(rows) || !rows.every(readPost)) throw Error()
-      setPosts(rows.map(p => readPost(p)!))
+      if (!Array.isArray(rows)) throw Error()
+      // One bad row must not lock the whole timeline.
+      setPosts(rows.map(readPost).filter(p => !!p))
       setBusy(false)
     }).catch(() => setNote('Your posts could not be loaded. They were left unchanged.'))
   }, [])
@@ -149,13 +150,13 @@ export function Journal() {
         <Button kind="plain" icon="heart" label={item.liked ? 'Liked' : 'Like'} selected={item.liked} disabled={busy} onPress={() => void change(item, { liked: !item.liked })} />
         <Button kind="plain" icon="message-circle" label={item.replies?.length ? `Reply · ${item.replies.length}` : 'Reply'} onPress={() => { setReplying(replying === item.at ? undefined : item.at); setReply('') }} />
         <Button kind="plain" icon="repeat" label={item.reposted ? 'Undo repost' : 'Repost'} disabled={busy} onPress={() => void change(item, { reposted: !item.reposted })} />
-        <Button kind="plain" icon="share" label="Share" onPress={() => void exportPost(JSON.stringify(item)).catch(() => setNote('Sharing was canceled or unavailable.'))} />
+        <Button kind="plain" icon="share" label="Share" onPress={() => void exportPost(JSON.stringify({ ...item, replies: undefined, liked: undefined, reposted: undefined })).catch(() => setNote('Sharing was canceled or unavailable.'))} />
         <Button kind="plain" icon="copy" label="Copy" onPress={() => void copyText(postText(item)).then(() => setNote('Copied.'), () => setNote('Could not copy the text.'))} />
         <Button kind="plain" icon="trash-2" disabled={busy} label={remove === item.at ? 'Confirm delete' : 'Delete'} onPress={() => remove === item.at ? void update(posts.filter(p => p !== item),'Post removed.') : setRemove(item.at)} />
       </Row>
       {replying === item.at && <>
         <Field label="Your reply" value={reply} maxLength={500} onChangeText={setReply} />
-        <Button kind="primary" label="Reply" disabled={busy || !reply.trim()} onPress={() => void change(item, { replies: [...(item.replies ?? []), { at: Date.now(), text: reply.trim() }] }).then(ok => { if (ok) { setReply(''); setReplying(undefined) } })} />
+        <Button kind="primary" label="Reply" disabled={busy || !reply.trim()} onPress={() => void change(item, { replies: [...(item.replies ?? []), { at: Date.now(), text: reply.trim() }].slice(-100) }).then(ok => { if (ok) { setReply(''); setReplying(undefined) } })} />
       </>}
     </Card>)}
   </>

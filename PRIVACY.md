@@ -8,7 +8,7 @@
 
 **Camera and photos.** A photo you pick for Scan is not kept. The offline reader reads it inside your browser; Read with AI sends a resized copy to Sarvam through the gateway. When eaves reads text aloud without a key on a phone, the phone’s own voice engine does it, and some engines use the network.
 
-**Location.** Live GPS is opt-in. The map uses bundled country outlines. Position updates stop when you stop GPS, pin a position, leave the page or background the app. Only a chosen pin rounded to 0.1 degrees can be included in a post.
+**Location.** Live GPS is opt-in. The web map loads pictures from CARTO, so with Live GPS on CARTO learns roughly where you are; the phone app uses bundled outlines. Position updates stop when you stop GPS, pin a position, leave the page or background the app. Only a chosen pin rounded to 0.1 degrees can be included in a post.
 
 **Map & posts.** Posts are stored locally and excluded from profile backups. A shared post file includes the caption, timestamp, phrase, language and any photo or approximate pin you attach. Review before sharing. Recipients can forward their copies. Delete all my data clears the timeline on this device.
 

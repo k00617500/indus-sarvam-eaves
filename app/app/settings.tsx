@@ -46,7 +46,7 @@ export default function Settings() {
 
       <Card>
         <T kind="heading">Your data</T>
-        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and photos are excluded.</T>
+        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and their photos are excluded; your profile photo is included.</T>
         <Row>
           <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify(app.data))} />
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
