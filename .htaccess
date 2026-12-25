@@ -1,0 +1,12 @@
+# XAMPP only: serve the built preview in dist/ at http://localhost/eaves/ and keep the source out of reach.
+Options -Indexes
+AddType application/manifest+json .webmanifest
+AddType application/wasm .wasm
+RewriteEngine On
+RewriteBase /eaves/
+RewriteRule ^dist/ - [L]
+RewriteRule ^$ dist/index.html [L]
+RewriteCond %{REQUEST_FILENAME} ^(.*)$
+RewriteCond %{DOCUMENT_ROOT}/eaves/dist/$0 -f
+RewriteRule ^(.*)$ dist/$1 [L]
+RewriteRule ^ dist/index.html [L]

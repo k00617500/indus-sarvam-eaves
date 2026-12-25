@@ -1,0 +1,83 @@
+import type { Term } from '../providers/sarvam'
+import type { Said, Scene } from '../content/phrases'
+import type { Beta, Hearing } from './learn'
+import { isLang, PLACES, type Lang } from './places'
+
+export type Mode = 'recognise' | 'produce'
+export interface Skill { p: number; tries: number; last: number; v: number }
+export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean; assisted: boolean; scene: Scene | null; at: number }
+export interface Saved extends Term { lang: Lang; at: number }
+export interface Translation { lang: Lang; source: string; native: string; roman: string; at: number }
+export interface Profile {
+  name: string; handle: string; native: string; also: string[]; target: Lang | ''
+  purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
+}
+export interface Data {
+  version: 2
+  onboarded: boolean
+  profile: Profile
+  theme: 'system' | 'light' | 'dark'
+  heard: Hearing[]
+  words: Record<string, Record<string, number>>
+  book: Record<string, Said>
+  skills: Record<string, Skill>
+  scenes: Record<string, Partial<Record<Scene, Beta>>>
+  attempts: Attempt[]
+  saved: Saved[]
+  history: Translation[]
+}
+export const EMPTY: Data = {
+  version: 2, onboarded: false, theme: 'system',
+  profile: { name: '', handle: '', native: 'Filipino', also: ['English'], target: '', purposes: [], level: 'beginner', minutes: 5, place: 'Delhi' },
+  heard: [], words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
+}
+
+export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
+  travel: { label: 'Travel and getting around', scenes: ['way', 'ride', 'market'] },
+  education: { label: 'Education', scenes: ['greet', 'follow'] },
+  skill: { label: 'Learning a new skill', scenes: ['greet', 'market'] },
+  daily: { label: 'Everyday communication', scenes: ['market', 'food', 'greet'] },
+  work: { label: 'Work', scenes: ['follow', 'greet'] },
+  culture: { label: 'Cultural exploration', scenes: ['food', 'greet'] },
+  social: { label: 'Meeting people', scenes: ['greet', 'food'] },
+  relocation: { label: 'Moving here', scenes: ['stay', 'market', 'ride'] },
+}
+
+/** Accepts only what looks like our own data, so an imported file cannot break the app. */
+export function parseData(json: string | null): Data | null {
+  if (!json || json.length > 3_000_000) return null
+  let raw: unknown
+  try { raw = JSON.parse(json) } catch { return null }
+  const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+  if (!isObject(raw) || raw.version !== 2) return null
+  const out = { ...EMPTY } as unknown as Record<string, unknown>
+  for (const [k, fallback] of Object.entries(EMPTY)) {
+    const v = raw[k]
+    if (Array.isArray(fallback) ? Array.isArray(v) : isObject(fallback) ? isObject(v) : typeof v === typeof fallback) out[k] = v
+  }
+  const d = out as unknown as Data
+  const profile = { ...EMPTY.profile, ...d.profile }
+  if (!PLACES[profile.place]) profile.place = EMPTY.profile.place
+  if (profile.target && !isLang(profile.target)) profile.target = ''
+  if (!Array.isArray(profile.also)) profile.also = []
+  if (!Array.isArray(profile.purposes)) profile.purposes = []
+  const texts = (o: unknown, keys: string[]) => isObject(o) && keys.every(k => typeof o[k] === 'string')
+  const num = (x: unknown, min: number, max: number) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
+  const pick = <V,>(o: unknown, ok: (v: unknown) => boolean) => Object.fromEntries(Object.entries(isObject(o) ? o : {}).filter(([, v]) => ok(v))) as Record<string, V>
+  return {
+    ...d, profile,
+    book: pick<Said>(d.book, v => texts(v, ['native', 'roman'])),
+    skills: pick<Skill>(d.skills, v => isObject(v) && num(v.p, 0, 1) && num(v.tries, 0, 1e9) && num(v.last, 0, 1e15)),
+    scenes: pick(Object.fromEntries(Object.entries(d.scenes).map(([k, v]) => [k, pick(v, b => isObject(b) && num(b.a, 1, 1e6) && num(b.b, 1, 1e6))])), isObject),
+    words: pick(Object.fromEntries(Object.entries(d.words).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
+    saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && isLang(s.lang)),
+    history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && isLang(h.lang)),
+    attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
+    heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
+  }
+}
+
+export const dayKey = (at: number) => {
+  const d = new Date(at)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

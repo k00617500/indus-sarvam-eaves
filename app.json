@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "eaves",
+    "slug": "eaves",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.eaves.mobile"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#08080B",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.eaves.mobile",
+      "allowBackup": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "eaves",
+      "themeColor": "#08080B",
+      "backgroundColor": "#08080B",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "eaves uses the microphone to hear and translate speech when you tap record."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "eaves uses your location once to suggest the local language. It is not stored."
+        }
+      ],
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "eaves uses the camera when you choose to photograph a sign.",
+          "photosPermission": "eaves reads the photo you pick to find text.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "scheme": "eaves"
+  }
+}

@@ -1,0 +1,17 @@
+// IndexedDB in the browser.
+function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('eaves', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('kv')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const tx = open.result.transaction('kv', mode)
+      const req = work(tx.objectStore('kv'))
+      tx.oncomplete = () => { open.result.close(); resolve(req.result as T) }
+      tx.onerror = () => reject(tx.error)
+    }
+  })
+}
+export const loadData = () => run<string | undefined>('readonly', s => s.get('data')).then(v => v ?? null)
+export const saveData = (json: string) => run<void>('readwrite', s => s.put(json, 'data'))
+export const wipeData = () => run<void>('readwrite', s => s.delete('data'))

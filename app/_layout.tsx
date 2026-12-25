@@ -1,0 +1,28 @@
+import { Urbanist_500Medium } from '@expo-google-fonts/urbanist/500Medium'
+import { Urbanist_600SemiBold } from '@expo-google-fonts/urbanist/600SemiBold'
+import { Urbanist_700Bold } from '@expo-google-fonts/urbanist/700Bold'
+import Feather from '@expo/vector-icons/Feather'
+import { useFonts } from 'expo-font'
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { ActivityIndicator, View } from 'react-native'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import { useIsDark, useTheme } from '../src/design/theme'
+import { Provider } from '../src/state'
+
+const Loading = () => <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator accessibilityLabel="Loading eaves" /></View>
+
+function Root() {
+  const c = useTheme()
+  const dark = useIsDark()
+  return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+    <StatusBar style={dark ? 'light' : 'dark'} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade' }} />
+  </SafeAreaView>
+}
+
+export default function Layout() {
+  const [ready, failed] = useFonts({ Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold, ...Feather.font })
+  if (!ready && !failed) return <Loading />
+  return <SafeAreaProvider><Provider fallback={<Loading />}><Root /></Provider></SafeAreaProvider>
+}

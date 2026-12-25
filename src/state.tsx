@@ -1,0 +1,102 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene } from './content/phrases'
+import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core/data'
+import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from './core/learn'
+import { isLang, LANGUAGES, PLACES, type Lang } from './core/places'
+import { setKey } from './providers/sarvam'
+import { clearKey, loadKey, saveKey } from './platform/secret'
+import { loadData, saveData, wipeData } from './platform/storage'
+import { clearDownloads } from './platform/downloads'
+
+const LANGS = Object.keys(LANGUAGES) as Lang[]
+export const MASTERED = 0.9
+
+function useStore() {
+  const [data, setData] = useState<Data | null>(null)
+  const [hasKey, setHasKey] = useState(false)
+  const [storageError, setStorageError] = useState('')
+  /** False after a failed or unreadable load, so we never write over data we could not read. */
+  const [canSave, setCanSave] = useState(true)
+  useEffect(() => {
+    void (async () => {
+      const key = await loadKey().catch(() => '')
+      setKey(key); setHasKey(!!key)
+      try {
+        const raw = await loadData()
+        const saved = parseData(raw)
+        if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
+        setData(saved ?? EMPTY)
+      } catch {
+        setCanSave(false); setStorageError('This device is not letting eaves read or save progress.')
+        setData(EMPTY)
+      }
+    })()
+  }, [])
+  useEffect(() => { if (data && canSave) void saveData(JSON.stringify(data)).catch(() => setStorageError('Could not save your progress.')) }, [data, canSave])
+
+  const belief = useMemo(() => data ? believe(PLACES[data.profile.place] ?? {}, LANGS, data.heard) : [], [data?.profile.place, data?.heard])
+  if (!data) return null
+
+  const update = (fn: (d: Data) => Partial<Data>) => setData(d => ({ ...d!, ...fn(d!) }))
+  const lang: Lang = data.profile.target || belief[0]!.lang
+  const skill = (id: string, mode: Mode) => data.skills[`${lang}:${id}:${mode}`]
+  const mastery = (id: string, mode: Mode) => skill(id, mode)?.p ?? BKT.start
+  const said = (p: Phrase): Said | undefined => PACKS[lang]?.[p.id] ?? data.book[`${lang}:${p.id}`]
+  /** Tried at least once and not yet solid. */
+  const due = (id: string) => (['recognise', 'produce'] as Mode[]).some(m => (skill(id, m)?.tries ?? 0) > 0 && mastery(id, m) < MASTERED)
+  const goalScenes = data.profile.purposes.flatMap(p => PURPOSES[p]?.scenes ?? [])
+  const mine = data.attempts.filter(a => a.lang === lang)
+
+  function recommend(random = Math.random): { scene: Scene; why: string } {
+    const last = mine.at(-1)?.scene
+    const info = SCENE_IDS.map(scene => {
+      const inScene = PHRASES.filter(p => p.scene === scene)
+      return { scene, due: inScene.filter(p => due(p.id)).length, total: inScene.length, goal: goalScenes.includes(scene), last: scene === last }
+    })
+    // Every third episode, go straight to whatever is weakest so easy scenes cannot crowd it out.
+    const weakest = [...info].sort((a, b) => b.due - a.due)[0]!
+    const scene = weakest.due && mine.length % 3 === 2 ? weakest.scene : pickScene(info, data!.scenes[lang] ?? {}, random)
+    const s = info.find(i => i.scene === scene)!
+    const why = s.due ? `${s.due} ${SCENES[scene].toLowerCase()} phrase${s.due > 1 ? 's are' : ' is'} due for review.`
+      : s.goal ? 'It fits what you came here for.' : 'You have not tried it much yet.'
+    return { scene, why }
+  }
+
+  return {
+    data, update, belief, lang, hasKey, storageError, mastery, said, due, recommend,
+    introduced: new Set(mine.map(a => a.id)).size,
+    mastered: PHRASES.filter(p => mastery(p.id, 'produce') >= MASTERED || mastery(p.id, 'recognise') >= MASTERED).length,
+    dueCount: PHRASES.filter(p => due(p.id)).length,
+    streak: streak([...new Set(data.attempts.map(a => dayKey(a.at)))], dayKey(Date.now())),
+    /** An answer given after a reveal is recorded but never counts as remembering it. */
+    practise(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false) {
+      update(d => {
+        const k = `${lang}:${id}:${mode}`, at = Date.now()
+        const was = d.skills[k] ?? { p: BKT.start, tries: 0, last: 0, v: BKT.version }
+        const good = correct && !assisted
+        const beta = (scene && d.scenes[lang]?.[scene]) || { a: 1, b: 1 }
+        return {
+          skills: { ...d.skills, [k]: { p: assisted && correct ? was.p : trace(was.p, good), tries: was.tries + 1, last: at, v: BKT.version } },
+          attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at }].slice(-1000),
+          scenes: scene ? { ...d.scenes, [lang]: { ...d.scenes[lang], [scene]: { a: beta.a + +good, b: beta.b + +!good } } } : d.scenes,
+        }
+      })
+    },
+    heardClip(h: Hearing, transcript: string) {
+      update(d => ({
+        heard: [...d.heard, h].slice(-20),
+        words: isLang(h.language) ? { ...d.words, [h.language]: countWords(d.words[h.language] ?? {}, transcript) } : d.words,
+      }))
+    },
+    async useKey(key: string, remember: boolean) { setKey(key); await saveKey(key.trim(), remember); setHasKey(!!key.trim()) },
+    async dropKey() { setKey(''); await clearKey(); setHasKey(false) },
+    async erase() { setKey(''); await clearKey(); setHasKey(false); await wipeData(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+  }
+}
+export type Store = NonNullable<ReturnType<typeof useStore>>
+const Ctx = createContext<Store | null>(null)
+export const useApp = () => useContext(Ctx)!
+export function Provider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+  const store = useStore()
+  return store ? <Ctx.Provider value={store}>{children}</Ctx.Provider> : <>{fallback}</>
+}

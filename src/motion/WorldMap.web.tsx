@@ -1,0 +1,41 @@
+import { useEffect, useRef } from 'react'
+import { CITIES, eachLand, flat, MANILA } from './geo'
+import { useReducedMotion } from './useReducedMotion'
+
+/** Dotted world with light travelling from Manila to Indian cities. */
+export function WorldMap({ width }: { width: number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const reduced = useReducedMotion()
+  const height = Math.round(width * 0.5)
+  useEffect(() => {
+    const canvas = ref.current!, ratio = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = width * ratio; canvas.height = height * ratio
+    const g = canvas.getContext('2d')!
+    g.setTransform(ratio, 0, 0, ratio, 0, 0)
+    // A closer view of Asia on narrow screens.
+    const [left, right] = width < 560 ? [0.66, 0.86] : [0, 1]
+    const zoom = 1 / (right - left)
+    const at = (lon: number, lat: number) => { const p = flat(lon, lat); return { x: (p.x - left) * zoom * width, y: height / 2 + (p.y - (zoom > 1 ? flat(0, 20).y : 0.5)) * width * 0.4 * zoom } }
+    const dot = (x: number, y: number, r: number, color: string) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+    let frame = 0
+    const draw = (time: number) => {
+      g.clearRect(0, 0, width, height)
+      eachLand((lon, lat) => { const p = at(lon, lat); if (p.x > -5 && p.x < width + 5) dot(p.x, p.y, Math.max(0.9, (width * zoom) / 620), 'rgba(160,165,175,0.55)') })
+      const from = at(...MANILA)
+      CITIES.forEach(([, lon, lat], i) => {
+        const to = at(lon, lat)
+        const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - Math.abs(from.x - to.x) * 0.35 - i * 4
+        g.strokeStyle = 'rgba(217,236,91,0.35)'; g.lineWidth = 1
+        g.beginPath(); g.moveTo(from.x, from.y); g.quadraticCurveTo(mx, my, to.x, to.y); g.stroke()
+        const t = reduced ? 1 : (time / 2600 + i / CITIES.length) % 1
+        const x = (1 - t) ** 2 * from.x + 2 * (1 - t) * t * mx + t * t * to.x, y = (1 - t) ** 2 * from.y + 2 * (1 - t) * t * my + t * t * to.y
+        g.shadowColor = '#D9EC5B'; g.shadowBlur = 12; dot(x, y, 2.5, '#FFFFFF'); dot(to.x, to.y, 2.5, '#D9EC5B'); g.shadowBlur = 0
+      })
+      g.shadowColor = '#FFFFFF'; g.shadowBlur = 14; dot(from.x, from.y, 3.5, '#FFFFFF'); g.shadowBlur = 0
+      if (!reduced) frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [width, reduced])
+  return <canvas ref={ref} role="img" aria-label="A dotted world map with lines of light from Manila to Delhi, Mumbai, Chennai, Kolkata and Bengaluru" style={{ width, height, display: 'block' }} />
+}

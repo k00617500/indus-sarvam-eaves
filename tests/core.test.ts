@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import { denoise, toWav } from '../src/core/denoise'
+import { PACK_LANGS, PACKS, PHRASES, SCENE_IDS } from '../src/content/phrases'
+import { EMPTY, parseData } from '../src/core/data'
+import { detectScript } from '../src/core/script'
+import { SPOTS } from '../src/core/places'
+import { BKT, believe, countWords, nearest, pickScene, seeded as rng, similarity, streak, topWords, trace, type SceneInfo } from '../src/core/learn'
+
+const seeded = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647
+
+describe('noise removal', () => {
+  const rate = 16000, random = seeded(5)
+  const speech = Float32Array.from({ length: rate * 2 }, (_, i) =>
+    i > rate / 2 && i < rate * 1.5 ? 0.5 * Math.sin((2 * Math.PI * 440 * i) / rate) : 0)
+  const noisy = speech.map(v => v + (random() - 0.5) * 0.1)
+  const error = (a: Float32Array, from = 0, to = a.length) =>
+    a.slice(from, to).reduce((s, v, i) => s + (v - speech[from + i]!) ** 2, 0)
+  it('takes out most of the hiss and keeps the tone', () => {
+    const out = denoise(noisy)
+    expect(out.length).toBe(noisy.length)
+    expect(error(out, 0, rate / 2)).toBeLessThan(error(noisy, 0, rate / 2) * 0.2)
+    expect(error(out)).toBeLessThan(error(noisy) * 0.5)
+  })
+  it('writes a WAV header', () => {
+    const bytes = new Uint8Array(toWav(new Float32Array(10), rate))
+    expect(bytes.length).toBe(64)
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('RIFF')
+  })
+})
+
+describe('language belief', () => {
+  const langs = ['hi-IN', 'ta-IN', 'kn-IN'] as const
+  it('starts from the place and follows the evidence', () => {
+    const prior = { 'kn-IN': 0.6, 'hi-IN': 0.2 }
+    expect(believe(prior, langs, [])[0]!.lang).toBe('kn-IN')
+    const after = believe(prior, langs, [{ language: 'ta-IN', probability: 0.95 }, { language: 'ta-IN', probability: 0.9 }])
+    expect(after[0]!.lang).toBe('ta-IN')
+    expect(after.reduce((a, b) => a + b.p, 0)).toBeCloseTo(1)
+  })
+})
+
+describe('learning', () => {
+  it('follows the Bayesian Knowledge Tracing formula', () => {
+    // prior .2: right = .18/(.18+.16), then add the chance of learning
+    const right = 0.18 / (0.18 + 0.16), wrong = 0.02 / (0.02 + 0.64)
+    expect(trace(BKT.start, true)).toBeCloseTo(right + (1 - right) * 0.12, 10)
+    expect(trace(BKT.start, false)).toBeCloseTo(wrong + (1 - wrong) * 0.12, 10)
+  })
+  it('stays a probability at the edges and with bad input', () => {
+    for (const p of [0, 1, -3, 9, NaN]) for (const ok of [true, false]) {
+      expect(trace(p, ok)).toBeGreaterThanOrEqual(0)
+      expect(trace(p, ok)).toBeLessThanOrEqual(1)
+    }
+  })
+  const scene = (name: 'a' | 'b', extra: Partial<SceneInfo<'a' | 'b'>> = {}): SceneInfo<'a' | 'b'> => ({ scene: name, due: 0, total: 6, goal: false, last: false, ...extra })
+  const count = (info: SceneInfo<'a' | 'b'>[], posteriors = {}) => {
+    const random = rng(11), seen = { a: 0, b: 0 }
+    for (let i = 0; i < 500; i++) seen[pickScene(info, posteriors, random)]++
+    return seen
+  }
+  it('mostly picks the weakest scene', () => {
+    expect(count([scene('a'), scene('b')], { a: { a: 10, b: 2 }, b: { a: 2, b: 10 } }).b).toBeGreaterThan(480)
+  })
+  it('leans toward goals and due phrases, away from the scene just done', () => {
+    expect(count([scene('a'), scene('b', { goal: true })]).b).toBeGreaterThan(300)
+    expect(count([scene('a'), scene('b', { due: 5 })]).b).toBeGreaterThan(350)
+    expect(count([scene('a', { last: true }), scene('b')]).b).toBeGreaterThan(350)
+  })
+  it('repeats with the same seed', () => {
+    const run = () => { const r = rng(3); return Array.from({ length: 20 }, () => pickScene([scene('a'), scene('b')], {}, r)).join('') }
+    expect(run()).toBe(run())
+  })
+  it('scores speech against the phrase in any script', () => {
+    expect(similarity('यह कितने का है', 'यह कितने का है?')).toBe(1)
+    expect(similarity('यह कितना है', 'यह कितने का है?')).toBeGreaterThan(0.6)
+    expect(similarity('नमस्ते', 'யார்')).toBe(0)
+  })
+  it('keeps count of words heard', () => {
+    const counts = countWords(countWords({}, 'कितना पैसा'), 'पैसा दो')
+    expect(topWords(counts)).toEqual([['पैसा', 2]])
+  })
+  it('has every built-in phrase in every pack, in the right script', () => {
+    expect(SCENE_IDS.every(id => PHRASES.filter(p => p.scene === id).length >= 4)).toBe(true)
+    for (const lang of PACK_LANGS) for (const p of PHRASES) {
+      const line = PACKS[lang]![p.id]!
+      expect(line.roman.length, `${lang} ${p.id}`).toBeGreaterThan(1)
+      expect(detectScript(line.native.replace('UPI', ''))!.langs, `${lang} ${p.id}`).toContain(lang)
+    }
+  })
+})
+
+describe('scripts and saved data', () => {
+  it('names the script without claiming the language', () => {
+    expect(detectScript('कहाँ है')!.langs).toEqual(['hi-IN', 'mr-IN'])
+    expect(detectScript('EXIT')!.langs).toEqual([])
+    expect(detectScript('123 !')).toBeNull()
+  })
+  it('rejects files that are not our data and drops broken entries', () => {
+    expect(parseData('{"a":1}')).toBeNull()
+    expect(parseData('not json')).toBeNull()
+    const d = parseData(JSON.stringify({ ...EMPTY, saved: [{ native: 1 }], profile: { ...EMPTY.profile, place: 'Mars', target: 'xx' } }))!
+    expect(d.saved).toEqual([])
+    expect(d.profile.place).toBe('Delhi')
+    expect(d.profile.target).toBe('')
+    expect(parseData(JSON.stringify(EMPTY))).toEqual(EMPTY)
+  })
+})
+
+describe('place and streak', () => {
+  it('finds the nearest known city from GPS', () => {
+    expect(nearest(SPOTS, 13.0, 80.2).spot.place).toBe('Chennai (Tamil Nadu)')
+    expect(nearest(SPOTS, 14.6, 121.0).km).toBeGreaterThan(400)
+  })
+  it('counts days in a row', () => {
+    expect(streak(['2026-12-23', '2026-12-24', '2026-12-25'], '2026-12-25')).toBe(3)
+    expect(streak(['2026-12-23', '2026-12-24'], '2026-12-25')).toBe(2)
+    expect(streak(['2026-12-20'], '2026-12-25')).toBe(0)
+  })
+})

@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
+import { LANGUAGES } from '../../src/core/places'
+import { Button, Card, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { PhraseRow } from '../../src/features/PhraseRow'
+import { useSay } from '../../src/features/useSay'
+import { useApp } from '../../src/state'
+
+export default function Phrasebook() {
+  const app = useApp()
+  const { say, error } = useSay()
+  const [q, setQ] = useState('')
+  const [onlySaved, setOnlySaved] = useState(false)
+  const lang = app.lang
+  const saved = app.data.saved.filter(s => s.lang === lang)
+  const has = (native: string) => saved.some(s => s.native === native)
+  const toggle = (native: string, roman: string, meaning: string) => app.update(d => ({
+    saved: has(native) ? d.saved.filter(s => !(s.native === native && s.lang === lang)) : [...d.saved, { native, roman, meaning, lang, at: Date.now() }],
+  }))
+  const match = (text: string) => text.toLowerCase().includes(q.trim().toLowerCase())
+  return (
+    <Screen title="Phrasebook" lead={`${LANGUAGES[lang]} · works offline once loaded`}>
+      <Field label="Search in English or Filipino" value={q} onChangeText={setQ} />
+      <Row>
+        <Button label="All" selected={!onlySaved} onPress={() => setOnlySaved(false)} />
+        <Button label={`Saved (${saved.length})`} selected={onlySaved} onPress={() => setOnlySaved(true)} />
+      </Row>
+      <Note text="Built-in phrases are polite forms and have not yet been checked by native speakers." />
+      <Note text={error} bad />
+      {onlySaved ? (saved.length ? <Card>{saved.filter(s => match(s.meaning)).map(s => <PhraseRow key={s.native} {...s} saved onSave={() => toggle(s.native, s.roman, s.meaning)} onHear={() => say(s.native, lang)} />)}</Card>
+        : <Card><T>Nothing saved yet. Tap the bookmark on a phrase, or save words after listening.</T></Card>)
+        : SCENE_IDS.map(scene => {
+          const rows = PHRASES.filter(p => p.scene === scene && app.said(p) && (match(p.en) || match(p.fil)))
+          return rows.length ? <Card key={scene}>
+            <T kind="heading">{SCENES[scene]}</T>
+            {rows.map(p => { const line = app.said(p)!; return <PhraseRow key={p.id} {...line} meaning={`${p.en} · ${p.fil}`} saved={has(line.native)} onSave={() => toggle(line.native, line.roman, p.en)} onHear={() => say(line.native, lang)} /> })}
+          </Card> : null
+        })}
+      {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>No built-in {LANGUAGES[lang]} pack. Open Learn to translate scenes with your Sarvam key.</T></Card>}
+    </Screen>)
+}
