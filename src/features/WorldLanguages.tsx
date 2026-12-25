@@ -4,7 +4,8 @@ import { nameOf } from '../core/languages'
 import { canVoice } from '../core/support'
 import { AREAS, countryName, HEARD, searchWorld, WORLD } from '../core/world'
 import { useTheme } from '../design/theme'
-import { Button, Card, Field, Row, T } from '../design/ui'
+import { Button, Card, Row, T } from '../design/ui'
+import { SearchBar } from './SearchBar'
 
 function support(iso: string) {
   const code = HEARD[iso]
@@ -24,7 +25,7 @@ export function WorldLanguages() {
       <T kind="eyebrow">World directory</T>
       <T kind="heading">{WORLD.length.toLocaleString('en')} languages</T>
       <T kind="small">Search by country or region offline. With Sarvam, Eaves can listen to and translate {Object.keys(HEARD).length} of them today, and says so beside each one.</T>
-      <Field label="Search by language, country or ISO code" value={query} onChangeText={t => { setQuery(t); setShown(12) }} placeholder="Cebuano, Kenya, tgl…" />
+      <SearchBar label="Search by language, country or ISO code" value={query} onChange={t => { setQuery(t); setShown(12) }} placeholder="Cebuano, Kenya, tgl…" />
       <Row>
         <Button label="All regions" selected={!area} onPress={() => pick('')} />
         {AREAS.map(a => <Button key={a} label={a} selected={area === a} onPress={() => pick(a)} />)}

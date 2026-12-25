@@ -8,7 +8,7 @@ import { T, Wordmark, type Icon } from '../../src/design/ui'
 import { useApp } from '../../src/state'
 
 const NAV: [Href, string, Icon, string[]][] = [
-  ['/app', 'Discover', 'compass', ['/app', '/app/listen', '/app/scan', '/app/explore', '/app/journal']],
+  ['/app', 'Discover', 'compass', ['/app', '/app/listen', '/app/scan', '/app/explore', '/app/journal', '/app/community']],
   ['/app/translate', 'Translate', 'repeat', ['/app/translate']],
   ['/app/learn', 'Learn', 'book-open', ['/app/learn', '/app/phrasebook']],
   ['/app/progress', 'Progress', 'bar-chart-2', ['/app/progress']],

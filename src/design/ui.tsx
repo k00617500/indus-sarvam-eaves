@@ -105,9 +105,9 @@ export function Bar({ value, label }: { value: number; label: string }) {
 }
 
 /** Side by side on a wide screen, stacked on a narrow one. */
-export function Columns({ children, side }: { children: ReactNode; side: ReactNode }) {
+export function Columns({ children, side, sideFirst }: { children: ReactNode; side: ReactNode; /** On a narrow screen, put the side above. */ sideFirst?: boolean }) {
   const wide = useWindowDimensions().width >= 1120
-  return <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
+  return <View style={{ flexDirection: wide ? 'row' : sideFirst ? 'column-reverse' : 'column', gap: wide ? 28 : 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
     <View style={{ flex: wide ? 1 : undefined, gap: 16, minWidth: 0 }}>{children}</View>
     <View style={{ flex: wide ? 1 : undefined, gap: 16, minWidth: 0 }}>{side}</View>
   </View>

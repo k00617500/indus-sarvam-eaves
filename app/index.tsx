@@ -80,7 +80,7 @@ export default function Landing() {
       </View>
       <Reveal index={1} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
         <Globe size={wide ? page * .43 : Math.min(296, page)} />
-        {Platform.OS === 'web' && <T kind="small">Drag the globe to spin it</T>}
+        {Platform.OS === 'web' && <T kind="small">Drag to spin, click a dot to see how they say hello</T>}
       </Reveal>
     </View>
     <HelloTicker />

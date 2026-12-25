@@ -61,6 +61,7 @@ export default function Discover() {
         <Button kind="primary" icon="arrow-right" label={`Start ${minutes} minutes`} onPress={() => router.push({ pathname: '/app/learn', params: { scene: next.scene } })} />
       </Card>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 0, paddingHorizontal: 6 }}>
+        {link('Community', 'message-circle', '/app/community')}
         {link('Phrasebook', 'book', '/app/phrasebook')}
         {link('Places and languages', 'map', '/app/explore')}
       </View>

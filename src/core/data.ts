@@ -13,6 +13,8 @@ export interface Profile {
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
   /** A small photo kept on this device. */
   avatar?: string
+  /** Random secret that proves a public handle is yours. Made only when you first share. */
+  account?: string
 }
 export interface Data {
   version: 2
@@ -66,6 +68,7 @@ export function parseData(json: string | null): Data | null {
   const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter(isLang) : []
   profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
   if (profile.avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar)) delete profile.avatar
+  if (profile.account && !/^[a-f0-9]{48}$/.test(profile.account)) delete profile.account
   if (typeof profile.native !== 'string') profile.native = ''
   profile.also = Array.isArray(profile.also) ? [...new Set(profile.also.filter(k => typeof k === 'string' && k !== profile.native))] : []
   if (!Array.isArray(profile.purposes)) profile.purposes = []

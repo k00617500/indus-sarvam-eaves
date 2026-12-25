@@ -2,7 +2,7 @@
 import { canTranslate } from '../core/support'
 /** Same origin on the live site. The local preview and the phone app point at the live gateway. */
 const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-six.vercel.app'
-const API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname) ? '' : LIVE) + '/api'
+export const API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname) ? '' : LIVE) + '/api'
 
 export class SarvamError extends Error {
   constructor(message: string, public status: number) { super(message) }

@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
 import { isIndian, LANGUAGES } from '../../src/core/places'
 import { canVoice, sarvamCode } from '../../src/core/support'
+import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
 import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { useRecording } from '../../src/features/useRecording'
@@ -45,7 +46,7 @@ export default function Learn() {
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
     <Screen width={1080} eyebrow="Practise" title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
-      <Columns side={<>
+      <Columns sideFirst side={<>
       {missing.length > 0 ? <Card>
         <T>There is no built-in {LANGUAGES[app.lang]} pack yet.</T>
           <Button kind="primary" icon="download" label={busy ? 'Getting phrases…' : 'Translate these with Sarvam'} disabled={busy} onPress={load} />
@@ -65,9 +66,7 @@ export default function Learn() {
         {kind === 'match' && <Match key={app.lang + scene} scene={scene} />}
       </>}
       </>}>
-      <Row>
-        {SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => pick(s, '')} />)}
-      </Row>
+      <Path scene={scene} onPick={s => pick(s, '')} />
       <Row>
         <Button icon="shuffle" label="Choose for me" onPress={() => { const n = app.recommend(); pick(n.scene, n.why) }} />
         <Button icon="book" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} />
@@ -262,4 +261,28 @@ function Test({ scene }: { scene: Scene }) {
       setPicks([...picks, o.id])
     }} />)}
   </Card>
+}
+
+/** A winding path of scenes. A node fills as its phrases become solid and gets a tick when all are. */
+function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
+  const app = useApp()
+  const c = useTheme()
+  const xp = app.data.attempts.filter(a => a.lang === app.lang && a.correct && !a.assisted).length * 10
+  return <View style={{ gap: 6 }}>
+    <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><T kind="label">{app.streak} day streak</T></Row>
+    {SCENE_IDS.map((s, i) => {
+      const list = PHRASES.filter(p => p.scene === s)
+      const level = list.reduce((sum, p) => sum + Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')), 0) / list.length
+      const done = list.every(p => Math.max(app.mastery(p.id, 'produce'), app.mastery(p.id, 'recognise')) >= MASTERED)
+      const on = s === scene
+      return <Pressable key={s} accessibilityRole="button" accessibilityLabel={SCENES[s]} accessibilityState={{ selected: on }} onPress={() => onPick(s)}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: [0, 28, 48, 28][i % 4], opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ width: 56, height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft, borderWidth: 2, borderColor: on ? c.accent : c.line }}>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.round(level * 100)}%`, backgroundColor: c.tint }} />
+          <Glyph name={done ? 'check' : on ? 'play' : 'star'} size={20} color={on || done ? c.accent : c.muted} />
+        </View>
+        <View style={{ flex: 1 }}><T kind={on ? 'strong' : 'body'}>{SCENES[s]}</T><T kind="small">{done ? 'Complete' : `${Math.round(level * 100)}% solid`}</T></View>
+      </Pressable>
+    })}
+  </View>
 }

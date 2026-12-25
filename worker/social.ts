@@ -1,0 +1,75 @@
+/** Rules for the public feed and leaderboard. Pure, so they can be tested; storage is in api/social.ts. */
+export interface Reply { id: string; by: string; owner: string; text: string; at: number }
+export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[] }
+export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; at: number }
+export interface Feed { names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
+export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
+
+export interface Action { type: string; handle?: string; text?: string; language?: string; phrase?: string; id?: string; solid?: number; answers?: number; streak?: number }
+
+const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, max) : '')
+const count = (n: unknown, max: number) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : null)
+const toggle = (list: string[], who: string) => (list.includes(who) ? list.filter(x => x !== who) : [...list, who].slice(-500))
+
+/** Returns the new feed, or a short reason it was refused. `owner` is derived from the device secret, `visitor` from the address. */
+export function apply(feed: Feed, a: Action, owner: string, visitor: string, now: number): Feed | string {
+  const writes = feed.writes.filter(([t]) => now - t < 86_400_000)
+  if (writes.filter(([t, v]) => v === visitor && now - t < 60_000).length >= 20) return 'minute'
+  if (writes.length >= 2000) return 'day'
+  const handle = clean(a.handle, 24).replace(/^@/, '')
+  if (!/^[\p{L}\p{M}\p{N}_]{2,24}$/u.test(handle)) return 'handle'
+  const key = handle.toLowerCase()
+  if (feed.names[key] && feed.names[key] !== owner) return 'taken'
+  const next: Feed = { names: { ...feed.names, [key]: owner }, posts: feed.posts, board: feed.board, writes: [...writes, [now, visitor]] }
+  if (Object.keys(next.names).length > 5000) return 'full'
+  const change = (fn: (p: PublicPost) => PublicPost | null) => {
+    if (!feed.posts.some(p => p.id === a.id)) return 'gone'
+    next.posts = feed.posts.flatMap(p => (p.id === a.id ? [fn(p)].filter((x): x is PublicPost => !!x) : [p]))
+    return next
+  }
+  const id = now.toString(36) + owner.slice(0, 6)
+  if (a.type === 'post') {
+    const text = clean(a.text, 500), phrase = clean(a.phrase, 300)
+    if (!text && !phrase) return 'empty'
+    next.posts = [{ id, by: handle, owner, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...feed.posts].slice(0, 300)
+    return next
+  }
+  if (a.type === 'like') return change(p => ({ ...p, likes: toggle(p.likes, owner) }))
+  if (a.type === 'repost') return change(p => ({ ...p, reposts: toggle(p.reposts, owner) }))
+  if (a.type === 'reply') {
+    const text = clean(a.text, 300)
+    return text ? change(p => ({ ...p, replies: [...p.replies, { id, by: handle, owner, text, at: now }].slice(-50) })) : 'empty'
+  }
+  if (a.type === 'report') return change(p => ({ ...p, reports: p.reports.includes(visitor) ? p.reports : [...p.reports, visitor] }))
+  if (a.type === 'delete') {
+    if (feed.posts.find(p => p.id === a.id)?.owner !== owner) return 'not-yours'
+    return change(() => null)
+  }
+  if (a.type === 'score') {
+    const solid = count(a.solid, 5000), answers = count(a.answers, 100_000), streak = count(a.streak, 3660)
+    if (solid === null || answers === null || streak === null) return 'score'
+    next.board = [...feed.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, at: now }]
+      .sort((x, y) => y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
+    return next
+  }
+  if (a.type === 'leave') {
+    next.posts = feed.posts.filter(p => p.owner !== owner).map(p => ({ ...p, replies: p.replies.filter(r => r.owner !== owner), likes: p.likes.filter(x => x !== owner), reposts: p.reposts.filter(x => x !== owner) }))
+    next.board = feed.board.filter(s => s.owner !== owner)
+    next.names = Object.fromEntries(Object.entries(next.names).filter(([, o]) => o !== owner))
+    return next
+  }
+  return 'type'
+}
+
+/** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
+export function view(feed: Feed, owner: string) {
+  return {
+    posts: feed.posts.filter(p => p.reports.length < 3).slice(0, 100).map(p => ({
+      id: p.id, by: p.by, text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
+      likes: p.likes.length, liked: p.likes.includes(owner), reposts: p.reposts.length, reposted: p.reposts.includes(owner),
+      replies: p.replies.map(r => ({ id: r.id, by: r.by, text: r.text, at: r.at })),
+    })),
+    board: feed.board.slice(0, 50).map(s => ({ by: s.by, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
+  }
+}
+export type FeedView = ReturnType<typeof view>

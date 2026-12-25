@@ -6,6 +6,7 @@ import { Image, Platform, Text, View } from 'react-native'
 import { pinLabel, type Point } from '../core/map'
 import { useTheme } from '../design/theme'
 import { Avatar } from './Avatar'
+import { SearchBar } from './SearchBar'
 import { clearDraft, peekPost, postText, readPost, tagsIn, type Post } from '../core/posts'
 import { LANGUAGES } from '../core/places'
 import { Button, Card, Field, Note, Row, T } from '../design/ui'
@@ -129,7 +130,7 @@ export function Journal() {
     </Card>
     <Row style={{justifyContent:'space-between'}}><T kind="heading">Your threads</T>
       <Button icon="upload" label="Open post file" disabled={busy} onPress={() => void importPost()} /></Row>
-    {posts.length > 1 && <Field label="Search threads" value={query} onChangeText={setQuery} placeholder="Words, #tags or @people" />}
+    {posts.length > 1 && <SearchBar label="Search threads" value={query} onChange={setQuery} placeholder="Words, #tags or @people" />}
     {tags.length > 0 && <Row>{tags.map(t => <Button key={t} label={t} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Row>}
     <Note text={note} />
     {incoming && <Card tone="soft">
