@@ -13,7 +13,7 @@ export const mercator = (lon: number, lat: number) => {
   return { x: (lon + 180) / 360, y: 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) }
 }
 export const tileUrl = (dark: boolean, labels: boolean, z: number, x: number, y: number) =>
-  `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/${dark ? 'dark' : 'light'}_${labels ? 'all' : 'nolabels'}/${z}/${x}/${y}@2x.png?key=${encodeURIComponent(KEY)}`
+  `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/${labels ? (dark ? 'dark_all' : 'rastertiles/voyager') : dark ? 'dark_nolabels' : 'light_nolabels'}/${z}/${x}/${y}@2x.png?key=${encodeURIComponent(KEY)}`
 
 /** One CARTO map square, averaged down to a grid of blocks. Without CARTO the blocks come from the built-in land outline. */
 export function PixelTile({ z, x, y, left, top, size, cell = 8 }: { z: number; x: number; y: number; left: number; top: number; size: number; cell?: number }) {

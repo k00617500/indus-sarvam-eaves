@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
 import { tagsIn } from '../core/posts'
 import { useTheme } from '../design/theme'
 import { Button, Card, Field, Note, Row, T, Chips } from '../design/ui'
@@ -7,6 +7,8 @@ import { act, loadFeed, newSecret, type FeedView } from '../providers/social'
 import type { Action } from '../../worker/social'
 import { useApp } from '../state'
 import { Avatar } from './Avatar'
+import { LANGUAGES } from '../core/places'
+import { act as move } from '../motion/fx'
 import { SearchBar } from './SearchBar'
 
 function Rich({ text, onTag }: { text: string; onTag: (t: string) => void }) {
@@ -28,6 +30,7 @@ export function Community() {
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(handle)
   const [text, setText] = useState('')
+  const [sort, setSort] = useState<'new' | 'top'>('new')
   const [query, setQuery] = useState('')
   const [replying, setReplying] = useState('')
   const [reply, setReply] = useState('')
@@ -54,7 +57,15 @@ export function Community() {
 
   const q = query.trim().toLowerCase()
   const shown = (feed?.posts ?? []).filter(p => !q || [p.by, p.text, p.phrase, p.language, ...p.replies.map(r => r.by + ' ' + r.text)].join(' ').toLowerCase().includes(q))
-  const tags = tagsIn((feed?.posts ?? []).map(p => p.text)).filter(t => t.startsWith('#')).slice(0, 8)
+  const said = (feed?.posts ?? []).map(p => [p.text, ...p.replies.map(r => r.text)].join(' ').toLowerCase())
+  const uses = (t: string) => said.filter(x => new RegExp(t + '(?![\\p{L}\\p{M}\\p{N}_])', 'u').test(x)).length
+  const popular = tagsIn(said).filter(t => t.startsWith('#')).slice(0, 10)
+  /** Starting points, named as suggestions so they are never mistaken for real activity. */
+  const starters = [`#Learn${LANGUAGES[app.lang].replace(/[^\p{L}]/gu, '')}`, '#PhraseOfTheDay', '#HeardToday', '#StreetSigns', '#MarketTalk', '#AskingTheWay', '#NewYearResolution', '#SarvamAI'].filter(t => !popular.includes(t.toLowerCase()))
+  const people = [...(feed?.posts ?? []).reduce((m, p) => m.set(p.by, (m.get(p.by) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 5)
+  if (sort === 'top') shown.sort((a, b) => b.likes + b.reposts + b.replies.length - (a.likes + a.reposts + a.replies.length) || b.at - a.at)
+  const addTag = (t: string) => setText(v => (v.toLowerCase().includes(t.toLowerCase()) || v.length + t.length > 498 ? v : (v.trimEnd() + ' ' + t).trimStart() + ' '))
+  const tweet = (words: string) => void Linking.openURL('https://x.com/intent/post?text=' + encodeURIComponent(words + ' @SarvamAI @SarvamForDevs #SarvamYearEndHackathon'))
   const mine = app.data.attempts
   return <>
     <Chips>
@@ -69,6 +80,8 @@ export function Community() {
       </View>
       {tab === 'feed' ? <>
         <Field label="Start a thread" multiline value={text} onChangeText={setText} maxLength={500} placeholder="What did you learn? Use #tags and @mentions" />
+        <T kind="small">{popular.length ? 'Tap a popular tag to add it' : 'Suggested tags. Tap one to add it'}</T>
+        <Chips>{(popular.length ? [...popular, ...starters].slice(0, 10) : starters).map(t => <Button key={t} label={t} onPress={() => addTag(t)} />)}</Chips>
         {latest && <Button icon="repeat" selected={attach} label={attach ? `Attached: ${latest.native.slice(0, 40)}` : 'Attach my last translation'} onPress={() => setAttach(!attach)} />}
         <Button kind="primary" sent={sent === 'post' ? 'Sent' : undefined} label={busy ? 'Posting…' : 'Post publicly'} disabled={sent !== 'post' && (busy || !(text.trim() || attach))} onPress={() => void send({ type: 'post', text, phrase: attach && latest ? latest.native : '', language: attach && latest ? latest.lang : '' }).then(ok => { if (ok) { setSent('post'); setText(''); setAttach(false) } })} />
         <T kind="small">Anyone using eaves can read what you post here, with your handle. Photos and your location are never sent.</T>
@@ -90,7 +103,9 @@ export function Community() {
     </Card>}
     {tab === 'feed' && <>
       <SearchBar label="Search the feed" value={query} onChange={setQuery} placeholder="Words, #tags or people" />
-      {tags.length > 0 && <Row>{tags.map(t => <Button key={t} label={t} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Row>}
+      {popular.length > 0 && <><T kind="heading">Popular tags</T><Chips>{popular.map(t => <Button key={t} label={`${t}  ${uses(t)}`} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Chips></>}
+      {people.length > 0 && <><T kind="heading">Most active</T><Chips>{people.map(([by, n]) => <Button key={by} label={`@${by}  ${n}`} selected={query === by.toLowerCase()} onPress={() => setQuery(query === by.toLowerCase() ? '' : by.toLowerCase())} />)}</Chips></>}
+      {shown.length > 1 && <View {...move('hop')} style={{ flexDirection: 'row', gap: 8 }}><Button label="Latest" selected={sort === 'new'} onPress={() => setSort('new')} /><Button label="Top" selected={sort === 'top'} onPress={() => setSort('top')} /></View>}
       {feed && !shown.length && <T kind="small">{q ? 'Nothing matches.' : 'No posts yet. Start the first thread.'}</T>}
       {shown.map(p => <Card key={p.id}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -106,6 +121,7 @@ export function Community() {
           <Button kind="plain" icon="heart" label={`${p.likes}`} selected={p.liked} disabled={busy} onPress={() => void send({ type: 'like', id: p.id })} />
           <Button kind="plain" icon="message-circle" label={`${p.replies.length}`} onPress={() => { setReplying(replying === p.id ? '' : p.id); setReply(`@${p.by} `) }} />
           <Button kind="plain" icon="repeat" label={`${p.reposts}`} selected={p.reposted} disabled={busy} onPress={() => void send({ type: 'repost', id: p.id })} />
+          {p.mine && <Button kind="plain" icon="twitter" label="Share on X" onPress={() => tweet([p.text, p.phrase].filter(Boolean).join(' ').slice(0, 180))} />}
           {p.mine ? <Button kind="plain" icon="trash-2" label="Delete" disabled={busy} onPress={() => void send({ type: 'delete', id: p.id }, 'Deleted.')} />
             : <Button kind="plain" icon="flag" label="Report" disabled={busy} onPress={() => void send({ type: 'report', id: p.id }, 'Reported.')} />}
         </Row>

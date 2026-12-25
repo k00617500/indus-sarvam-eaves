@@ -22,3 +22,11 @@ it('accepts only limited tasks with server-selected models', () => {
   expect(requestFor('/v2/chat/completions',sample)).toBeUndefined()
   expect(requestFor('/translate',{...sample,input:'x'.repeat(1001)})).toBeUndefined()
 })
+it('asks Prism only fixed questions about the words given', () => {
+  const task = requestFor('/decide', { input: 'bus stop kahaan hai', questions: 'other' } as never)!
+  const { model, state, questions } = task.body as { model: string; state: string; questions: Record<string, { criteria: object }> }
+  expect([task.path, model, state]).toEqual(['/v2/systemone', 'sarvam-prism', 'bus stop kahaan hai'])
+  expect(Object.keys(questions)).toEqual(['language', 'scene'])
+  expect(Object.keys(questions.language!.criteria)).toContain('hi-IN')
+  expect(Object.keys(questions.scene!.criteria)).toContain('none')
+})

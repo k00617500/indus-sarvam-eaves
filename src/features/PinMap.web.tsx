@@ -7,6 +7,8 @@ import { hasCarto, MapCredit, PixelTile, tileUrl } from '../motion/PixelTile'
 import { watchGps } from '../platform/gps'
 
 const SIZE = 256
+/** The built-in outline has no detail past this. */
+const MOST = hasCarto ? 18 : 5
 const toWorld = (p: Point, z: number) => {
   const n = SIZE * 2 ** z, s = Math.sin((Math.max(-85, Math.min(85, p.lat)) * Math.PI) / 180)
   return { x: ((p.lon + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n }
@@ -33,7 +35,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
     if (!live) return
     let active = true, cancel: (() => void) | undefined, first = true
     const fail = () => { if (active) { setLive(false); setError('Location unavailable. Allow GPS or click the map to drop a pin.') } }
-    void watchGps(p => { if (!active) return; setFix(p); if (first) { first = false; setCenter(p); setZoom(13) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
+    void watchGps(p => { if (!active) return; setFix(p); if (first) { first = false; setCenter(p); setZoom(Math.min(MOST, 13)) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
     return () => { active = false; cancel?.() }
   }, [live])
   const mid = toWorld(center, zoom)
@@ -45,7 +47,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
       const wx = ((tx % count) + count) % count
       tiles.push({ key: `${zoom}/${tx}/${ty}`, wx, ty, x: tx * SIZE - left, y: ty * SIZE - top })
     }
-  const go = (z: number) => setZoom(Math.max(1, Math.min(18, z)))
+  const go = (z: number) => setZoom(Math.max(1, Math.min(MOST, z)))
   const fingers = useRef(new Map<number, { x: number; y: number }>())
   const spread = useRef(0)
   const gap = () => { const [a, b] = [...fingers.current.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }
@@ -55,9 +57,10 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
   const pulled = useRef(0)
   wheel.current = e => {
     e.preventDefault()
+    if (drag.current) return
     pulled.current += e.deltaY
     if (Math.abs(pulled.current) < 60) return
-    const z = Math.max(1, Math.min(18, zoom + (pulled.current < 0 ? 1 : -1))), k = 2 ** (z - zoom)
+    const z = Math.max(1, Math.min(MOST, zoom + (pulled.current < 0 ? 1 : -1))), k = 2 ** (z - zoom)
     pulled.current = 0
     const r = board.current!.getBoundingClientRect(), px = e.clientX - r.left - width / 2, py = e.clientY - r.top - height / 2
     setCenter(toPoint((mid.x + px) * k - px, (mid.y + py) * k - py, z)); setZoom(z)
@@ -90,7 +93,7 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
           if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
           if (fingers.current.size > 1) {
             const now = gap()
-            if (now > spread.current * 1.4 || now < spread.current / 1.4) { go(zoom + (now > spread.current ? 1 : -1)); spread.current = now }
+            if (now > spread.current * 1.4 || now < spread.current / 1.4) { const up = now > spread.current; go(zoom + (up ? 1 : -1)); spread.current *= up ? 2 : .5 }
             return
           }
           const d = drag.current
@@ -102,6 +105,8 @@ export function PinMap({ pin, onPin }: { pin?: Point; onPin: (p?: Point) => void
         onPointerCancel={e => { fingers.current.delete(e.pointerId); drag.current = null }}
         onPointerUp={e => {
           fingers.current.delete(e.pointerId)
+          const rest = [...fingers.current.values()][0]
+          if (rest) { drag.current = { ...rest, from: mid, moved: true }; return }
           const d = drag.current; drag.current = null
           if (!d || d.moved) return
           const r = e.currentTarget.getBoundingClientRect()

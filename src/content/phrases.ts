@@ -1,11 +1,8 @@
+import { SCENES, type Scene } from './scenes'
 import { WORLD_ROWS } from './world/packs'
 import type { Lang } from '../core/places'
 
-export const SCENES = {
-  greet: 'Greetings and introductions', way: 'Directions', ride: 'Autos and buses', market: 'Market and bargaining',
-  food: 'Meals', stay: 'Rooms and landlords', follow: 'Instructions you will hear', help: 'Help and emergencies',
-} as const
-export type Scene = keyof typeof SCENES
+export { SCENES, type Scene } from './scenes'
 export const SCENE_IDS = Object.keys(SCENES) as Scene[]
 
 export interface Said { native: string; roman: string }

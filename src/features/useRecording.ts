@@ -7,6 +7,9 @@ import { useRecorder } from '../platform/audio'
 export function useRecording(onClip: (clip: Blob) => void, onError: (m: string) => void) {
   const rec = useRecorder(onClip, onError)
   const starting = useRef(false)
+  /** Changes whenever the person leaves or cancels, so a start still waiting for the tone is dropped. */
+  const token = useRef(0)
+  useEffect(() => () => { token.current++ }, [])
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     if (!rec.recording) return setSeconds(0)
@@ -18,6 +21,10 @@ export function useRecording(onClip: (clip: Blob) => void, onError: (m: string) 
     if (starting.current || rec.recording) return
     starting.current = true
     // Let the tone finish first, so it is not in the clip.
-    try { play('start'); await new Promise(r => setTimeout(r, 160)); await rec.start() } finally { starting.current = false }
-  }, stop: () => { rec.stop(); play('stop') } }
+    const mine = token.current
+    try {
+      play('start'); await new Promise(r => setTimeout(r, 160))
+      if (mine === token.current && AppState.currentState !== 'background') await rec.start()
+    } finally { starting.current = false }
+  }, stop: () => { token.current++; rec.stop(); play('stop') }, cancel: () => { token.current++; rec.cancel() } }
 }

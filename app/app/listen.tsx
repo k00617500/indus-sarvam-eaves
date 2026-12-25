@@ -3,7 +3,9 @@ import { SignalArt } from '../../src/motion/SignalArt'
 import { Swipe } from '../../src/motion/Swipe'
 import { Reveal } from '../../src/motion/Reveal'
 import { useState } from 'react'
-import { PACKS, PHRASES } from '../../src/content/phrases'
+import { View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { PACKS, PHRASES, SCENES, type Scene } from '../../src/content/phrases'
 import { topWords } from '../../src/core/learn'
 import { alternatives, usualFix } from '../../src/core/fixes'
 import { nameOf } from '../../src/core/languages'
@@ -13,7 +15,7 @@ import { Bar, Button, Card, Check, Columns, Note, Row, Screen, T, useLayout } fr
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { romanise, transcribe, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
+import { decide, romanise, transcribe, translate, usefulTerms, type Decision, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Result { native: string; english: string; code: string; sure: number | null }
@@ -28,8 +30,11 @@ export default function Listen() {
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
   const [terms, setTerms] = useState<Term[]>([])
+  const router = useRouter()
+  /** Prism's second opinion on the language, and the situation it hears. */
+  const [second, setSecond] = useState<Decision | null>(null)
   const [check, setCheck] = useState<'ask' | 'pick' | 'done'>('ask')
-  const rec = useRecording(clip => { setPending(clip); setResult(null); setTerms([]) }, setError)
+  const rec = useRecording(clip => { setPending(clip); setResult(null); setTerms([]); setSecond(null) }, setError)
 
   async function understand() {
     const clip = pending!
@@ -42,6 +47,7 @@ export default function Listen() {
       const sure = t.language_probability ?? null
       setResult({ native: t.transcript, english, code, sure })
       setCheck('ask')
+      void decide(t.transcript).then(setSecond, () => {})
       setPending(null)
       app.heardClip({ language: code, probability: sure ?? 0.5 }, t.transcript)
       // A confident detection moves the lessons to that language. An unsure one waits for the person's yes.
@@ -97,6 +103,11 @@ export default function Listen() {
         <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>
         <T kind="title">{nameOf(result.code) ?? 'Not one eaves recognises'}</T>
         {result.sure !== null && <Row><Bar value={result.sure} label="Detector confidence" /><T kind="small">{Math.round(result.sure * 100)}% detector confidence</T></Row>}
+        {second && <View style={{ gap: 6 }}>
+          <T kind="label">Second opinion from Sarvam Prism, from the words alone</T>
+          {Object.entries(second.language.probabilities).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([code, p]) => <Row key={code} style={{ flexWrap: 'nowrap' }}><T kind="small" style={{ width: 92 }}>{nameOf(code) ?? code}</T><Bar value={p} label={`${nameOf(code)}, Prism`} /><T kind="small" style={{ width: 40, textAlign: 'right' }}>{Math.round(p * 100)}%</T></Row>)}
+          {check !== 'done' && second.language.choice !== result.code && <Note text={`The two disagree. Prism thinks it is ${nameOf(second.language.choice)}. Check it below.`} />}
+        </View>}
         {check !== 'done' && unsure && <Note text="This is uncertain. Short, noisy or mixed speech is hard. Check it below or record again." bad />}
         {check !== 'done' && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
         {check === 'ask' && <Row>
@@ -106,7 +117,7 @@ export default function Listen() {
         </Row>}
         {check === 'ask' && <>
           <T kind="small">Or tap what it really was. eaves remembers your correction.</T>
-          <Row>{(alternatives(app.data.fixes, result.code, app.belief.map(b => b.lang)) as Lang[]).filter(isLang).map(l => <Button key={l} label={LANGUAGES[l]} disabled={!!busy} onPress={() => correct(l)} />)}</Row>
+          <Row>{([...new Set([...(second && second.language.choice !== result.code ? [second.language.choice] : []), ...alternatives(app.data.fixes, result.code, app.belief.map(b => b.lang))])] as Lang[]).filter(isLang).map(l => <Button key={l} label={LANGUAGES[l]} disabled={!!busy} onPress={() => correct(l)} />)}</Row>
         </>}
         {check === 'pick' && <>
           <T kind="label">Which was it?</T>
@@ -114,6 +125,7 @@ export default function Listen() {
         </>}
         <T kind="script" style={{ marginTop: 8 }}>{result.native}</T>
         <T>{result.english}</T>
+        {second && second.scene.choice in SCENES && second.scene.probabilities[second.scene.choice]! >= .5 && <Button icon="arrow-right" label={`Practise ${SCENES[second.scene.choice as Scene].toLowerCase()}`} onPress={() => router.push({ pathname: '/app/learn', params: { scene: second.scene.choice } })} />}
         <T kind="label" style={{ marginTop: 8 }}>Which language should lessons use?</T>
         <Row>
           {[...new Set([...(lang ? [lang] : []), ...app.belief.slice(0, 3).map(b => b.lang)])].map(l =>

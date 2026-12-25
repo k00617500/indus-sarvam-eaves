@@ -73,4 +73,10 @@ export const tts = (text:string, to:string) =>
 export interface Term { native: string; roman: string; meaning: string }
 export const usefulTerms = (transcript:string, from:string) =>
   post<{terms:Term[]}>('/terms',{ input:transcript.slice(0,3000),from }).then(o => o.terms.slice(0,5))
-export const scanImage = (input:string) => post<{text:string; language:string; clear:boolean}>('/scan',{input})
+export const scanImage = (input:string) => post<{text:string; language:string; clear:boolean; by?:string}>('/scan',{input})
+/** Document AI: a menu, form or full page, in reading order. */
+export const scanPage = (input: string) => post<{ text: string; language: string; clear: boolean; by?: string }>('/document', { input })
+interface Choice { choice: string; confidence: number; probabilities: Record<string, number> }
+export interface Decision { language: Choice; scene: Choice }
+/** Prism: a probability for each language and situation, judged from the words alone. */
+export const decide = (transcript: string) => post<{ answers: Decision }>('/decide', { input: transcript.slice(0, 1000) }).then(o => o.answers)

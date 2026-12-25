@@ -75,14 +75,32 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 | | On your device | With [Sarvam](https://indus.sarvam.ai), built in |
 |---|---|---|
 | **Listen** | | Likely language, meaning, words worth learning |
-| **Scan** | Read signs on the device, 10 Indian scripts and English (web) | Translate what was read |
+| **Scan** | Read signs on the device, 10 Indian scripts and English (web) | Signs, menus, forms and pages |
 | **Translate** | 42 built-in phrases, full-screen "show them" card | English or Filipino input for supported pairs |
 | **Learn** | Say it, understand it, match, in 25 languages | Sarvam voices, spoken answers, additional supported languages |
 | **Progress** | Estimates, history, share card | |
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - 41 featured language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
-- Map & posts uses a bundled world map. Tap anywhere to pin a location or turn on live GPS. Share an individual post as a file and open it on another device. Timelines are local and do not sync automatically.
+- Map & posts uses CARTO in light and dark, drawn as pixels, and a built-in outline without a key. Tap anywhere to pin a location or turn on live GPS. Share an individual post as a file and open it on another device. That timeline is local. Community is the public feed, with popular tags and a leaderboard.
+
+## Built with Sarvam
+
+Every online feature runs on Sarvam, through one small gateway ([`api/gateway.ts`](api/gateway.ts)).
+
+| Sarvam product | What it does in eaves | Code |
+|---|---|---|
+| **Saaras** v4 | Turns a clip into text, names the language, and gives the English meaning | [`listen.tsx`](app/app/listen.tsx) |
+| **Sarvam Prism** | Second opinion on the language with a probability for each, and the situation it is about, which becomes the next lesson | [`policy.ts`](worker/policy.ts) |
+| **Sarvam 105B** | Picks the words worth learning, and translates pairs the translation models do not cover | [`policy.ts`](worker/policy.ts) |
+| **Mayura and Sarvam Translate** | Translation and Latin-letter spelling | [`translate.tsx`](app/app/translate.tsx) |
+| **Bulbul** v4 | Says phrases aloud | [`useSay.ts`](src/features/useSay.ts) |
+| **Token Factory** (Gemma 4) | Reads a sign from a photo | [`scan.tsx`](app/app/scan.tsx) |
+| **Document AI** | Reads a menu, form or full page in reading order | [`gateway.ts`](api/gateway.ts) |
+
+If a Sarvam language model fails, the gateway asks Google Gemini the same question, when a key for it is set.
+
+Offline lessons are built in for Hindi, Tamil, Bengali, Telugu, Marathi and Kannada. Listening and translation also cover the other Indian languages Sarvam supports.
 
 ## How it works
 
@@ -90,6 +108,8 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 flowchart LR
   A[Tap record, with permission] --> B[Noise gate on device]
   B --> C[Sarvam Saaras: language and text]
+  C --> P[Sarvam Prism: second opinion and situation]
+  P --> F
   C --> D[Bayes: place guess + evidence]
   C --> E[Translation and useful words]
   E --> F[Practice]
@@ -134,12 +154,14 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 24 unit tests and a browser walkthrough with stand-in Sarvam replies
+- [x] 38 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
-- [ ] A test with a real Sarvam key, microphone and camera
+- [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
+- [ ] Prism and Document AI with a real key
+- [ ] A test with a real microphone and camera
 - [ ] A test on a real phone
 - [ ] Native-speaker check of the phrase packs
-- [ ] Public hosting ([how](docs/RELEASE.md))
+- [x] Public hosting on [Vercel](https://eaves-main.vercel.app)
 
 See the [QA report](docs/QA_REPORT.md), [costs](docs/COSTS.md) and [next steps](NEXT_STEPS.md). Questions or a wrong phrase? [Open an issue](https://github.com/k00617500/indus-sarvam-eaves/issues).
 
@@ -147,6 +169,6 @@ Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atla
 
 ## Languages and credits
 
-- The featured list includes 30 widely spoken languages, ten additional languages from India and Punjabi. Lessons are built in for most; the rest need your Sarvam key or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
+- The featured list includes 30 widely spoken languages, ten additional languages from India and Punjabi. Lessons are built in for most; the rest use Sarvam or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
 - The world language list (7,800+ entries) comes from [Glottolog](https://glottolog.org) via `glottolog-cldf`, licensed CC BY 4.0.
 - Fonts: Newsreader and Urbanist, both under the SIL Open Font License.
