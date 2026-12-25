@@ -1,3 +1,4 @@
+import mark from '../design/mark.json'
 export interface CardFacts { title: string; lines: string[] }
 export const canSaveImage = true
 
@@ -8,20 +9,22 @@ export async function drawCard({ title, lines }: CardFacts): Promise<string> {
   canvas.width = 1080; canvas.height = 1350
   const g = canvas.getContext('2d')!
   g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, 1080, 1350)
-  const glow = g.createRadialGradient(540, 675, 200, 540, 675, 860)
-  glow.addColorStop(0, '#0B0B2A'); glow.addColorStop(1, '#5563E8')
-  g.fillStyle = glow; g.fillRect(40, 40, 1000, 1270)
-  g.fillStyle = '#FF9A4D'
-  ;[60, 110, 170, 85].forEach((h, i) => g.fillRect(90 + i * 40, 200 - h / 2, 22, h))
+  g.fillStyle = '#151620'; g.fillRect(40, 40, 1000, 1270)
+  g.save()
+  g.translate(90,124)
+  g.scale(2,2)
+  g.fillStyle = '#DFFA56'
+  g.fill(new Path2D(mark.path),'evenodd')
+  g.restore()
   g.fillStyle = '#FFFFFF'; g.font = '500 64px Newsreader_500Medium, serif'; g.fillText('eaves.', 280, 222)
   let y = 470
   g.font = '500 80px Newsreader_500Medium, serif'
   let line = ''
   for (const word of title.split(' ')) {
-    if (g.measureText(`${line} ${word}`).width > 880 && line) { g.fillText(line, 90, y); y += 100; line = word } else line = `${line} ${word}`.trim()
+    if (g.measureText(`${line} ${word}`).width > 880 && line) { g.fillText(line, 90, y, 895); y += 100; line = word } else line = `${line} ${word}`.trim()
   }
-  g.fillText(line, 90, y)
-  g.font = '44px Urbanist_500Medium, sans-serif'; g.fillStyle = '#C9C6E6'
+  g.fillText(line, 90, y, 895)
+  g.font = '44px Urbanist_500Medium, sans-serif'; g.fillStyle = '#E4E3DD'
   lines.forEach((l, i) => g.fillText(l, 90, y + 140 + i * 80))
   g.fillStyle = '#FFFFFF'; g.font = '36px Urbanist_500Medium, sans-serif'
   g.fillText('Hear it. Understand it. Speak it.', 90, 1240)
@@ -42,5 +45,5 @@ export const copyText = (text: string) => navigator.clipboard.writeText(text)
 export async function saveFile(name: string, text: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click()
-  URL.revokeObjectURL(a.href)
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { nameOf } from '../core/languages'
-import { isLang } from '../core/places'
+import { canVoice } from '../core/support'
 import { AREAS, countryName, HEARD, searchWorld, WORLD } from '../core/world'
 import { useTheme } from '../design/theme'
 import { Button, Card, Field, Row, T } from '../design/ui'
@@ -9,7 +9,7 @@ import { Button, Card, Field, Row, T } from '../design/ui'
 function support(iso: string) {
   const code = HEARD[iso]
   if (!code) return 'Listed only. eaves cannot hear or translate it yet.'
-  return isLang(code) || code === 'en-IN' ? 'Listen, translate and speak' : 'Listen and translate'
+  return canVoice(code) || code === 'en-IN' ? 'Listen, translate and speak' : 'Listen and translate'
 }
 
 export function WorldLanguages() {
@@ -21,9 +21,9 @@ export function WorldLanguages() {
   const pick = (a: string) => { setArea(a); setShown(12) }
   return (
     <Card>
-      <T kind="eyebrow">The whole world</T>
+      <T kind="eyebrow">World directory</T>
       <T kind="heading">{WORLD.length.toLocaleString('en')} languages</T>
-      <T kind="small">Stored in eaves and searchable offline. Eaves can listen to and translate {Object.keys(HEARD).length} of them today, and says so beside each one.</T>
+      <T kind="small">Search by country or region offline. With Sarvam, Eaves can listen to and translate {Object.keys(HEARD).length} of them today, and says so beside each one.</T>
       <Field label="Search by language, country or ISO code" value={query} onChangeText={t => { setQuery(t); setShown(12) }} placeholder="Cebuano, Kenya, tgl…" />
       <Row>
         <Button label="All regions" selected={!area} onPress={() => pick('')} />

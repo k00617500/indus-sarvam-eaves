@@ -1,23 +1,17 @@
 import { useColorScheme } from 'react-native'
 import { useApp } from '../state'
 
-// Editorial and quiet by default: warm paper, near-black ink, one orange accent used sparingly.
-// The glow cards from the owner's reference images stay as the dark, lit moments.
 export const light = {
-  bg: '#F3F3F1', card: '#FFFFFF', soft: '#EAEAE5', ink: '#121211', muted: '#63635F', line: '#EBEBE8',
-  accent: '#B4500A', onAccent: '#FFFFFF', danger: '#B0301A', stage: '#0B0B2A', onStage: '#FFFFFF', stageMuted: '#C9C6E6', dot: '#121211',
+  bg: '#FFFFFF', card: '#FFFFFF', soft: '#EBEDF5', ink: '#171824', muted: '#5C6075', line: '#E1E3EF',
+  action: '#DCF64D', accent: '#482DAA', onAccent: '#FFFFFF', danger: '#B0301A', glass: '#FFFFFFB8', signal: '#675AED', tint: '#EBE8FF', land: '#453CB1',
+  sky: '#B6D3FF', lilac: '#E6C4FF', mint: '#AEF0E9', blue: '#194FD7', violet: '#7752E8', purple: '#7931BB',
 }
 export const dark: typeof light = {
-  bg: '#0C0C0B', card: '#171716', soft: '#232321', ink: '#F2F2EF', muted: '#A3A39E', line: '#272725',
-  accent: '#FF8A3D', onAccent: '#1C0E02', danger: '#FF8A73', stage: '#0B0B2A', onStage: '#FFFFFF', stageMuted: '#C9C6E6', dot: '#FFFFFF',
+  bg: '#000000', card: '#151620', soft: '#212232', ink: '#FFFFFF', muted: '#C6C6D6', line: '#282A3D',
+  action: '#DFFA56', accent: '#E0F960', onAccent: '#100B2E', danger: '#FF8A73', glass: '#000000BB', signal: '#DCF555', tint: '#212615', land: '#9DF2D1',
+  sky: '#17296F', lilac: '#431F69', mint: '#083D49', blue: '#A4CDFF', violet: '#DCC6FF', purple: '#E6B6FF',
 }
 export type Palette = typeof dark
-
-/** Edge colour to centre colour. White text passes contrast on every centre. */
-export const GLOWS = {
-  blue: ['#5563E8', '#0B0B2A'], rose: ['#C4509C', '#2A0920'], violet: ['#7D54C9', '#190C33'], ember: ['#D2482E', '#220806'], teal: ['#1D9A99', '#05272B'],
-} as const
-export type Glow = keyof typeof GLOWS
 
 export function useIsDark() {
   const system = useColorScheme()
@@ -25,8 +19,9 @@ export function useIsDark() {
   return theme === 'system' ? system !== 'light' : theme === 'dark'
 }
 export const useTheme = (): Palette => (useIsDark() ? dark : light)
-/** Nothing heavier than medium (500). */
+
 export const sans = 'Urbanist_400Regular'
+export const semibold = 'Urbanist_600SemiBold'
 export const medium = 'Urbanist_500Medium'
 export const serif = 'Newsreader_400Regular'
 export const display = 'Newsreader_500Medium'

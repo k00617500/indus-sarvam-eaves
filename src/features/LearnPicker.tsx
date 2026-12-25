@@ -1,26 +1,50 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { useApp } from '../state'
 import { PACKS } from '../content/phrases'
-import { LANGUAGES, MOST_SPOKEN, NATIVE_NAMES, type Lang } from '../core/places'
+import { directory, featured } from '../core/directory'
+import { LANGUAGES, NATIVE_NAMES, type Lang } from '../core/places'
 import { canTranslate } from '../core/support'
-import { Button, Row, T } from '../design/ui'
+import { useTheme } from '../design/theme'
+import { Glyph } from '../design/Glyph'
+import { Button, Field, Row, T } from '../design/ui'
 
-const GROUPS: [string, Lang[]][] = [
-  ['Lessons built in, no key needed', MOST_SPOKEN.filter(l => PACKS[l])],
-  ['Lessons with your Sarvam key', [...MOST_SPOKEN, 'pa-IN' as const].filter(l => !PACKS[l] && canTranslate(l))],
-  ['No lessons yet', MOST_SPOKEN.filter(l => !PACKS[l] && !canTranslate(l))],
-]
+export function LearnPicker({ compact = false }: { compact?: boolean }) {
+  const app = useApp()
+  const { targets, target } = app.data.profile
+  const select = (l: Lang) => {
+    const adding = !targets.includes(l)
+    const next = adding ? [...targets,l] : targets.filter(x => x !== l)
+    const active = adding ? l : target === l ? next[0] ?? '' : target
+    app.update(d => ({ profile: { ...d.profile, targets: next, target: active } }))
+  }
+  const [limit, setLimit] = useState(compact ? 0 : 4)
+  const [query, setQuery] = useState('')
+  const c = useTheme()
+  const list = featured(query)
+  const shown = list.slice(0, query ? Math.max(limit, 5) : limit)
+  return <View style={{ gap: 10 }}>
 
-/** Every language to learn, grouped by what eaves can really do with it today. */
-export function LearnPicker({ value, onPick, auto }: { value: Lang | ''; onPick: (l: Lang | '') => void; auto: string }) {
-  const [all, setAll] = useState(false)
-  return (
-    <View style={{ gap: 12 }}>
-      <Row><Button label={auto} selected={!value} onPress={() => onPick('')} /></Row>
-      {GROUPS.slice(0, all ? GROUPS.length : 1).map(([title, list]) => <View key={title} style={{ gap: 8 }}>
-        <T kind="eyebrow">{title} · {list.length}</T>
-        <Row>{list.map(l => <Button key={l} label={NATIVE_NAMES[l] === LANGUAGES[l] ? LANGUAGES[l] : `${LANGUAGES[l]} · ${NATIVE_NAMES[l]}`} selected={value === l} onPress={() => onPick(l)} />)}</Row>
-      </View>)}
-      <Row><Button kind="plain" icon={all ? 'chevron-up' : 'chevron-down'} label={all ? 'Show fewer' : 'Show all languages'} onPress={() => setAll(!all)} /></Row>
-    </View>)
+    <Row>
+      {!compact && <Button label="Suggest from my region" selected={!target} onPress={() => app.update(d => ({ profile: { ...d.profile, target: '' } }))} />}
+      {targets.map(l => <Button key={l} icon="x" label={'Remove ' + LANGUAGES[l]} selected={target === l} onPress={() => select(l)} />)}
+    </Row>
+    <Field label="Find a language or region" value={query} onChangeText={q => { setQuery(q); setLimit(compact ? 0 : 4) }} placeholder="Español, East Africa, Tagalog…" />
+    {shown.map(l => {
+      const [region, speakers] = directory[l]
+      const selected = targets.includes(l)
+      return <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={LANGUAGES[l]}
+        onPress={() => { select(l); setQuery(''); setLimit(compact ? 0 : 4) }} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: selected ? c.tint : c.bg, padding: 14, borderRadius: 16 }}>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T kind="strong">{LANGUAGES[l]}{NATIVE_NAMES[l] !== LANGUAGES[l] ? ' · ' + NATIVE_NAMES[l] : ''}</T>
+          <T kind="small">{region}{speakers ? ' · ' + speakers : ''}</T>
+          <T kind="label" color={c.accent}>{PACKS[l] ? 'Offline lessons' : 'AI lessons online'}</T>
+        </View>
+        <Glyph name={selected ? 'check-circle' : 'circle'} size={19} color={selected ? c.accent : c.muted} />
+      </Pressable>
+    })}
+    {query && !shown.length && <T kind="small">No featured match. Search the world directory in Places and languages.</T>}
+    {shown.length < list.length && <Button kind="plain" icon="plus" label={limit === 0 ? 'Browse languages to learn' : 'More languages'} onPress={() => setLimit(shown.length + 6)} />}
+    {limit > (compact ? 0 : 4) && <Button kind="plain" label="Show fewer" onPress={() => setLimit(compact ? 0 : 4)} />}
+  </View>
 }

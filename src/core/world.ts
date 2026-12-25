@@ -11,14 +11,18 @@ export const HEARD: Record<string, string> = {
   asm: 'as-IN', urd: 'ur-IN', npi: 'ne-IN', gom: 'kok-IN', kas: 'ks-IN', snd: 'sd-IN', san: 'sa-IN', sat: 'sat-IN', mni: 'mni-IN', brx: 'brx-IN', mai: 'mai-IN', dgo: 'doi-IN',
 }
 
+const names = new Map<string, string>()
 export function countryName(code: string): string {
-  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code } catch { return code }
+  if (!names.has(code)) {
+    try { names.set(code, new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code) } catch { names.set(code, code) }
+  }
+  return names.get(code)!
 }
 
 /** Name, ISO code or country, starting matches first. */
 export function searchWorld(query: string, area = '', limit = 40): { total: number; rows: WorldLanguage[] } {
   const q = query.trim().toLowerCase()
-  const hits = WORLD.filter(l => (!area || l.area.includes(area)) && (!q || l.name.toLowerCase().includes(q) || l.iso === q || l.countries.some(c => countryName(c).toLowerCase() === q)))
+  const hits = WORLD.filter(l => (!area || l.area.includes(area)) && (!q || l.name.toLowerCase().includes(q) || l.iso === q || l.countries.some(c => countryName(c).toLowerCase().includes(q))))
   const rank = (l: WorldLanguage) => (l.name.toLowerCase() === q ? 0 : l.name.toLowerCase().startsWith(q) ? 1 : 2)
   if (q) hits.sort((a, b) => rank(a) - rank(b))
   return { total: hits.length, rows: hits.slice(0, limit) }

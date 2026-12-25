@@ -18,7 +18,9 @@ export function Swipe({ children, left, right, style }: { children: ReactNode; l
   const x = useRef(new Animated.Value(0)).current
   const sides = useRef({ left, right })
   sides.current = { left, right }
-  const settle = () => Animated.spring(x, { toValue: 0, useNativeDriver: native, bounciness: reduced ? 0 : 8 }).start()
+  const still = useRef(reduced)
+  still.current = reduced
+  const settle = () => still.current ? x.setValue(0) : Animated.spring(x, { toValue: 0, useNativeDriver: native, bounciness: 6 }).start()
   const pan = useRef(PanResponder.create({
     // Only a clearly sideways drag is taken, so scrolling up and down still works.
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
@@ -28,7 +30,7 @@ export function Swipe({ children, left, right, style }: { children: ReactNode; l
     },
     onPanResponderRelease: (_, g) => {
       const side = g.dx < 0 ? sides.current.left : sides.current.right
-      if (side && Math.abs(g.dx) > 90) side.run()
+      if (side && Math.abs(g.dx) > 72 && Math.abs(g.dx) > Math.abs(g.dy)) side.run()
       settle()
     },
     onPanResponderTerminate: settle,

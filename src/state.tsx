@@ -3,25 +3,21 @@ import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene }
 import { addFix } from './core/fixes'
 import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core/data'
 import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from './core/learn'
-import { INDIAN, isLang, PLACES, type Lang } from './core/places'
-import { setKey } from './providers/sarvam'
-import { clearKey, loadKey, saveKey } from './platform/secret'
+import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
+import { clearKey } from './platform/secret'
 import { loadData, saveData, wipeData } from './platform/storage'
 import { clearDownloads } from './platform/downloads'
 
-const LANGS = Object.keys(INDIAN) as Lang[]
+const LANGS = Object.keys(LANGUAGES) as Lang[]
 export const MASTERED = 0.9
 
 function useStore() {
   const [data, setData] = useState<Data | null>(null)
-  const [hasKey, setHasKey] = useState(false)
   const [storageError, setStorageError] = useState('')
   /** False after a failed or unreadable load, so we never write over data we could not read. */
   const [canSave, setCanSave] = useState(true)
   useEffect(() => {
     void (async () => {
-      const key = await loadKey().catch(() => '')
-      setKey(key); setHasKey(!!key)
       try {
         const raw = await loadData()
         const saved = parseData(raw)
@@ -64,7 +60,7 @@ function useStore() {
   }
 
   return {
-    data, update, belief, lang, hasKey, storageError, mastery, said, due, recommend,
+    data, update, belief, lang, storageError, mastery, said, due, recommend,
     introduced: new Set(mine.map(a => a.id)).size,
     mastered: PHRASES.filter(p => mastery(p.id, 'produce') >= MASTERED || mastery(p.id, 'recognise') >= MASTERED).length,
     dueCount: PHRASES.filter(p => due(p.id)).length,
@@ -97,9 +93,7 @@ function useStore() {
         words: isLang(actual) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
-    async useKey(key: string, remember: boolean) { setKey(key); await saveKey(key.trim(), remember); setHasKey(!!key.trim()) },
-    async dropKey() { setKey(''); await clearKey(); setHasKey(false) },
-    async erase() { setKey(''); await clearKey(); setHasKey(false); await wipeData(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { await clearKey(); await wipeData(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>

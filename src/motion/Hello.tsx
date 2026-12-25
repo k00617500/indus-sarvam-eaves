@@ -7,7 +7,7 @@ import { T } from '../design/ui'
 import { fx } from './fx'
 import { useReducedMotion } from './useReducedMotion'
 
-const LANGS: Lang[] = ['hi-IN', 'ta-IN', 'zh', 'es', 'bn-IN', 'ar', 'ja', 'te-IN', 'fr', 'ko', 'mr-IN', 'th', 'kn-IN', 'ru', 'sw', 'tl']
+const LANGS: Lang[] = ['es', 'ja', 'sw', 'zh', 'pt', 'ar', 'hi-IN', 'tl', 'fr', 'ko', 'tr', 'th', 'vi', 'ru', 'id', 'de']
 const hello = (l: Lang) => PACKS[l]!.greet0!.native
 const native = Platform.OS !== 'web'
 

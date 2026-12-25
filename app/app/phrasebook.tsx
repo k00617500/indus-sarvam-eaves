@@ -40,6 +40,6 @@ export default function Phrasebook() {
             {rows.map(p => { const line = app.said(p)!; return <PhraseRow key={p.id} {...line} meaning={`${p.en} · ${p.fil}`} saved={has(line.native)} onSave={() => flip(line.native, line.roman, p.en)} onHear={() => say(line.native, lang)} /> })}
           </Card> : null
         })}
-      {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>No built-in {LANGUAGES[lang]} pack. Open Learn to translate scenes with your Sarvam key.</T></Card>}
+      {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>No built-in {LANGUAGES[lang]} pack. Open Learn to translate scenes with Sarvam.</T></Card>}
     </Screen>)
 }

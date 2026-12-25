@@ -1,14 +1,15 @@
-import Feather from '@expo/vector-icons/Feather'
+import { SignalArt } from '../../src/motion/SignalArt'
+import { Swipe } from '../../src/motion/Swipe'
+import { Reveal } from '../../src/motion/Reveal'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
-import { PHRASES } from '../../src/content/phrases'
+import { useWindowDimensions, View } from 'react-native'
+import { PACKS, PACK_LANGS, PHRASES } from '../../src/content/phrases'
 import { topWords } from '../../src/core/learn'
 import { usualFix } from '../../src/core/fixes'
 import { nameOf } from '../../src/core/languages'
 import { INDIAN, isIndian, LANGUAGES, type Lang } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, Columns, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
-import { Pulse } from '../../src/motion/Pulse'
+import { Bar, Button, Card, Check, Columns, Note, Row, Screen, T } from '../../src/design/ui'
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
@@ -45,7 +46,7 @@ export default function Listen() {
       app.heardClip({ language: code, probability: sure ?? 0.5 }, t.transcript)
       if (isIndian(code)) {
         setBusy('Picking words worth learning…')
-        setTerms(await usefulTerms(t.transcript, LANGUAGES[code]))
+        setTerms(await usefulTerms(t.transcript, code))
       }
     } catch (e) { setError(errorText(e)) } finally { setBusy('') }
   }
@@ -58,23 +59,42 @@ export default function Listen() {
     setResult({ ...was, code: actual, sure: null }); setCheck('done'); setTerms([])
     app.correctHeard(was.code, actual, was.native)
     setBusy('Picking words worth learning…')
-    try { setTerms(await usefulTerms(was.native, LANGUAGES[actual])) }
+    try { setTerms(await usefulTerms(was.native, actual)) }
     catch (e) { setError(errorText(e)) } finally { setBusy('') }
   }
-  const confirm = (l: Lang) => app.update(d => ({ profile: { ...d.profile, target: l } }))
+  const confirm = (l: Lang) => app.update(d => ({ profile: { ...d.profile, target: l, targets: [...new Set([...d.profile.targets, l])] } }))
   const isSaved = (t: Term) => app.data.saved.some(s => s.native === t.native && s.lang === lang)
   const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === lang)) : [...d.saved, { ...t, lang: lang!, at: Date.now() }] }))
   const top = topWords(app.data.words[app.lang] ?? {})
-  const canRecord = consent && app.hasKey && !busy
+  const wide = useWindowDimensions().width >= 1120
+  const [i, setIndex] = useState(0)
+  const examples = [...new Set([app.lang, 'ja' as const, 'es' as const, 'sw' as const, ...PACK_LANGS])].filter(l => l !== 'en' && PACKS[l])
+  const example = examples[i % examples.length]!
+  const line = PACKS[example]!.greet1!
+  const move = (n:number) => setIndex(v => (v+n+examples.length)%examples.length)
+  const phase = rec.recording ? 'Listening' : pending ? 'Clip ready' : 'Voice recorder'
 
   return (
-    <Screen eyebrow="Hear it" title="Listen" lead="A short clip, recorded only when you tap." width={1080}>
+    <Screen eyebrow="Speech to text" title="Listen" width={1080}>
       <Columns side={<>
-        {!result && <Card tone="soft">
-          <T kind="eyebrow">{busy ? 'Working' : 'What you will get'}</T>
-          <T kind="heading">{busy || 'The language, the meaning and words to keep.'}</T>
-          <T kind="small">Results appear here. Tell eaves when it is wrong and it remembers.</T>
-        </Card>}
+        {!result && <Swipe left={{label:'Next example',icon:'arrow-right',run:()=>move(1)}} right={{label:'Previous example',icon:'arrow-left',run:()=>move(-1)}}>
+          <Card tone="rose" style={{ minHeight:wide ? 392 : 290, justifyContent:'space-between', paddingVertical:32 }}>
+            <Row style={{justifyContent:'space-between'}}>
+              <T kind="label">Practice phrases</T><T kind="label">{i+1} / {examples.length}</T>
+            </Row>
+            <Reveal key={example} style={{gap:5,paddingVertical:12}}>
+              <T center kind="eyebrow">{LANGUAGES[example]}</T>
+              <T center kind="script">{line.native}</T>
+              {line.roman !== line.native && <T center kind="small">{line.roman}</T>}
+              <T center>Thank you</T>
+            </Reveal>
+            <Row style={{ justifyContent:'center' }}>
+              <Button icon="volume-2" label="Hear" disabled={rec.recording} onPress={() => say(line.native,example)} />
+              <Button icon="arrow-right" label="Next" onPress={()=>move(1)} />
+            </Row>
+            <Note text={sayError} bad />
+          </Card>
+        </Swipe>}
       {result && <Card>
         <T kind="eyebrow">{check === 'done' ? 'Language' : 'Likely language'}</T>
         <T kind="title">{nameOf(result.code) ?? 'Not one eaves recognises'}</T>
@@ -117,32 +137,22 @@ export default function Listen() {
         <Row>{top.map(([w, n]) => <T key={w}>{w} <T kind="small">×{n}</T></T>)}</Row>
       </Card>}
       </>}>
-      <GlowCard glow="blue" style={{ minHeight: 360 }}>
-        <View style={{ alignItems: 'center', paddingVertical: 12, gap: 16 }}>
-        <View accessibilityLiveRegion="polite"><T kind="heading" color={c.onStage} center>{rec.recording ? `Recording · ${rec.seconds}s of 28` : pending ? 'Clip ready' : 'Ready'}</T></View>
-        {/* Bars follow the real microphone level. */}
-        <View accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 56 }}>
-          {[0.3, 0.55, 0.8, 1, 0.8, 0.55, 0.3].map((w, i) => <View key={i} style={{ width: 6, borderRadius: 3, height: 6 + (rec.recording ? rec.level * w * 50 : 0), backgroundColor: c.onStage }} />)}
-        </View>
-        <View style={{ width: 88, height: 88, alignItems: 'center', justifyContent: 'center', marginVertical: 20 }}>
-        <Pulse size={88} color={c.onStage} fast={rec.recording} />
-        <Pressable accessibilityRole="button" accessibilityLabel={rec.recording ? 'Stop recording' : 'Start recording'} disabled={!rec.recording && !canRecord} onPress={rec.recording ? rec.stop : () => { setError(''); setPending(null); void rec.start() }}
-          style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: rec.recording || canRecord ? 1 : 0.4 }}>
-          <Feather name={rec.recording ? 'square' : 'mic'} size={32} color={c.onAccent} />
-        </Pressable>
-        </View>
+      <Card tone="blue" style={{minHeight:wide ? 392 : 340,justifyContent:'space-between',paddingVertical:32}}>
+        <Row style={{justifyContent:'space-between'}}>
+          <T kind="label">{phase}</T><T kind="label">{rec.recording ? rec.seconds+' / 28 s' : '28 s max'}</T>
+        </Row>
+        {rec.recording ? <View style={{height:116,flexDirection:'row',gap:4,alignItems:'center',justifyContent:'center'}}>
+          {Array.from({length:27},(_,j)=><View key={j} style={{backgroundColor:c.ink,borderRadius:2,width:4,height:4+100*rec.level*Math.sin(Math.PI*j/26)*(.6+.4*Math.cos(j*5))}} />)}
+        </View> : <SignalArt scan={false} width={wide ? 290 : 210} />}
+        {!pending && !rec.recording && <Check label="Everyone speaking agrees to be recorded" checked={consent} onPress={()=>setConsent(v=>!v)} />}
+        {pending ? <Row style={{justifyContent:'center'}}>
+          <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />
+          <Button label="Discard" disabled={!!busy} onPress={()=>setPending(null)} />
+        </Row> : <Button kind="primary" icon={rec.recording ? 'square' : 'mic'} label={rec.recording ? 'Stop recording' : 'Start recording'} disabled={!rec.recording && (!consent || !!busy)}
+          onPress={rec.recording ? rec.stop : () => {setError(''); void rec.start()}} />}
         {rec.recording && <Button label="Discard" onPress={rec.cancel} />}
-        <Check color={c.onStage} label="The people I record are fine with it" checked={consent} onPress={() => setConsent(!consent)} />
-        </View>
-      </GlowCard>
-      {!app.hasKey && <Card tone="soft">
-        <T kind="strong">Listening needs your own Sarvam key</T>
-        <T kind="small">Speech is recognised by Sarvam, not on this device. Add a key in Profile, or choose the language yourself and use the built-in phrasebook.</T>
-      </Card>}
-      {pending && <Row>
-        <Button kind="primary" icon="arrow-up-circle" label={busy ? 'Working…' : 'Send to Sarvam'} disabled={!!busy} onPress={understand} />
-        <Button label="Discard" disabled={!!busy} onPress={() => setPending(null)} />
-      </Row>}
+      </Card>
+      <T kind="small">English and Indian languages · Only clips you send go to Sarvam for transcription and translation.</T>
       <Note text={busy} />
       <Note text={error} bad />
 

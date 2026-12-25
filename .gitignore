@@ -45,3 +45,5 @@ public/ocr/
 .env.*
 !.env.example
 *.bundle
+
+.wrangler/

@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0B0B0C",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -22,8 +22,8 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "name": "eaves",
-      "themeColor": "#0B0B0C",
-      "backgroundColor": "#0B0B0C",
+      "themeColor": "#000000",
+      "backgroundColor": "#000000",
       "bundler": "metro",
       "output": "single"
     },
@@ -38,7 +38,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "eaves uses your location once to suggest the local language. It is not stored."
+          "locationWhenInUsePermission": "Eaves shows your position on the map while live GPS is on. Only an approximate pin can be attached to a post."
         }
       ],
       "expo-router",
@@ -48,7 +48,7 @@
         "expo-image-picker",
         {
           "cameraPermission": "eaves uses the camera when you choose to photograph a sign.",
-          "photosPermission": "eaves reads the photo you pick to find text.",
+          "photosPermission": "Eaves uses your chosen photo to scan text or attach it to your post.",
           "microphonePermission": false
         }
       ]
