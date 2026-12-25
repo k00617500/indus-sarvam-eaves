@@ -61,5 +61,7 @@ export function PreferenceFields() {
     <Row>{[3, 5, 10].map(m => <Button key={m} label={`${m} min`} selected={p.minutes === m} onPress={() => set({ minutes: m })} />)}</Row>
     <T kind="label">Appearance</T>
     <Row>{(['system', 'light', 'dark'] as const).map(t => <Button key={t} label={t[0]!.toUpperCase() + t.slice(1)} selected={app.data.theme === t} onPress={() => app.update(() => ({ theme: t }))} />)}</Row>
+    <T kind="label">Sound effects</T>
+    <Row>{[true, false].map(on => <Button key={String(on)} label={on ? 'On' : 'Off'} selected={app.data.sound === on} onPress={() => app.update(() => ({ sound: on }))} />)}</Row>
   </View>
 }

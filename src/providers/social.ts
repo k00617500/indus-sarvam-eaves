@@ -1,5 +1,6 @@
 /** The public feed and leaderboard. Nothing is sent until the person taps to share. */
 import type { Action, FeedView } from '../../worker/social'
+import { isDemo } from '../platform/demo'
 import { API } from './sarvam'
 
 export type { FeedView } from '../../worker/social'
@@ -9,6 +10,7 @@ const WHY: Record<string, string> = {
 }
 
 async function call(secret: string | undefined, action?: Action): Promise<FeedView> {
+  if (isDemo) throw new Error('The community is switched off in this preview.')
   let res: Response
   try {
     res = await fetch(API + '/social', {

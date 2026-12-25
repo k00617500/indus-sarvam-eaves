@@ -21,6 +21,8 @@ export interface Data {
   onboarded: boolean
   profile: Profile
   theme: 'system' | 'light' | 'dark'
+  /** Short tones for answers and recording. */
+  sound: boolean
   heard: Hearing[]
   /** What the person told us a detected language really was: fixes[detected][actual] = times. */
   fixes: Record<string, Record<string, number>>
@@ -33,7 +35,7 @@ export interface Data {
   history: Translation[]
 }
 export const EMPTY: Data = {
-  version: 2, onboarded: false, theme: 'dark',
+  version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
   heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
 }

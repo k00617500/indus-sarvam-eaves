@@ -4,6 +4,7 @@ import { Surface, type Tone } from './Surface'
 import { Glyph, type Icon } from './Glyph'
 import { GlassPage } from './GlassPage'
 import { Children, useEffect, useRef, type ReactNode } from 'react'
+import { fx } from '../motion/fx'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { ThemeToggle } from '../features/ThemeToggle'
@@ -59,7 +60,7 @@ export function IconButton({ icon, label, onPress, active }: { icon: Icon; label
 
 export const Card = ({ children, tone, style }: { children: ReactNode; tone?: Tone; style?: StyleProp<ViewStyle> }) => {
   const c = useTheme()
-  return <View style={[{ backgroundColor: c.card, overflow: 'hidden', borderRadius: 30, padding: 22, gap: 10 }, style]}>
+  return <View {...fx(tone && tone !== 'base' && tone !== 'soft' ? 'tilt' : 'card')} style={[{ backgroundColor: c.card, overflow: 'hidden', borderRadius: 30, padding: 22, gap: 10 }, style]}>
     <Surface tone={tone} />{children}
   </View>
 }

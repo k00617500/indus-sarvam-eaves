@@ -25,15 +25,22 @@ export default function Progress() {
     title: title.trim() || `I am learning ${language}`,
     lines: [`${app.introduced} phrases practised`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
-  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet') => <Card tone={tone} style={{ flex: 1, minWidth: 130, padding: 16 }}><DotNumber value={value} label={label} color={c.ink} /><T kind="small" color={c.ink}>{label}</T></Card>
+  /** `part` lights that share of the dots along the bottom. */
+  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number) => <Card tone={tone} style={{ flex: 1, minWidth: 140, minHeight: 156, padding: 20, justifyContent: 'space-between' }}>
+    <T kind="label">{label}</T>
+    <DotNumber value={value} label={label} color={c.ink} />
+    <View aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 8 }}>
+      {Array.from({ length: 14 }, (_, i) => { const on = i < Math.ceil(Math.min(1, part) * 14); return <View key={i} style={{ width: on ? 6 : 3, height: on ? 6 : 3, borderRadius: 3, backgroundColor: on ? c.accent : c.muted, opacity: on ? 1 : .5 }} /> })}
+    </View>
+  </Card>
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
     <Screen width={1080} eyebrow="Your memory" title="Progress" lead={`${language}, counted from your own practice`}>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
-        {stat(app.introduced, 'phrases tried', 'blue')}
-        {stat(app.mastered, 'estimated solid', 'aqua')}
-        {stat(app.dueCount, 'due for review', 'violet')}
-        {stat(app.streak, 'day streak', 'rose')}
+        {stat(app.introduced, 'Phrases tried', 'blue', app.introduced / PHRASES.length)}
+        {stat(app.mastered, 'Estimated solid', 'aqua', app.mastered / PHRASES.length)}
+        {stat(app.dueCount, 'Due for review', 'violet', app.dueCount / Math.max(1, app.introduced))}
+        {stat(app.streak, 'Day streak', 'rose', app.streak / 14)}
       </Row>
       {!mine.length && <Card tone="soft"><T>Nothing here yet. Your first practice will show up.</T></Card>}
       {mine.length > 0 && <Insights attempts={mine} words={app.data.words[app.lang] ?? {}} />}

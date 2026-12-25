@@ -1,4 +1,5 @@
 /** The mobile and local builds share the published gateway. */
+import { isDemo } from '../platform/demo'
 import { canTranslate } from '../core/support'
 /** Same origin on the live site. The local preview and the phone app point at the live gateway. */
 const LIVE = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'
@@ -17,6 +18,7 @@ const friendly: Record<number, string> = {
 }
 
 async function post<T>(path: string, body: object | FormData): Promise<T> {
+  if (isDemo) throw new SarvamError('Sending is switched off in this preview. Open Eaves to use it.', 0)
   const form = body instanceof FormData
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), 60_000)

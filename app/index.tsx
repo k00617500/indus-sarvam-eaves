@@ -1,3 +1,4 @@
+import { Preview } from '../src/features/Preview'
 import { Demo } from '../src/features/Demo'
 import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
@@ -80,6 +81,7 @@ export default function Landing() {
       </Reveal>
     </View>
     <HelloTicker />
+    <Reveal><Preview width={page} /></Reveal>
     <View style={{ flexDirection: wide ? 'row' : 'column', gap: 32 }}>
       <View style={{ flex: wide ? 1.3 : undefined }}>
         <Demo onTry={name => router.push(app.data.onboarded ? (`/app/${name}` as Href) : '/onboarding')} />

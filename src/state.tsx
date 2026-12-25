@@ -5,6 +5,9 @@ import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core
 import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from './core/learn'
 import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
+import { sampleData } from './core/sample'
+import { isDemo } from './platform/demo'
+import { setSound } from './platform/sound'
 import { loadData, saveData, wipeData } from './platform/storage'
 import { clearDownloads } from './platform/downloads'
 
@@ -19,6 +22,7 @@ function useStore() {
   useEffect(() => {
     void (async () => {
       try {
+        if (isDemo) return setData(sampleData(Date.now(), new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark'))
         const raw = await loadData()
         const saved = parseData(raw)
         if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
@@ -31,6 +35,8 @@ function useStore() {
     })()
   }, [])
   useEffect(() => { if (data && canSave) void saveData(JSON.stringify(data)).catch(() => setStorageError('Could not save your progress.')) }, [data, canSave])
+
+  useEffect(() => { if (data) setSound(data.sound) }, [data?.sound])
 
   const belief = useMemo(() => data ? believe(PLACES[data.profile.place] ?? {}, LANGS, data.heard) : [], [data?.profile.place, data?.heard])
   if (!data) return null
@@ -97,7 +103,7 @@ function useStore() {
         words: isLang(actual) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
-    async erase() { await clearKey(); await wipeData(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { if (isDemo) return setData(sampleData(Date.now(), data.theme)); await clearKey(); await wipeData(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>

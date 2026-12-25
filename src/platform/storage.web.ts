@@ -1,5 +1,8 @@
+import { isDemo } from './demo'
 // IndexedDB in the browser.
 function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest): Promise<T> {
+  // The preview shares this origin with the real app, so it must never touch the visitor's own data.
+  if (isDemo) return Promise.resolve(undefined as T)
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('eaves', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('kv')

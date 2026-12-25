@@ -11,6 +11,7 @@ import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T, Chips, useLayo
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { romanise, transcribe, translate } from '../../src/providers/sarvam'
+import { play } from '../../src/platform/sound'
 import { Swipe } from '../../src/motion/Swipe'
 import { useReducedMotion } from '../../src/motion/useReducedMotion'
 import { MASTERED, useApp } from '../../src/state'
@@ -100,6 +101,7 @@ function Recall({ scene }: { scene: Scene }) {
   const askedAt = useRef(0)
   const move = () => { cancelRec.current(); turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
   const answer = (correct: boolean, how: string) => {
+    play(correct ? 'right' : 'wrong')
     app.practise(phrase.id, 'produce', correct, scene, revealed || hinted)
     setNote(`${how} ${correct ? (revealed || hinted ? 'Noted. It does not count as remembered because you peeked.' : 'Well done.') : 'It will come back.'} Answer: ${line.roman}`)
     move()
@@ -159,7 +161,7 @@ function Choose({ scene }: { scene: Scene }) {
       <T kind="script">{line.native}</T>
       <T kind="small">{line.roman}</T>
       {q.options.map(o => <Button key={o.id} label={o.en} selected={!!picked && o.id === q.right.id} kind={picked === o.id && o.id !== q.right.id ? 'danger' : 'quiet'}
-        onPress={() => { if (picked) return; setPicked(o.id); app.practise(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id) }} />)}
+        onPress={() => { if (picked) return; setPicked(o.id); play(o.id === q.right.id ? 'right' : 'wrong'); app.practise(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id) }} />)}
       {picked ? <><Note text={picked === q.right.id ? 'Correct.' : `Not quite. It means “${q.right.en}”.`} />
         <Button kind="primary" label="Next" onPress={next} /></> : null}
     </Card>
@@ -182,8 +184,9 @@ function Match({ scene }: { scene: Scene }) {
     if (id === chosen) {
       // The last pair is forced, so it is not recorded at all.
       if (solved.length < board.left.length - 1) app.practise(id, 'recognise', !missed.includes(id), scene)
+      play(solved.length === board.left.length - 1 ? 'done' : 'right')
       setSolved([...solved, id]); setNote('Matched.')
-    } else { setMissed([...missed, chosen]); setNote('Not that one.') }
+    } else { play('wrong'); setMissed([...missed, chosen]); setNote('Not that one.') }
     setChosen('')
   }
   return (
@@ -217,6 +220,7 @@ function Cards({ scene }: { scene: Scene }) {
   const line = app.said(card)!
   const grade = (knew: boolean) => {
     // A self-grade after seeing the meaning is practice, never recall.
+    play(at + 1 === deck.length ? 'done' : knew ? 'right' : 'flip')
     app.practise(card.id, 'recognise', knew, scene, seen)
     setKnown(known + +knew); setAt(at + 1); setFlipped(false); setSeen(false)
   }
@@ -226,11 +230,11 @@ function Cards({ scene }: { scene: Scene }) {
       <Turn flipped={flipped}>
         <Card tone={flipped ? 'rose' : 'violet'} style={{ minHeight: 340, justifyContent: 'space-between', alignItems: 'center', paddingVertical: 28 }}>
           <T kind="eyebrow">{flipped ? 'Meaning' : LANGUAGES[app.lang]}</T>
-          <Pressable accessibilityRole="button" accessibilityLabel="Flip the card" onPress={() => { setFlipped(!flipped); setSeen(true) }} style={{ alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Flip the card" onPress={() => { play('flip'); setFlipped(!flipped); setSeen(true) }} style={{ alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center', gap: 8 }}>
             {flipped ? <T kind="title" center>{card.en}</T> : <><T kind="title" center style={{ lineHeight: 60 }}>{line.native}</T><T kind="small" center>{line.roman}</T></>}
           </Pressable>
           <Row style={{ justifyContent: 'center' }}>
-            <Button icon="refresh-cw" label="Flip" onPress={() => { setFlipped(!flipped); setSeen(true) }} />
+            <Button icon="refresh-cw" label="Flip" onPress={() => { play('flip'); setFlipped(!flipped); setSeen(true) }} />
             <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />
           </Row>
           <Note text={error} />
