@@ -5,7 +5,7 @@
 ### Hear it. Understand it. Speak it.
 
 A language companion for conversations, travel and everyday practice around the world.<br>
-One React Native codebase for web, Android and iOS. No server, no account.
+One React Native codebase for web, Android and iOS. No account, and no key to bring.
 
 ![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?logo=react&logoColor=black)
@@ -31,6 +31,8 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 You can look up how to ask a question. What happens when someone answers? Eaves helps you understand the reply, practise what to say next and remember the phrases that mattered. Keep a photo, a translation and an optional approximate pin in your timeline.
 
 ## Try it
+
+Live: <https://eaves-six.vercel.app>
 
 <details open>
 <summary><b>In a browser</b></summary>
@@ -70,7 +72,7 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 
 ## Features
 
-| | Without any key | With your own [Sarvam](https://indus.sarvam.ai) key |
+| | On your device | With [Sarvam](https://indus.sarvam.ai), built in |
 |---|---|---|
 | **Listen** | | Likely language, meaning, words worth learning |
 | **Scan** | Read signs on the device, 10 Indian scripts and English (web) | Translate what was read |
@@ -126,7 +128,7 @@ docs/           architecture, costs, QA, security, release
 
 ## Privacy
 
-There is no eaves server, account or analytics. Progress stays on your device. Posts are shared only by you. Speech and translation requests go directly to Sarvam when you use your own key. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
+There is no account or analytics. Progress stays on your device. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the Sarvam key, keeps only call counts, and stops at 100 calls a day and 10 a minute per visitor. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
 
 **Never commit a key.** `.env` is ignored.
 
