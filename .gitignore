@@ -45,5 +45,7 @@ public/ocr/
 .env.*
 !.env.example
 *.bundle
-.dev.vars
+
 .wrangler/
+.dev.vars*
+.vercel

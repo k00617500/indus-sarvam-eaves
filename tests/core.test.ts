@@ -105,7 +105,7 @@ describe('scripts and saved data', () => {
     expect(parseData('not json')).toBeNull()
     const d = parseData(JSON.stringify({ ...EMPTY, saved: [{ native: 1 }], profile: { ...EMPTY.profile, place: 'Mars', target: 'xx' } }))!
     expect(d.saved).toEqual([])
-    expect(d.profile.place).toBe('Delhi')
+    expect(d.profile.place).toBe('Worldwide')
     expect(d.profile.target).toBe('')
     expect(parseData(JSON.stringify(EMPTY))).toEqual(EMPTY)
   })

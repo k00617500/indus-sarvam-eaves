@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { PURPOSES, type Profile } from '../core/data'
 import { KNOWN, NATIVE_OF } from '../core/places'
+import { searchWorld } from '../core/world'
 import { LearnPicker } from './LearnPicker'
 import { Button, Field, Row, T } from '../design/ui'
 import { useApp } from '../state'
@@ -23,19 +24,25 @@ export function AboutFields() {
 export function LanguageFields() {
   const [p, set] = useProfile()
   const [q, setQ] = useState('')
-  const [all, setAll] = useState(false)
+  const [limit, setLimit] = useState(0)
   const needle = q.trim().toLowerCase()
-  const known = KNOWN.filter(k => !needle || k.toLowerCase().includes(needle) || (NATIVE_OF[k] ?? '').toLowerCase().includes(needle))
-  const shown = (list: string[], mine: string[]) => (needle || all ? list : [...new Set([...list.slice(0, 10), ...list.filter(k => mine.includes(k))])])
+  const known = [...new Set([...KNOWN, ...[p.native].filter(Boolean), ...p.also, ...(needle ? searchWorld(needle, '', 30).rows.map(l => l.name) : [])])].filter(k => !needle || k.toLowerCase().includes(needle) || (NATIVE_OF[k] ?? '').toLowerCase().includes(needle))
+  const selected = [p.native, ...p.also].filter(Boolean)
+  const choose = (k: string) => {
+    const [native = '', ...also] = toggle(selected, k)
+    set({ native, also })
+  }
+  const shown = needle || limit ? known.slice(0, Math.max(6, limit)) : selected
   return <View style={{ gap: 12 }}>
-    <Field label="Search languages you know" value={q} onChangeText={setQ} placeholder="Filipino, Hiligaynon, 中文…" />
-    <Row><Button kind="plain" icon={all ? 'chevron-up' : 'chevron-down'} label={all ? 'Show fewer choices' : `Show all ${KNOWN.length} choices`} onPress={() => setAll(!all)} /></Row>
-    <T kind="label">Your first language</T>
-    <Row>{shown(known, [p.native]).map(k => <Button key={k} label={k} selected={p.native === k} onPress={() => set({ native: k })} />)}</Row>
-    <T kind="label">Also understand</T>
-    <Row>{shown(known.filter(k => k !== p.native), p.also).map(k => <Button key={k} label={k} selected={p.also.includes(k)} onPress={() => set({ also: toggle(p.also, k) })} />)}</Row>
-    <T kind="label">Want to learn</T>
-    <LearnPicker value={p.target} auto="Suggest from my location" onPick={target => set({ target })} />
+    <T kind="heading">I know</T>
+    <Field label="Search languages you know" value={q} onChangeText={setQ} placeholder="Search by name or script" />
+    <Row>{shown.map(k => <Button key={k} label={k} selected={selected.includes(k)} icon={selected.includes(k) ? 'check' : undefined} onPress={() => { choose(k); setQ(''); setLimit(0) }} />)}</Row>
+    <Row>
+      {known.length > shown.length && <Button kind="plain" icon="plus" label={limit || needle ? 'Show more' : 'Browse languages'} onPress={() => setLimit(Math.max(6, shown.length + 6))} />}
+      {limit > 0 && <Button kind="plain" label="Close list" onPress={() => setLimit(0)} />}
+    </Row>
+    <T kind="heading">I want to learn</T>
+    <LearnPicker compact />
   </View>
 }
 

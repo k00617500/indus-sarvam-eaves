@@ -1,8 +1,11 @@
 {
   "name": "eaves",
   "main": "worker/index.js",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }]
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": { "directory": "./.expo/cloudflare", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "BUDGET", "class_name": "Budget" }] },
+  "migrations": [{ "tag":"v1", "new_sqlite_classes":["Budget"] }]
 }

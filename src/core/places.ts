@@ -31,6 +31,14 @@ export const MOST_SPOKEN: Lang[] = [
  * hand-set priors, not census figures; what the microphone hears soon outweighs them.
  */
 export const PLACES: Record<string, Partial<Record<Lang, number>>> = {
+  Worldwide: { en: .8 }, Manila: { tl: .7, en: .25 }, Tokyo: { ja: .9 }, Paris: { fr: .9 }, Nairobi: { sw: .65, en: .3 },
+  'Mexico City': { es: .95 }, London: { en: .95 }, Sydney: { en: .95 }, 'São Paulo': { pt: .95 },
+  Beijing: { zh: .95 }, 'Hong Kong': { yue: .8, zh: .1 }, Seoul: { ko: .95 }, Bangkok: { th: .9 }, Istanbul: { tr: .9 },
+  Shanghai: { zh: .7, wuu: .25 }, Jakarta: { id: .95 }, Lagos: { en: .5, pcm: .4 }, Cairo: { ar: .55, arz: .4 },
+  'Buenos Aires': { es: .95 }, Rio: { pt: .95 }, Madrid: { es: .95 }, Lisbon: { pt: .9 }, Dubai: { ar: .6, en: .3 },
+  Berlin: { de: .9 }, Moscow: { ru: .95 }, Toronto: { en: .8, fr: .1 }, 'New York': { en: .7, es: .2 },
+  Auckland: { en: .9 }, Singapore: { en: .6, zh: .3 }, Dhaka: { 'bn-IN': .95 }, Karachi: { 'ur-IN': .8 },
+  Hanoi: { vi: .95 }, Tehran: { fa: .9 }, 'Cape Town': { en: .5 }, Casablanca: { ar: .6, fr: .2 },
   'Delhi': { 'hi-IN': 0.85, 'pa-IN': 0.08 },
   'Mumbai (Maharashtra)': { 'mr-IN': 0.45, 'hi-IN': 0.4, 'gu-IN': 0.08 },
   'Bengaluru (Karnataka)': { 'kn-IN': 0.55, 'ta-IN': 0.12, 'te-IN': 0.1, 'hi-IN': 0.15 },
@@ -69,6 +77,6 @@ export const NATIVE_NAMES: Record<Lang, string> = {
 
 /** Languages a person may already know. Filipino and Philippine languages first. */
 export const KNOWN: string[] = ['Filipino', 'English', 'Hiligaynon (Ilonggo)', 'Cebuano (Bisaya)', 'Ilocano (Ilokano)', 'Punjabi',
-  ...MOST_SPOKEN.filter(l => l !== 'en' && l !== 'tl').map(l => LANGUAGES[l])]
+  ...MOST_SPOKEN.filter(l => l !== 'en').map(l => LANGUAGES[l])]
 /** So a search for 中文 or Español finds the English name. */
 export const NATIVE_OF: Record<string, string> = Object.fromEntries((Object.keys(LANGUAGES) as Lang[]).map(l => [LANGUAGES[l], NATIVE_NAMES[l]]))

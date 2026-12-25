@@ -3,9 +3,9 @@ import { Image, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { dayKey } from '../../src/core/data'
 import { LANGUAGES } from '../../src/core/places'
-import { useTheme, type Glow } from '../../src/design/theme'
+import { useTheme } from '../../src/design/theme'
 import { DotNumber } from '../../src/design/DotNumber'
-import { Bar, Button, Card, Check, Field, GlowCard, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
 import { MASTERED, useApp } from '../../src/state'
 
@@ -23,14 +23,14 @@ export default function Progress() {
     title: title.trim() || `I am learning ${language}`,
     lines: [`${app.introduced} phrases practised`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
-  const stat = (value: number, label: string, glow: Glow) => <GlowCard glow={glow} style={{ flex: 1, minWidth: 140 }}><DotNumber value={value} label={label} color={c.onStage} /><T kind="small" color={c.stageMuted}>{label}</T></GlowCard>
+  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet') => <Card tone={tone} style={{ flex: 1, minWidth: 130, padding: 16 }}><DotNumber value={value} label={label} color={c.ink} /><T kind="small" color={c.ink}>{label}</T></Card>
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
     <Screen width={1080} eyebrow="Your memory" title="Progress" lead={`${language}, counted from your own practice`}>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
         {stat(app.introduced, 'phrases tried', 'blue')}
-        {stat(app.mastered, 'estimated solid', 'teal')}
-        {stat(app.dueCount, 'due for review', 'ember')}
+        {stat(app.mastered, 'estimated solid', 'aqua')}
+        {stat(app.dueCount, 'due for review', 'violet')}
         {stat(app.streak, 'day streak', 'rose')}
       </Row>
       {!mine.length && <Card tone="soft"><T>Nothing here yet. Your first practice will show up.</T></Card>}

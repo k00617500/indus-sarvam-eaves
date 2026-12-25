@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ScrollView, View } from 'react-native'
+import { View } from 'react-native'
 import { PURPOSES } from '../src/core/data'
 import { LANGUAGES, NATIVE_NAMES } from '../src/core/places'
 import { Bar, Button, Card, Row, T } from '../src/design/ui'
@@ -10,13 +10,14 @@ import { Swipe } from '../src/motion/Swipe'
 import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../src/features/ProfileFields'
+import { GlassPage } from '../src/design/GlassPage'
 import { ThemeToggle } from '../src/features/ThemeToggle'
 import { useApp } from '../src/state'
 
 const STEPS = [
   ['The world speaks. Now you can, too.', 'Eaves helps you hear, understand and speak the language around you.'],
   ['What should we call you?', 'Optional. These labels never leave your device.'],
-  ['Which languages do you know?', 'And which would you like to speak?'],
+  ['Your languages', 'Select as many as you like. You can change these later.'],
   ['What brings you to Eaves?', 'Pick any. This changes which scenes come first.'],
   ['Where are you exploring?', 'This only suggests a language. People anywhere speak many.'],
   ['How do you like to learn?', 'You can change all of this later.'],
@@ -28,19 +29,20 @@ export default function Onboarding() {
   const router = useRouter()
   const c = useTheme()
   const { step: raw } = useLocalSearchParams<{ step?: string }>()
-  const step = Math.min(STEPS.length - 1, Math.max(0, Number(raw) || 0))
+  const step = Math.min(STEPS.length - 1, Math.max(0, Math.trunc(Number(raw)) || 0))
   const go = (n: number) => router.setParams({ step: String(n) })
   const finish = () => { app.update(() => ({ onboarded: true })); router.replace('/app') }
   const [title, lead] = STEPS[step]!
   const p = app.data.profile
   const scene = app.recommend(() => 0.5)
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', padding: 24, gap: 20 }}>
-      <Row style={{ flexWrap: 'nowrap', gap: 16 }}>
+    <GlassPage key={step} header={
+      <Row style={{ width: '100%', alignSelf: 'center', maxWidth: 560, paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'nowrap', gap: 16 }}>
         <Bar value={(step + 1) / STEPS.length} label="Setup progress" />
         <T kind="small">{step + 1} of {STEPS.length}</T>
         <ThemeToggle />
       </Row>
+    } content={{ flexGrow: 1, maxWidth: 560, padding: 24, gap: 20 }}>
       {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} /></View>}
       <Swipe left={step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
         right={step > 0 ? { label: 'Back', icon: 'arrow-left', run: () => go(step - 1) } : undefined}>
@@ -57,8 +59,8 @@ export default function Onboarding() {
       {step === 5 && <Reveal key="f5" index={2}><PreferenceFields /></Reveal>}
       {step === 6 && <Card tone="soft">
         <T kind="heading">{p.name ? `Welcome, ${p.name}` : 'Welcome'}</T>
-        <T>Learning {LANGUAGES[app.lang]} ({NATIVE_NAMES[app.lang]}){p.target ? '' : ', suggested from your location'}.</T>
-        <T>Near {p.place}. You know {[p.native, ...p.also].join(', ')}.</T>
+        <T>Learning {LANGUAGES[app.lang]} ({NATIVE_NAMES[app.lang]}){p.target ? '' : ', suggested for ' + p.place}.</T>
+        <T>Exploring {p.place}. {p.native ? 'You know ' + [p.native, ...p.also].join(', ') + '.' : ''}</T>
         <T>{p.purposes.length ? `Here for: ${p.purposes.map(x => PURPOSES[x]?.label.toLowerCase()).join(', ')}.` : 'No particular purpose chosen.'}</T>
         <T kind="strong">First up: {scene.scene === 'greet' ? 'greetings' : `the ${scene.scene} scene`}. {p.minutes} minutes.</T>
       </Card>}
@@ -70,5 +72,5 @@ export default function Onboarding() {
           <Button kind="primary" label={step === 0 ? 'Get started' : step === 6 ? 'Start exploring' : 'Continue'} onPress={() => (step === 6 ? finish() : go(step + 1))} />
         </Row>
       </Row>
-    </ScrollView>)
+    </GlassPage>)
 }

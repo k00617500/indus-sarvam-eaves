@@ -9,7 +9,7 @@ export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean;
 export interface Saved extends Term { lang: Lang; at: number }
 export interface Translation { lang: Lang; source: string; native: string; roman: string; at: number }
 export interface Profile {
-  name: string; handle: string; native: string; also: string[]; target: Lang | ''
+  name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
 }
 export interface Data {
@@ -30,7 +30,7 @@ export interface Data {
 }
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'system',
-  profile: { name: '', handle: '', native: 'Filipino', also: ['English'], target: '', purposes: [], level: 'beginner', minutes: 5, place: 'Delhi' },
+  profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
   heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [],
 }
 
@@ -59,9 +59,12 @@ export function parseData(json: string | null): Data | null {
   }
   const d = out as unknown as Data
   const profile = { ...EMPTY.profile, ...d.profile }
-  if (!PLACES[profile.place]) profile.place = EMPTY.profile.place
-  if (profile.target && !isLang(profile.target)) profile.target = ''
-  if (!Array.isArray(profile.also)) profile.also = []
+  if (!Object.hasOwn(PLACES, profile.place)) profile.place = EMPTY.profile.place
+  if (typeof profile.target !== 'string' || (profile.target && !isLang(profile.target))) profile.target = ''
+  const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter(isLang) : []
+  profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
+  if (typeof profile.native !== 'string') profile.native = ''
+  profile.also = Array.isArray(profile.also) ? [...new Set(profile.also.filter(k => typeof k === 'string' && k !== profile.native))] : []
   if (!Array.isArray(profile.purposes)) profile.purposes = []
   const texts = (o: unknown, keys: string[]) => isObject(o) && keys.every(k => typeof o[k] === 'string')
   const num = (x: unknown, min: number, max: number) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max

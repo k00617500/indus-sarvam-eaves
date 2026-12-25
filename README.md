@@ -4,38 +4,31 @@
 
 ### Hear it. Understand it. Speak it.
 
-A language companion for your first days somewhere you do not know the language, starting with India.<br>
+A language companion for conversations, travel and everyday practice around the world.<br>
 One React Native codebase for web, Android and iOS. No server, no account.
 
 ![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![PWA](https://img.shields.io/badge/PWA-installable-D9EC5B)
+![PWA](https://img.shields.io/badge/PWA-installable-B5CEFF)
 [![Android APK](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml/badge.svg)](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml)
 
 [Tour](#tour) · [Try it](#try-it) · [Features](#features) · [How it works](#how-it-works) · [Privacy](#privacy) · [Status](#status)
 
-<img src="docs/media/globe.gif" width="300" alt="The eaves landing page with a slowly turning dotted globe">
 
 </div>
 
-Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), **Learn a New Skill** track.
+Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), **Open Initiative** track.
 
 ## Tour
 
-![Landing, discover, places and learn screens](docs/media/phones.png)
+![Discover in light mode](docs/media/discover.png)
 
-<details>
-<summary><b>Desktop landing page and map</b></summary>
-
-![Landing page](docs/media/landing.png)
-![Dotted world map with lines from Manila to Indian cities](docs/media/map.png)
-
-</details>
+[Dark mode](docs/media/discover-dark.png) · [Landing page](docs/media/landing.png) · [World map](docs/media/map.png)
 
 ## The story
 
-You are a Filipino in an Indian public market and you do not understand a word. Open eaves, say where you are, record a short clip with permission, and get the likely language, what was meant, and the phrases worth learning. Say something back. Practise until it sticks.
+You can look up how to ask a question. What happens when someone answers? Eaves helps you understand the reply, practise what to say next and remember the phrases that mattered. Keep a photo, a translation and an optional approximate pin in your timeline.
 
 ## Try it
 
@@ -81,11 +74,13 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 |---|---|---|
 | **Listen** | | Likely language, meaning, words worth learning |
 | **Scan** | Read signs on the device, 10 Indian scripts and English (web) | Translate what was read |
-| **Translate** | 42 built-in phrases, full-screen "show them" card | Any English or Filipino sentence, and their reply |
-| **Learn** | Say it, understand it, match, in 6 languages | Sarvam voices, spoken answers, 4 more languages |
+| **Translate** | 42 built-in phrases, full-screen "show them" card | English or Filipino input for supported pairs |
+| **Learn** | Say it, understand it, match, in 25 languages | Sarvam voices, spoken answers, additional supported languages |
 | **Progress** | Estimates, history, share card | |
 
-Built-in packs: Hindi, Tamil, Bengali, Telugu, Marathi, Kannada. With a key: also Gujarati, Malayalam, Punjabi, Odia.
+- 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
+- 41 featured language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
+- Map & posts uses a bundled world map. Tap anywhere to pin a location or turn on live GPS. Share an individual post as a file and open it on another device. Timelines are local and do not sync automatically.
 
 ## How it works
 
@@ -112,7 +107,7 @@ flowchart LR
 | What should I practise next? | Thompson sampling with due, goal and variety nudges | [`learn.ts`](src/core/learn.ts) |
 | Did I say it right? | Edit distance | [`learn.ts`](src/core/learn.ts) |
 | What is said most here? | Word-frequency mining, on the device | [`learn.ts`](src/core/learn.ts) |
-| Where am I? | Nearest neighbour over city coordinates | [`learn.ts`](src/core/learn.ts) |
+| Where am I? | Foreground GPS and offline outlines | [`map.ts`](src/core/map.ts) |
 
 </details>
 <details>
@@ -131,13 +126,13 @@ docs/           architecture, costs, QA, security, release
 
 ## Privacy
 
-There is no eaves server, account or analytics. Progress stays on your device. Audio or text leaves it only if you add your own key, and then goes straight to Sarvam, billed to you. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
+There is no eaves server, account or analytics. Progress stays on your device. Posts are shared only by you. Speech and translation requests go directly to Sarvam when you use your own key. Eaves never identifies or copies voices. Details in [PRIVACY.md](PRIVACY.md).
 
 **Never commit a key.** `.env` is ignored.
 
 ## Status
 
-- [x] 15 unit tests and a browser walkthrough with stand-in Sarvam replies
+- [x] 24 unit tests and a browser walkthrough with stand-in Sarvam replies
 - [x] Independent security/privacy and code reviews, findings fixed
 - [ ] A test with a real Sarvam key, microphone and camera
 - [ ] A test on a real phone
@@ -150,6 +145,6 @@ Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atla
 
 ## Languages and credits
 
-- Forty most-used and Indian languages can be picked to learn. Lessons are built in for most; the rest need your Sarvam key or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
+- The featured list includes 30 widely spoken languages, ten additional languages from India and Punjabi. Lessons are built in for most; the rest need your Sarvam key or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
 - The world language list (7,800+ entries) comes from [Glottolog](https://glottolog.org) via `glottolog-cldf`, licensed CC BY 4.0.
 - Fonts: Newsreader and Urbanist, both under the SIL Open Font License.

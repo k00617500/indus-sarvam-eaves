@@ -15,9 +15,6 @@ export default function Settings() {
   const router = useRouter()
   const { how, install } = useInstall()
   const [open, setOpen] = useState<(typeof SECTIONS)[number] | ''>('')
-  const [useOwn, setUseOwn] = useState(app.hasKey)
-  const [key, setKey] = useState('')
-  const [remember, setRemember] = useState(false)
   const [backup, setBackup] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState('')
@@ -38,23 +35,16 @@ export default function Settings() {
         {open === 'Preferences' && <PreferenceFields />}
       </Card> : null}
 
-      <Card>
-        <T kind="heading">Sarvam (optional)</T>
-        <Check label="Use my own Sarvam key" checked={useOwn} onPress={() => { if (useOwn && app.hasKey) void app.dropKey(); setUseOwn(!useOwn) }} />
-        {!useOwn && <T kind="small">Off. Eaves sends nothing you say or type anywhere.</T>}
-        {useOwn && <>
-          <T kind="small">With a key, the recordings and text you choose to process go from your device to Sarvam, and Sarvam bills your account. Check current prices and your balance on their dashboard. Anyone who can use this device, or another site hosted at the same web address, could read a remembered key.</T>
-          {app.hasKey ? <><Note text="A key is set." /><Button label="Remove key" kind="danger" onPress={() => void app.dropKey()} /></> : <>
-            <Field label="Sarvam API key" value={key} onChangeText={setKey} secureTextEntry autoCapitalize="none" />
-            <Check label="Remember it on this device" checked={remember} onPress={() => setRemember(!remember)} />
-            <Button kind="primary" label="Use this key" disabled={key.trim().length < 8} onPress={() => void app.useKey(key, remember).then(() => setKey(''))} />
-          </>}
-        </>}
+      <Card tone="blue">
+        <T kind="heading">Sarvam AI</T>
+        <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through Cloudflare to Sarvam.</T>
+        <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
 
       <Card>
         <T kind="heading">Your data</T>
-        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. It never contains your key.</T>
+        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and photos are excluded.</T>
         <Row>
           <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify(app.data))} />
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
@@ -68,7 +58,7 @@ export default function Settings() {
 
       <Card>
         <T kind="heading">This device</T>
-        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Needs internet and your key: listening, open translation and Sarvam voices. Sign reading works in the web app after its files have downloaded once.</T>
+        <T kind="small">Offline: landing page, built-in phrases, practice and progress. Needs internet: listening, open translation and Sarvam voices. Offline scanning works on web after the language files download.</T>
         <T kind="small">{how}</T>
         <Row>
           {install && <Button icon="download" label="Install Eaves" onPress={install} />}

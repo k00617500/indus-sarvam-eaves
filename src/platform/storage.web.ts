@@ -14,4 +14,7 @@ function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBReques
 }
 export const loadData = () => run<string | undefined>('readonly', s => s.get('data')).then(v => v ?? null)
 export const saveData = (json: string) => run<void>('readwrite', s => s.put(json, 'data'))
-export const wipeData = () => run<void>('readwrite', s => s.delete('data'))
+export const wipeData = () => run<void>('readwrite', s => s.clear())
+
+export const loadPosts = () => run<string | undefined>('readonly', s => s.get('posts'))
+export const savePosts = (json: string) => run<void>('readwrite', s => s.put(json, 'posts'))

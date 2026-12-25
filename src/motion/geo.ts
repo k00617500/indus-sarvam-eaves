@@ -1,7 +1,10 @@
 import { LAND } from '../content/land'
 
-export const MANILA: [number, number] = [120.98, 14.6]
-export const CITIES: [string, number, number][] = [['Delhi', 77.21, 28.61], ['Mumbai', 72.88, 19.08], ['Chennai', 80.27, 13.08], ['Kolkata', 88.36, 22.57], ['Bengaluru', 77.59, 12.97]]
+export const CITIES: [string, number, number][] = [
+  ['Vancouver', -123.12, 49.28], ['Mexico City', -99.13, 19.43], ['São Paulo', -46.63, -23.55],
+  ['Accra', -.2, 5.6], ['Paris', 2.35, 48.86], ['Nairobi', 36.82, -1.29], ['Dubai', 55.27, 25.2],
+  ['Singapore', 103.82, 1.35], ['Tokyo', 139.7, 35.7], ['Manila', 120.98, 14.6], ['Sydney', 151.21, -33.87],
+]
 
 /** Where a point on a turning globe lands on screen. z below 0 is the far side. */
 export function project(lon: number, lat: number, turn: number, radius: number, tilt = 0.32) {

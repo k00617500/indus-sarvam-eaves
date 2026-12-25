@@ -13,4 +13,4 @@ export const isExtra = (code: string): code is keyof typeof EXTRA => Object.hasO
 
 /** A readable name for any language code Sarvam returns. */
 export const nameOf = (code: string): string | null =>
-  code === 'en-IN' ? 'English' : (LANGUAGES as Record<string, string>)[code] ?? (EXTRA as Record<string, string>)[code] ?? null
+  code === 'en-IN' ? 'English' : Object.hasOwn(LANGUAGES, code) ? LANGUAGES[code as keyof typeof LANGUAGES] : isExtra(code) ? EXTRA[code] : null
