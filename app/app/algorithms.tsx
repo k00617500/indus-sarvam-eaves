@@ -60,7 +60,8 @@ function Tracing() {
 }
 
 /** Checked for colour-blind readers on the dark card, in this order. Each runs to a lighter shade of itself. */
-const FILLS = [['#3987e5', '#8cc0ff'], ['#d95926', '#ff9d6e'], ['#199e70', '#5fd8ac'], ['#c98500', '#f2bd4a'], ['#d55181', '#ff94bc'], ['#008300', '#55c455'], ['#9085e9', '#c6beff'], ['#e66767', '#ffaaaa']] as const
+/** Jewel tones that stay apart for colour-blind readers in this order. Each runs into a brighter neighbour of itself. */
+const FILLS = [['#4f7df3', '#62c6ff'], ['#e8590c', '#ffa63d'], ['#0ca678', '#5ce6b8'], ['#b84dd6', '#f08cff'], ['#c58f00', '#ffd43b'], ['#1098ad', '#4fe0ee'], ['#e64980', '#ff8fa3'], ['#6c63e8', '#b3a1ff']] as const
 function Gradient({ id, fill }: { id: string; fill: readonly [string, string] }) {
   return <Svg width="100%" height="100%" aria-hidden><Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={fill[0]} /><Stop offset="1" stopColor={fill[1]} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg>
 }
