@@ -5,7 +5,7 @@ import { shapeOf } from '../core/shapes'
 const MOST = 26
 /** One soft body: rounded limbs melted together, coloured by a gradient that flows over the surface. */
 const FRAG = `precision highp float;
-uniform vec2 size; uniform float time, turn, nod, wake, hue; uniform int count; uniform vec4 a[${MOST}], b[${MOST}]; uniform vec4 eye; uniform vec3 look;
+uniform vec2 size; uniform float time, turn, nod, wake, hue; uniform int count, dark; uniform vec4 a[${MOST}], b[${MOST}]; uniform vec4 eye; uniform vec3 look;
 float limb(vec3 p, vec4 a, vec4 b) { vec3 d = b.xyz - a.xyz; float h = clamp(dot(p - a.xyz, d) / max(dot(d, d), 1e-5), 0., 1.); return length(p - a.xyz - d * h) - mix(a.w, b.w, h); }
 float body(vec3 p) {
   p.z = sqrt(p.z * p.z + .0004); float d = 9.;
@@ -33,6 +33,11 @@ void main() {
   float flow = .5 + .5 * sin(p.x * 2.3 - p.y * 1.7 + time * .55 + hue) * cos(p.y * 2.1 + p.x * .8 - time * .38 + hue * 1.7);
   float low = .5 - .5 * n.y;
   vec3 c = heat(.12 + .56 * flow * (.45 + .75 * low) + .24 * low * face + .1 * wake);
+  if (dark < count) {
+    vec3 w = p; w.z = sqrt(w.z * w.z + .0004); float pale = 9., deep = 9.;
+    for (int i = 0; i < ${MOST}; i++) { if (i >= count) break; float e = limb(w, a[i], b[i]); if (i < dark) pale = min(pale, e); else deep = min(deep, e); }
+    c = mix(mix(vec3(.04, .05, .3), vec3(.1, .2, .9), face * flow), mix(c, vec3(.86, .95, 1.), .62), smoothstep(-.012, .03, deep - pale));
+  }
   c = mix(c, vec3(.42, .86, 1.), pow(1. - face, 2.6) * .85);
   c += .16 * pow(max(0., dot(n, normalize(m * vec3(-.4, .7, .8)))), 12.);
   vec3 q = p; q.z = abs(q.z); float s = length((q - eye.xyz) / vec3(1., 1.12, 1.)) - eye.w * 1.25;
@@ -45,13 +50,14 @@ void main() {
 export function creature(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
   const blank = () => Array.from({ length: MOST }, () => new Vector4())
-  const uniforms = { size: { value: new Vector2() }, time: { value: 0 }, turn: { value: 0 }, nod: { value: 0 }, wake: { value: 0 }, hue: { value: 0 }, count: { value: 0 }, a: { value: blank() }, b: { value: blank() }, eye: { value: new Vector4() }, look: { value: new Vector3() } }
+  const uniforms = { size: { value: new Vector2() }, time: { value: 0 }, turn: { value: 0 }, nod: { value: 0 }, wake: { value: 0 }, hue: { value: 0 }, count: { value: 0 }, dark: { value: MOST }, a: { value: blank() }, b: { value: blank() }, eye: { value: new Vector4() }, look: { value: new Vector3() } }
   const material = new ShaderMaterial({ uniforms, transparent: true, depthTest: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FRAG })
   const plane = new PlaneGeometry(2, 2), scene = new Scene().add(new Mesh(plane, material)), camera = new OrthographicCamera()
   return {
     uniforms,
     show(animal: Animal) {
-      const { limbs, eye, look } = shapeOf(animal)
+      const { limbs, eye, look, dark = MOST } = shapeOf(animal)
+      uniforms.dark.value = dark
       limbs.slice(0, MOST).forEach(([ax, ay, az, ra, bx, by, bz, rb], i) => { uniforms.a.value[i]!.set(ax, ay, az, ra); uniforms.b.value[i]!.set(bx, by, bz, rb) })
       uniforms.count.value = Math.min(MOST, limbs.length); uniforms.eye.value.set(...eye); uniforms.look.value.set(...look)
       uniforms.hue.value = [...animal.id].reduce((n, l) => n + l.charCodeAt(0), 0) % 7

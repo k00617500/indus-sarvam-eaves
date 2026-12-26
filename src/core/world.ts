@@ -1,4 +1,4 @@
-import data from '../content/world.json'
+import data from '../content/world.json' with { type: 'json' }
 
 export interface WorldLanguage { name: string; iso: string; area: string; countries: string[] }
 /** Every language in Glottolog that has an ISO 639-3 code, living or recorded. */

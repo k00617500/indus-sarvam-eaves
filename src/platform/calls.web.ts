@@ -25,6 +25,8 @@ const BITS: Record<Call, Bit[]> = {
   trill: [{ at: 0, long: 1.5, hz: [2600, 1500, 500, 160], shake: [13, 60] }],
   bray: many(4, i => ({ at: i * .3, long: .24, hz: [420, 560, 380], wave: 'sawtooth', loud: .55, rough: 70, noise: .15 })),
   chatter: many(9, i => ({ at: i * .085, long: .05, hz: [1700 + (i % 3) * 300, 1100], wave: 'square', loud: .35, noise: .2 })),
+  bleat: many(3, i => ({ at: i * .42, long: .34, hz: [520, 640, 560], wave: 'sawtooth', loud: .5, shake: [17, 45] })),
+  bellow: many(3, i => ({ at: i * .6, long: .5, hz: [70 + i * 8, 120, 64], wave: 'sawtooth', loud: 1.5, rough: 22, noise: .35 })),
   wail: many(2, i => ({ at: i * .65, long: .55, hz: [620, 1050, 700], wave: 'triangle', shake: [7, 20] })),
 }
 let audio: AudioContext | undefined, playing: GainNode | undefined

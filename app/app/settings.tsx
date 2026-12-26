@@ -1,3 +1,5 @@
+import { useLock } from '../../src/features/DeviceLock'
+import { ScrollStrip } from '../../src/design/ScrollStrip'
 import { ProfilePhoto } from '../../src/features/ProfilePhoto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -5,7 +7,7 @@ import * as Files from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import { fromBackup, toCsv } from '../../src/core/csv'
 import { act } from '../../src/providers/social'
-import { Button, Card, Check, Chips, Columns, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Check, Columns, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
 import { GenderFields, VoicePicker } from '../../src/features/VoicePicker'
@@ -13,13 +15,14 @@ import { InstallButton } from '../../src/features/Install'
 import { saveFile } from '../../src/platform/share'
 import { useApp } from '../../src/state'
 
-const SECTIONS = ['You', 'Voice', 'Languages', 'Purposes', 'Place', 'Preferences'] as const
+const SECTIONS = ['You', 'Avatar', 'Voice', 'Languages', 'Purposes', 'Place', 'Preferences'] as const
 
 export default function Settings() {
+  const { lock } = useLock()
   const [eraseError, setEraseError] = useState('')
   const app = useApp()
   const router = useRouter()
-  const [open, setOpen] = useState<(typeof SECTIONS)[number] | ''>('')
+  const [open, setOpen] = useState<(typeof SECTIONS)[number]>('Avatar')
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState('')
 
@@ -35,13 +38,15 @@ export default function Settings() {
   function restore(text: string) {
     const data = fromBackup(text)
     if (!data) return setNote('That is not an eaves backup. Nothing was changed.')
-    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account ?? data.profile.account } })); setNote('Backup restored.')
+    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account } })); setNote('Backup restored.')
   }
   return (
     <Screen width={1080} title="Profile" lead="Your progress stays on this device.">
       <Columns side={<>
       <Card>
-        <T kind="heading">Your data</T>
+        <Row style={{ justifyContent: 'space-between' }}><T kind="heading">Your data</T>
+          <Button icon="lock" label="Lock now" onPress={() => lock(false)} />
+          <Button label="Change PIN" onPress={() => lock(true)} /></Row>
         <T kind="small">Your profile, progress, saved phrases and translations in one file. The CSV opens in Excel or Sheets and can be restored here too. Recordings, posts and your own voice are not in it.</T>
         <Row>
           <Button kind="primary" icon="download" label="Save as CSV" onPress={() => void saveFile(`eaves-backup-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(app.data))} />
@@ -75,21 +80,23 @@ export default function Settings() {
         </Row>
       </Card>
       </>}>
-      <Card><ProfilePhoto big={200} /></Card>
-      <Chips>{SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(open === s ? '' : s)} />)}</Chips>
-      {open ? <Card>
+      <ScrollStrip label="profile sections" selected={SECTIONS.indexOf(open)}>
+        {SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(s)} />)}
+      </ScrollStrip>
+      <Card>
+        {open === 'Avatar' && <ProfilePhoto big={200} />}
         {open === 'You' && <AboutFields />}
         {open === 'Voice' && <><GenderFields /><VoicePicker /></>}
         {open === 'Languages' && <LanguageFields />}
         {open === 'Purposes' && <PurposeFields />}
         {open === 'Place' && <PlacePicker />}
         {open === 'Preferences' && <PreferenceFields />}
-      </Card> : null}
+      </Card>
 
       <Card tone="blue" style={{ flexGrow: 1 }}>
         <T kind="heading">Sarvam AI</T>
         <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
-        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway to Sarvam.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through the Eaves gateway to Sarvam. For missing lessons, Gemini receives only preset phrases and the target language.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
       </Columns>

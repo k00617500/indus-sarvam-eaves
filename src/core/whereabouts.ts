@@ -2,7 +2,7 @@ import spoken from '../content/spoken.json'
 import { countryAt, middleOf, type Point } from './map'
 import { nameOf } from './languages'
 import { SPOTS, type Lang } from './places'
-import { countryName } from './world'
+import { countryName, WORLD } from './world'
 import type { SeenPlace } from '../providers/sarvam'
 
 /** The atlas shortens some names that the language list spells out. */
@@ -29,7 +29,7 @@ export function spokenAt(country: string, where = ''): string[] {
 
 /** The country where each language is most at home, for when nothing else tells where someone is. */
 const HOME: Record<string, string> = { tl: 'PH', ceb: 'PH', hil: 'PH', ilo: 'PH', war: 'PH', pam: 'PH', bcl: 'PH', pag: 'PH', es: 'ES', pt: 'PT', fr: 'FR', de: 'DE', it: 'IT', nl: 'NL', sv: 'SE', pl: 'PL', uk: 'UA', el: 'GR', ms: 'MY', he: 'IL', fi: 'FI', zh: 'CN', ar: 'SA', arz: 'EG', id: 'ID', jv: 'ID', su: 'ID', ru: 'RU', ja: 'JP', pcm: 'NG', vi: 'VN', sw: 'TZ', ha: 'NG', tr: 'TR', pnb: 'PK', yue: 'HK', wuu: 'CN', fa: 'IR', ko: 'KR', am: 'ET', th: 'TH', 'ur-IN': 'PK', 'ne-IN': 'NP', bho: 'IN', raj: 'IN', my: 'MM', km: 'KH', lo: 'LA', si: 'LK', bg: 'BG', cs: 'CZ', da: 'DK', no: 'NO', hu: 'HU', ro: 'RO', sr: 'RS', hr: 'HR', ka: 'GE', hy: 'AM' }
-const homeOf = (code: string) => HOME[code] ?? (code.endsWith('-IN') && code !== 'en-IN' ? 'IN' : '')
+const homeOf = (code: string) => HOME[code] ?? (code.endsWith('-IN') && code !== 'en-IN' ? 'IN' : WORLD.find(l => l.iso === code)?.countries[0] ?? '')
 
 /** "You are in the Philippines", not "in Philippines". */
 export const withThe = (place: string) => (/^(Philippines|United |Netherlands|Maldives|Bahamas|Gambia|Seychelles|Solomon Islands|Marshall Islands|Comoros|Dominican Republic|Central African Republic)/.test(place) ? `the ${place}` : place)
@@ -38,7 +38,7 @@ export interface Whereabouts {
   /** "Pushkar, India", or only a country. */
   place: string; country: string; langs: string[]; /** The language that was seen or heard. */ heard?: string
   /** What the answer rests on. A language alone is the weakest. */
-  by: 'photo' | 'gps' | 'language'; clue?: string; at?: Point
+  by: 'photo' | 'gps' | 'language'; clue?: string; at?: Point; /** Where the device is, when that is another country than the language's. */ now?: string
 }
 const far = (a: Point, b: Point) => { const r = Math.PI / 180, s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(s)) }
 export const kmBetween = far
@@ -59,11 +59,12 @@ export function whereabouts({ seen, fix, heard }: { seen?: SeenPlace | null; fix
     return { place: town && town !== name ? `${town}, ${name}` : name, country: seen.country, langs: spokenAt(seen.country, `${seen.city} ${seen.region}`), heard, by: 'photo', clue: seen.clue, at: middleOf(atlas) }
   }
   const here = fix && fromFix(fix, heard)
-  if (here) return here
-  const country = heard ? homeOf(heard) : ''
+  const country = heard && heard !== 'en' ? homeOf(heard) : ''
+  // A Hindi recording played in Manila is about India. The position only wins when that language is spoken there.
+  if (here && (!country || country === here.country || here.langs.includes(heard!))) return here
   if (!country) return null
   const name = countryName(country), atlas = Object.entries(FULL).find(([, v]) => v === name)?.[0] ?? name
-  return { place: name, country, langs: [...new Set([heard!, ...spokenAt(country)])].slice(0, 3), heard, by: 'language', at: middleOf(atlas) }
+  return { place: name, country, langs: [...new Set([heard!, ...spokenAt(country)])].slice(0, 3), heard, by: 'language', at: middleOf(atlas), now: here?.place }
 }
 /** Languages from that place eaves can teach, with the one that was found first. */
 export const teachable = (w: Whereabouts, can: (code: string) => code is Lang) => [...new Set([...(w.heard ? [w.heard] : []), ...w.langs])].filter(can).filter(l => l !== 'en')

@@ -1,9 +1,10 @@
+import { Creature } from '../../src/features/Creature'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
-import { isIndian, LANGUAGES } from '../../src/core/places'
+import { LANGUAGES } from '../../src/core/places'
 import { sarvamCode } from '../../src/core/support'
 import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
@@ -11,7 +12,8 @@ import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T, Chips, useLayo
 import { forget } from '../../src/platform/audio'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
-import { hear, romanise, translate } from '../../src/providers/sarvam'
+import { hear, lesson } from '../../src/providers/sarvam'
+import { isDemo } from '../../src/platform/demo'
 import { play } from '../../src/platform/sound'
 import { Turn } from '../../src/motion/Turn'
 import { Swipe } from '../../src/motion/Swipe'
@@ -34,29 +36,39 @@ export default function Learn() {
   const missing = inScene.filter(p => !app.said(p))
   const pick = (s: Scene, reason: string) => { router.setParams({ scene: s }); setWhy(reason) }
 
-  const gone = useRef(false)
-  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
-  async function load() {
+  const [attempt, retry] = useState(0)
+  const lang = app.lang, needed = missing.length > 0
+  useEffect(() => {
+    if (!needed || isDemo) return
+    const controller = new AbortController()
     setBusy(true); setError('')
-    try {
-      // One at a time, to stay inside Sarvam's per-minute limit.
-      for (const p of missing) {
-        if (gone.current) return
-        const native = await translate(p.en, 'en-IN', app.lang)
-        const roman = isIndian(app.lang) ? await romanise(native, app.lang).catch(() => native) : native
-        app.update(d => ({ book: { ...d.book, [`${app.lang}:${p.id}`]: { native, roman } } }))
-      }
-    } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
-  }
+    // Scrolling quickly between topics should not use the shared quota.
+    const timer = setTimeout(async () => {
+      try {
+        const { lines } = await lesson(lang, scene, controller.signal)
+        if (controller.signal.aborted) return
+        if (!missing.every(p => lines?.[p.id]?.native && lines[p.id]?.roman)) throw Error('Incomplete lesson. Please retry.')
+        app.update(d => {
+          const book = { ...d.book }
+          for (const p of missing) book[lang + ':' + p.id] ??= lines[p.id]!
+          return { book }
+        })
+      } catch (e) {
+        if (!controller.signal.aborted) setError(errorText(e))
+      } finally { if (!controller.signal.aborted) setBusy(false) }
+    }, 350)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [lang, scene, needed, attempt])
 
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
     <Screen width={1080} title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
       <Columns sideFirst side={<>
       {missing.length > 0 ? <Card>
-        <T>There is no built-in {LANGUAGES[app.lang]} pack yet.</T>
-          <Button kind="primary" icon="download" label={busy ? 'Getting phrases…' : 'Translate these with Sarvam'} disabled={busy} onPress={load} />
+        <T kind="heading">{busy ? 'Preparing ' : ''}{LANGUAGES[lang]} · {SCENES[scene]}</T>
+        <T kind="small">{isDemo ? 'Open Eaves to get this lesson.' : 'Made online for this language, then saved on this device. Once ready, you can practise offline.'}</T>
         <Note text={error} bad />
+        {!busy && !isDemo && <Button kind="primary" icon="download" label="Retry lesson" onPress={() => retry(n => n + 1)} />}
       </Card> : <>
         <Chips>
           <Button label="Flashcards" selected={kind === 'cards'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('cards')} />
@@ -215,10 +227,15 @@ function Cards({ scene }: { scene: Scene }) {
   const [seen, setSeen] = useState(false)
   const [known, setKnown] = useState(0)
   const last = useRef(0)
+  const router = useRouter()
   const card = deck[at]
   const restart = (list: Phrase[]) => { setDeck(shuffle(list)); setAt(0); setKnown(0); setFlipped(false); setSeen(false) }
   if (!card) return <Card tone="aqua">
-    <T kind="heading">Deck finished</T>
+    <Creature id={app.data.profile.animal??'myna'} size={120} />
+    <T kind="heading">{app.mastered === PHRASES.length ? LANGUAGES[app.lang]+' pack mastered' : SCENES[scene]+' complete'}</T>
+    <T kind="small">{app.mastered} of {PHRASES.length} phrases solid in {LANGUAGES[app.lang]}</T>
+    <Button kind="primary" label="Next topic" onPress={()=>router.setParams({scene:SCENE_IDS[(SCENE_IDS.indexOf(scene)+1)%SCENE_IDS.length]})} />
+    <Row><Button label="Try a challenge" onPress={()=>router.push('/app/challenges')} /><Button label="Learn another language" onPress={()=>router.push('/app/explore')} /></Row>
     <T>You knew {known} of {deck.length}.</T>
     <Button kind="primary" icon="shuffle" label="Shuffle and go again" onPress={() => restart(deck)} />
   </Card>

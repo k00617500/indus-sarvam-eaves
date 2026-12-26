@@ -71,8 +71,9 @@ export function PlaceSetup({ found, onClose }: { found: Whereabouts; onClose: ()
   return <Overlay label="Set up this place" step={page} of={PAGES} onClose={onClose} foot={foot}><Reveal key={page} style={{ gap: 16 }}>
     {page === 1 && <>
       <View style={{ alignItems: 'center' }}><Creature id={animal} size={132} call={call} /></View>
-      <View style={{ gap: 4 }}><T kind="small" center>{found.by === 'language' ? 'From the language, you may be in' : elsewhere ? 'This was taken in' : 'You are in'}</T><T kind="title" center>{withThe(found.place)}</T>
-        {!!found.clue && <T kind="small" center>From “{found.clue}” in the photo</T>}</View>
+      <View style={{ gap: 4 }}><T kind="small" center>{found.by === 'language' ? `${languageName(found.heard!)} is at home in` : elsewhere ? 'This was taken in' : 'You are in'}</T><T kind="title" center>{withThe(found.place)}</T>
+        {!!found.clue && <T kind="small" center>From “{found.clue}” in the photo</T>}
+        {!!found.now && <T kind="small" center>You are in {withThe(found.now)} right now.</T>}</View>
       <T kind="label">People there mostly speak</T>
       <View style={{ gap: 8 }}>{found.langs.map((l, i) => <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: i ? c.pane : '#22577A' }}><T kind="heading" color={i ? c.muted : '#fff'}>{i + 1}</T><T kind="strong" style={{ flex: 1 }}>{languageName(l)}</T>{isLang(l) && NATIVE_NAMES[l] !== languageName(l) && <T>{NATIVE_NAMES[l]}</T>}</View>)}</View>
     </>}

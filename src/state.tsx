@@ -1,3 +1,4 @@
+import { clearPin } from './platform/devicePin'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene } from './content/phrases'
 import { restingStreak } from './core/daily'
@@ -114,7 +115,7 @@ function useStore() {
         words: isLang(actual) && fits(actual, transcript) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
-    async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>

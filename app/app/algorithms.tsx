@@ -88,13 +88,18 @@ export default function Algorithms() {
   const app = useApp(), router = useRouter(), c = useTheme()
   const m = useMemo(() => evaluate(app.data.attempts), [app.data.attempts])
   const weakest = Object.entries(metrics.language.recall).sort((a, b) => a[1] - b[1]).slice(0, 5)
+  const [tab,choose]=useState('Language')
   const board = [['Language from text', one(metrics.language.accuracy), `${metrics.language.pieces.toLocaleString('en')} unseen pieces of 8 words`], ['Hand signs', one(metrics.signs.models['small neural network'].accuracy), `${metrics.signs.hands.toLocaleString('en')} hands, 5-part test`],
     ['Your recall model', pct(m.accuracy), m.n ? `${m.n} of your answers` : 'after your first answers'], ['Brier score', m.brier === null ? '–' : m.brier.toFixed(2), '0 is perfect']] as const
-  return <Screen width={1080} title="Algorithms" lead="What runs behind Eaves, live and measured">
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{board.map(([name, value, about], i) => <View key={name} style={{ flexGrow: 1, flexBasis: 160, minHeight: 132, borderRadius: 18, padding: 18, justifyContent: 'space-between', backgroundColor: ['#57CC99', '#38A3A5', '#22577A', '#123B5D'][i] }}>
-      <T kind="label" color={i < 2 ? '#06281C' : '#E6F7EF'}>{name}</T><View><T kind="title" color={i < 2 ? '#06281C' : '#fff'}>{value}</T><T kind="small" color={i < 2 ? '#06281C' : '#E6F7EF'}>{about}</T></View></View>)}</View>
+  return <Screen width={1080} title="Algorithms" lead="Try a model and see how its answer changes">
+    <Row>{['Language','Recall','Lessons','Speech'].map(x=><Button key={x} label={x} selected={tab===x} onPress={()=>choose(x)}/>)}</Row>
+    {tab==='Language'?<Detector/>:tab==='Recall'?<Tracing/>:tab==='Lessons'?<Sampling/>:<Speech/>}
+    <T kind="heading">Model results</T>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{board.map(([name,value,about],i)=><Card key={name} style={{flexGrow:1,flexBasis:190,minHeight:148,justifyContent:'space-between'}}>
+      <T kind="label">{name}</T><T kind="title" color={i<2?c.accent:c.blue}>{value}</T>
+      {i<2 && <Bar label={name} value={i?metrics.signs.models['small neural network'].accuracy:metrics.language.accuracy}/>}
+      <T kind="small">{about}</T></Card>)}</View>
     <Grid each={360}>
-      <Detector /><Tracing /><Sampling /><Speech />
       <Card>
         <T kind="heading">Where language detection slips</T>
         <T kind="small">Share found, for the five hardest of {metrics.language.languages} languages.</T>

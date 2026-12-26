@@ -32,10 +32,14 @@ for (const name of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) cop
 copyFileSync('assets/hand/hand_landmarker.task', join(output, 'hands/hand_landmarker.task'))
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
-html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://tiles.openfreemap.org https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
+html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Hear it. Understand it. Speak it.">
   <link rel="manifest" href="${base}/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Eaves">
   <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png">
   <script src="${base}/register.js" defer></script>
 </head>`)
@@ -48,8 +52,8 @@ if (window.self === window.top && 'serviceWorker' in navigator) navigator.servic
     if (!worker || !navigator.serviceWorker.controller) return
     if (location.hostname === 'localhost') { worker.postMessage('update'); return }
     const b = document.createElement('button')
-    b.textContent = 'A new version of eaves is ready. Tap to update.'
-    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:80px;z-index:9;padding:14px;border:0;border-radius:24px;background:#121211;color:#F4F4F1;font:500 14px system-ui'
+    b.textContent = 'A new version of Eaves is ready. Tap to update.'
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);bottom:calc(92px + env(safe-area-inset-bottom));z-index:30;min-height:44px;padding:10px 18px;border:1px solid #FFFFFF2E;border-radius:14px;background:#151620;color:#fff;font:500 15px Urbanist_500Medium,system-ui;cursor:pointer'
     b.onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); worker.postMessage('update') }
     document.body.appendChild(b)
   }
@@ -58,7 +62,7 @@ if (window.self === window.top && 'serviceWorker' in navigator) navigator.servic
 })\n`)
 // The reader, its language files and the hand tracker are large, so they are cached only once used.
 const files = walk(output).map(f => relative(output, f).replaceAll('\\', '/'))
-  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('hands/') && !f.startsWith('voices/') && !['sw.js', 'metadata.json'].includes(f))
+  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('hands/') && !f.startsWith('voices/') && !f.startsWith('install/') && !['sw.js', 'metadata.json'].includes(f))
 const version = createHash('sha256').update(files.map(f => f + createHash('sha1').update(readFileSync(join(output, f))).digest('hex')).join()).digest('hex').slice(0, 10)
 writeFileSync(join(output, 'sw.js'), `const CACHE = 'eaves-${version}', OCR = 'eaves-ocr-1', HANDS = 'eaves-hands-1.5.0', BASE = '${base}/'
 const FILES = ${JSON.stringify([`${base}/`, ...files.map(f => `${base}/${f}`)])}

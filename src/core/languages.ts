@@ -1,4 +1,5 @@
 import { LANGUAGES } from './places'
+import { WORLD } from './world'
 
 /**
  * The Indian languages Sarvam hears and translates beyond the ten that eaves teaches.
@@ -19,6 +20,7 @@ export const MORE: Record<string, string> = {
   sr: 'Serbian', si: 'Sinhala', sk: 'Slovak', sl: 'Slovenian', so: 'Somali', su: 'Sundanese', tg: 'Tajik', tt: 'Tatar', uz: 'Uzbek', cy: 'Welsh', xh: 'Xhosa', yi: 'Yiddish', yo: 'Yoruba', zu: 'Zulu',
   pam: 'Kapampangan', pag: 'Pangasinan', war: 'Waray', bcl: 'Bikol',
 }
-/** A readable name for any language code a service returns. */
+const NAMED = new Map(WORLD.map(l => [l.iso, l.name]))
+/** A readable name for any language code a service returns, and for every language in the world directory. */
 export const nameOf = (code: string): string | null =>
-  code === 'en-IN' ? 'English' : Object.hasOwn(LANGUAGES, code) ? LANGUAGES[code as keyof typeof LANGUAGES] : isExtra(code) ? EXTRA[code] : MORE[code] ?? null
+  code === 'en-IN' ? 'English' : Object.hasOwn(LANGUAGES, code) ? LANGUAGES[code as keyof typeof LANGUAGES] : isExtra(code) ? EXTRA[code] : Object.hasOwn(MORE, code) ? MORE[code]! : NAMED.get(code) ?? null

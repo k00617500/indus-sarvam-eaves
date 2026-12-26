@@ -1,3 +1,4 @@
+import { Avatar } from '../../src/features/Avatar'
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { Image, View } from 'react-native'
@@ -9,13 +10,12 @@ import { calendar, calibration, curve, dayParts, evaluate, forecast, forgetting,
 import { fits } from '../../src/core/identify'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
-import { DotNumber } from '../../src/design/DotNumber'
 import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
 import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
 import { MASTERED, useApp } from '../../src/state'
 
 export default function Progress() {
-  const app = useApp()
+  const app = useApp(), router=useRouter()
   const c = useTheme()
   const { content } = useLayout()
   const [title, setTitle] = useState('')
@@ -30,19 +30,26 @@ export default function Progress() {
     lines: [`${app.introduced} phrases practiced`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
   /** `part` lights that share of the dots along the bottom. */
-  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number, sub: string) => <Card key={label} tone={tone} style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minWidth: 0, height: 172, padding: content < 420 ? 14 : 20, justifyContent: 'space-between' }}>
+  const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number, sub: string) => <Card key={label} tone="base" style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minWidth: 0, minHeight: 142, padding: content < 420 ? 14 : 20, justifyContent: 'space-between' }}>
     <T kind="label" lines={1}>{label}</T>
-    <DotNumber value={value} label={label} color={c.ink} />
-    <View style={{ gap: 8 }}><T kind="small" lines={1}>{sub}</T>
-      <View aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 8 }}>
-        {Array.from({ length: 14 }, (_, i) => { const on = i < (part > 0 ? Math.max(1, Math.floor(Math.min(1, part) * 14)) : 0); return <View key={i} style={{ width: on ? 6 : 3, height: on ? 6 : 3, borderRadius: 3, backgroundColor: on ? c.accent : c.muted, opacity: on ? 1 : .5 }} /> })}
-      </View></View>
+    <T kind="title" color={tone==='blue'?c.blue:c.accent}>{value}{label==='Percent right'?'%':''}</T>
+    <T kind="small">{sub}</T>
+    {['Phrases tried','Estimated solid','Due for review','Percent right','Active days'].includes(label) && <Bar label={label} value={Math.min(1,part)} />}
   </Card>
   const unaided = mine.filter(a => !a.assisted), memory = unaided.length ? Math.round(solo / unaided.length * 100) : 0
   const days = lastDays(mine, Date.now(), 14), active = days.filter(d => d.total).length, week = days.slice(7).reduce((n, d) => n + d.total, 0), before = days.slice(0, 7).reduce((n, d) => n + d.total, 0)
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
     <Screen width={1080} title="Progress" lead={`${language}, counted from your own practice`}>
+      <Card tone="aqua"><Row>
+        <Avatar name="Your guide" animal={app.data.profile.animal} size={76} />
+        <View style={{flex:1,minWidth:160,gap:5}}><T kind="heading">{week ? week+' answers this week' : 'Your next five minutes'}</T>
+        <T kind="small">{week ? (week===before?'Same as last week':Math.abs(week-before)+(week>before?' more':' fewer')+' than last week') : 'Try a short lesson to start your weekly chart.'}</T></View>
+        <Button kind="primary" icon="play" label={app.dueCount?'Review phrases':'Practise'} onPress={()=>router.push('/app/learn')} />
+      </Row>
+      <View style={{flexDirection:'row',gap:6,alignItems:'flex-end',height:92}}>{days.map((day,i)=><View key={day.day} accessibilityLabel={day.day+', '+day.total+' answers'} style={{flex:1,gap:4}}>
+        <View style={{height:3+62*day.total/Math.max(1,...days.map(d=>d.total)),backgroundColor:day.total?(i<7?'#38A3A5':c.accent):c.rim,borderRadius:4}}/>
+        <T center kind="small">{day.day.slice(-2)}</T></View>)}</View></Card>
       <Row style={{ alignItems: 'stretch', gap: 12 }}>
         {stat(app.introduced, 'Phrases tried', 'blue', app.introduced / PHRASES.length, `of ${PHRASES.length}`)}
         {stat(app.mastered, 'Estimated solid', 'aqua', app.mastered / PHRASES.length, `at ${MASTERED * 100}% or more`)}

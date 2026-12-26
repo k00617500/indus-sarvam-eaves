@@ -10,12 +10,12 @@ export type { SignProps } from './SignCamera'
 export const signCamera = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 /** A mirror with the hand's joints drawn on top. No picture is kept or sent. */
-export function SignCamera({ onHand, onClose }: SignProps) {
+export function SignCamera({ onHands, onClose }: SignProps) {
   const video = useRef<HTMLVideoElement>(null), layer = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<'camera' | 'model' | 'on'>('camera')
   const [error, setError] = useState('')
-  const tell = useRef(onHand)
-  tell.current = onHand
+  const tell = useRef(onHands)
+  tell.current = onHands
   useEffect(() => {
     let gone = false, stream: MediaStream | undefined, hands: Hands | undefined, frame = 0
     const start = async () => {
@@ -35,17 +35,20 @@ export function SignCamera({ onHand, onClose }: SignProps) {
         frame = requestAnimationFrame(look)
         if (v.currentTime === last || !v.videoWidth) return
         last = v.currentTime
-        const found = hands!.detectForVideo(v, performance.now()).landmarks[0]
+        const at = performance.now()
+        let result
+        try { result = hands!.detectForVideo(v, at) } catch { cancelAnimationFrame(frame); stream!.getTracks().forEach(t => t.stop()); return setError('The hand tracker stopped. Close the camera and try again.') }
         const cv = layer.current!, g = cv.getContext('2d')!
         if (cv.width !== v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight }
         g.clearRect(0, 0, cv.width, cv.height)
-        if (found) {
+        for (const found of result.landmarks) {
           g.lineWidth = cv.width / 160; g.lineCap = 'round'; g.strokeStyle = '#fff'; g.beginPath()
           for (const [a, b] of BONES) { g.moveTo(found[a]!.x * cv.width, found[a]!.y * cv.height); g.lineTo(found[b]!.x * cv.width, found[b]!.y * cv.height) }
-          g.stroke(); g.fillStyle = '#DFFA56'
+          g.stroke(); g.fillStyle = '#80ED99'
           for (const i of [4, 8, 12, 16, 20]) { g.beginPath(); g.arc(found[i]!.x * cv.width, found[i]!.y * cv.height, cv.width / 90, 0, 7); g.fill() }
         }
-        tell.current(found ? shapeOf(found, v.videoWidth / v.videoHeight) : null)
+        const aspect = v.videoWidth / v.videoHeight
+        tell.current(result.landmarks.map(found => ({ at, hand: shapeOf(found, aspect), x: found[0]!.x * aspect, y: found[0]!.y, size: Math.max(...found.map(q => Math.hypot((q.x - found[0]!.x) * aspect, q.y - found[0]!.y))) || 1 })), at)
       }
       look()
     }

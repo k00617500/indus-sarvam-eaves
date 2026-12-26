@@ -61,7 +61,8 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
       if (f && glow > .02) {
         const q = see(f), light = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * zoom * .62)
         light.addColorStop(0, `rgba(87,204,153,${.3 * glow})`); light.addColorStop(.5, `rgba(56,163,165,${.16 * glow})`); light.addColorStop(1, 'rgba(34,87,122,0)')
-        g.fillStyle = light; g.fillRect(0, 0, size, size)
+        // Kept inside the round globe, so its edge never shows as a square.
+        g.save(); g.beginPath(); g.arc(c, c, r, 0, 7); g.clip(); g.fillStyle = light; g.fillRect(0, 0, size, size); g.restore()
       }
       // Whole device pixels keep every square sharp.
       g.setTransform(1, 0, 0, 1, 0, 0)

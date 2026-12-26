@@ -11,10 +11,11 @@ describe('where a person is', () => {
     expect(spokenAt('IN', 'Chennai')[0]).toBe('ta-IN')
     expect(spokenAt('JP')[0]).toBe('ja')
   })
-  it('puts a name in the photo before the position, and the position before the language', () => {
+  it('puts a name in the photo before the position, and the heard language before the position', () => {
     const seen = { city: 'Pushkar', region: 'Rajasthan', country: 'IN', clue: 'Pushkar' }, fix = { lat: 14.6, lon: 121 }
     expect(whereabouts({ seen, fix, heard: 'hi-IN' })).toMatchObject({ by: 'photo', place: 'Pushkar, India' })
-    expect(whereabouts({ fix, heard: 'hi-IN' })).toMatchObject({ by: 'gps', country: 'PH' })
+    expect(whereabouts({ fix, heard: 'hi-IN' })).toMatchObject({ by: 'language', country: 'IN', now: 'Philippines' })
+    expect(whereabouts({ fix, heard: 'ceb' })).toMatchObject({ by: 'gps', country: 'PH' })
     expect(whereabouts({ heard: 'tl' })).toMatchObject({ by: 'language', country: 'PH' })
     expect(whereabouts({})).toBeNull()
   })

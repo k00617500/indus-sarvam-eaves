@@ -1,9 +1,11 @@
+import { topicFor, generateLesson } from './lesson'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { nameOf } from '../src/core/languages'
 import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
 import { agreed, CONSENT_SECONDS } from '../src/core/consent'
 import { identify, sameCode, useModels } from '../src/core/identify'
+import { beyondSarvam, hasGemini, hearBeyond, askGemini, speakBeyond, translateBeyond } from './backup'
 import { requestFor } from './policy'
 import { cutWav } from './wav'
 useModels(import('../src/content/identify.json', { with: { type: 'json' } }).then(m => (m as { default?: unknown }).default ?? m))
@@ -50,6 +52,13 @@ async function listen(clip: Clip, key: string, retry: Retry) {
   const told = clip.lang === 'unknown' ? '' : clip.lang, read = await identify(words).catch(e => { console.error('identify', (e as Error).name); return [] }), seen = read[0]?.code ?? '', named = sameCode(sarvam.code)
   // Indian letters prove nothing: Saaras writes Tagalog in them too. Only words in Latin letters can settle it here.
   if (told ? sarvamHears(told) : sarvam.sure >= .9 && seen === named && /^[\p{Script=Latin}\P{L}]+$/u.test(words)) return { sarvam, second: null }
+  // Gemini listens to the sound itself, so it hears languages that Saaras can only guess at.
+  if (hasGemini()) try {
+    await retry(new Error('beyond'))
+    const r = await hearBeyond(clip, told, Math.min(28_000, ends - Date.now()))
+    return { sarvam, second: { transcript: r.transcript, roman: r.roman, english: r.english, languages: [{ code: r.language, confidence: r.confidence }], segments: [], by: 'gemini' } }
+  } catch (e) { console.error('beyond', (e as Error).message.slice(0, 40)) }
+  if (ends - Date.now() < 4000) return { sarvam, second: null }
   // Letters of an Indian script would only repeat the listener's guess, so the hint is given for Latin letters alone.
   const looks = /\p{Script=Latin}/u.test(words) ? read.slice(0, 3).filter(g => g.share > .1).map(g => ({ language: nameOf(g.code) ?? g.code, share: Math.round(g.share * 100) / 100 })) : []
   const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 3500, reasoning_effort: null, messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 2500), listener_said: sarvam.code, listener_sure: sarvam.sure, words_look_like: looks, person_said: told ? nameOf(told) : '' }) }],
@@ -145,15 +154,16 @@ function placeOf(out: unknown) {
   const name = (v: unknown) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{M}\p{N} .,'()-]/gu, '').trim().slice(0, 60) : '')
   return { city: name(p.city), region: name(p.region), country: p.country, clue: name(p.clue) }
 }
+const blocks = (found: Block[]) => found.filter(r => typeof r?.text === 'string' && r.text.trim()).slice(0, 20).map(r => {
+      const b = Array.isArray(r.box_2d) && r.box_2d.length === 4 && r.box_2d.every(Number.isFinite) ? r.box_2d.map(v => Math.max(0, Math.min(1, v / 1000))) as [number, number, number, number] : null
+      return { box: b && [Math.min(b[1], b[3]), Math.min(b[0], b[2]), Math.max(b[1], b[3]), Math.max(b[0], b[2])], text: r.text.slice(0, 1000), code: typeof r.code === 'string' ? r.code : 'und', confidence: Number.isFinite(r.confidence) ? Math.max(0, Math.min(1, r.confidence)) : null, clear: r.clear === true, translation: String(r.translation ?? '').slice(0, 1500) }
+    })
 /** Token Factory finds each block of text, its place, language and meaning. If that answer is unusable, it reads the main sign only. */
 async function look(data: Record<string, string>, sign: Record<string, unknown>, key: string, retry: Retry) {
   const ask = (body: unknown, ms: number) => chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': key }, body, ms)
   try {
     const out = await answer('/see', await ask({ model: 'gemma4', temperature: 0, max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'text', text: LOOK(data.to || 'en') }, { type: 'image_url', image_url: { url: data.input } }] }] }, 30_000)) as unknown as { about?: string; regions: Block[] }
-    const regions = out.regions.filter(r => typeof r?.text === 'string' && r.text.trim()).slice(0, 20).map(r => {
-      const b = Array.isArray(r.box_2d) && r.box_2d.length === 4 && r.box_2d.every(Number.isFinite) ? r.box_2d.map(v => Math.max(0, Math.min(1, v / 1000))) as [number, number, number, number] : null
-      return { box: b && [Math.min(b[1], b[3]), Math.min(b[0], b[2]), Math.max(b[1], b[3]), Math.max(b[0], b[2])], text: r.text.slice(0, 1000), code: typeof r.code === 'string' ? r.code : 'und', confidence: Number.isFinite(r.confidence) ? Math.max(0, Math.min(1, r.confidence)) : null, clear: r.clear === true, translation: String(r.translation ?? '').slice(0, 1500) }
-    })
+    const regions = blocks(out.regions)
     if (regions.length) return { place: placeOf(out), about: String(out.about ?? '').slice(0, 300), by: 'sarvam', regions }
     // A second look costs one more call. Without one left, "no words found" is still the true answer.
     if (!await retry(new Error('empty')).then(() => true, () => false)) return { place: placeOf(out), about: String(out.about ?? '').slice(0, 300), by: 'sarvam', regions: [] }
@@ -161,7 +171,11 @@ async function look(data: Record<string, string>, sign: Record<string, unknown>,
     // The next question is a different one, so a body this model refused is worth asking the other way.
     await retry(/^model 4(00|04|13|22)/.test((e as Error).message) ? new Error('other question') : e)
   }
-  // The simpler question still finds the main sign.
+  // The other reader knows more scripts. The simpler question still finds the main sign when it is not set up.
+  if (hasGemini()) try {
+    const out = await askGemini([{ text: LOOK(data.to || 'en') }, { inlineData: { mimeType: 'image/jpeg', data: data.input!.slice(data.input!.indexOf(',') + 1) } }], 24_000)
+    if (Array.isArray(out.regions)) return { place: placeOf(out), about: String(out.about ?? '').slice(0, 300), by: 'gemini', regions: blocks(out.regions as Block[]) }
+  } catch (e) { console.error('see beyond', (e as Error).message.slice(0, 40)) }
   const one = await answer('/scan', await ask(sign, 24_000)) as { text: string; language?: string; clear?: boolean; box?: number[] }
   const box = Array.isArray(one.box) && one.box.length === 4 && one.box.every(v => Number.isFinite(v) && v >= 0 && v <= 1) ? one.box : null
   return { about: '', by: 'sarvam', regions: one.text.trim() ? [{ box, text: one.text.slice(0, 1000), code: one.language ?? 'und', confidence: null, clear: one.clear === true, translation: '' }] : [] }
@@ -204,18 +218,22 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
-  const key = keyFor(path)
+  const key = path === '/lesson' ? process.env.GEMINI_KEY || keyFor('/assist') : keyFor(path)
   if (!key) return fail(503, 'configuration')
   const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
   if (!(length > 0 && length <= (audio || voice ? 4_200_000 : ['/scan', '/document', '/see'].includes(path) ? 1_910_000 : 16_000))) return fail(413, 'size')
+  let topic: ReturnType<typeof topicFor>
   let task: { path: string; body: unknown } | undefined, clip: Clip | undefined, data: Record<string, string> = {}
   try {
     if (audio) clip = await clipOf(request)
     else {
       data = await request.json() as Record<string, string>
       if (['input', 'from', 'to', 'sample', 'pass', 'voice'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
-      if (voice) {
+      if (path === '/lesson') {
+        topic = topicFor(data.to, data.input)
+        if (topic) task = { path, body: topic }
+      } else if (voice) {
         const w = data.sample
         if (w && w.length <= 2_000_000 && WAV.test(w) && plainWav(Buffer.from(w, 'base64')) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && CLONES.has(data.to ?? '')))) task = { path, body: data }
       } else if (path === '/text-to-speech' && data.to && !speaks(data.to) && nameOf(data.to)) {
@@ -231,7 +249,6 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   if (!task && !clip) return fail(400, 'input')
   if (path === '/my-voice' && !allowed(data.sample!, data.pass)) return fail(403, 'consent')
   if (path === '/dictate' && clip && clip.parts.length > 1) return fail(413, 'size')
-  if (path === '/text-to-speech' && data.to && !speaks(data.to)) return fail(503, 'voice')
   const ip = request.headers.get('x-real-ip') ?? 'local'
   const visitor = createHash('sha256').update((process.env.SARVAM_KEY || process.env.SARVAM_API_KEY || key || 'eaves') + ':' + ip).digest('hex').slice(0, 32)
   try {
@@ -244,6 +261,12 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (clip && path === '/dictate') return Response.json(await dictate(clip, key), { headers })
     if (clip) return Response.json(await listen(clip, key, retry), { headers })
     if (!task) return fail(400, 'input')
+    if (path === '/lesson') {
+      if (!topic) return fail(400, 'input')
+      const out = await generateLesson(topic, process.env.GEMINI_KEY, keyFor('/assist'), () => take(visitor, 1))
+      if (typeof out === 'string') return fail(429, out)
+      return Response.json(out, { headers })
+    }
     if (path === '/enrol') {
       const bytes = new Uint8Array(Buffer.from(data.sample!, 'base64'))
       const { transcript } = await saaras({ bytes, type: 'audio/wav', lang: 'en', parts: [bytes] }, key)
@@ -251,6 +274,8 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
+    if (path === '/text-to-speech' && !speaks(data.to!)) return Response.json(await speakBeyond(data.input!, data.to!).catch(e => { console.error('voice', (e as Error).message.slice(0, 40)); throw new Error('no voice') }), { headers })
+    if (path === '/world' && hasGemini() && (beyondSarvam(data.from!) || beyondSarvam(data.to!))) try { return Response.json(await translateBeyond(data.input!, data.from!, data.to!), { headers }) } catch (e) { await retry(e) }
     if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })
     const upstream = await fetch('https://api.sarvam.ai' + task.path, {
@@ -259,5 +284,5 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     })
     if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502, 'provider')
     return new Response(upstream.body, { headers: { ...headers, 'content-type': 'application/json' } })
-  } catch (e) { console.error(path, (e as Error).name, /^[\w ]{1,40}$/.test((e as Error).message) ? (e as Error).message : ''); return fail(502, 'provider') }
+  } catch (e) { console.error(path, (e as Error).name, /^[\w ]{1,40}$/.test((e as Error).message) ? (e as Error).message : ''); return (e as Error).message === 'no voice' ? fail(503, 'voice') : fail(502, 'provider') }
 }

@@ -13,5 +13,5 @@ export const loadHands = () => hands ??= (async () => {
     document.head.append(script)
   })
   const { FilesetResolver, HandLandmarker } = at.eavesHands!
-  return HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(base), { baseOptions: { modelAssetPath: base + '/hand_landmarker.task' }, runningMode: 'VIDEO', numHands: 1 })
+  return HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(base), { baseOptions: { modelAssetPath: base + '/hand_landmarker.task' }, runningMode: 'VIDEO', numHands: 2 })
 })().catch((e: unknown) => { hands = undefined; throw e })

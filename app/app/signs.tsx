@@ -1,10 +1,16 @@
-import { useRef, useState } from 'react'
+import { usePathname } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { ALPHABET, fingerOff, readSign, spellable, SURE, typicalHand, type Points } from '../../src/core/signs'
+import Svg, { Circle } from 'react-native-svg'
+import { SCENE_IDS, SCENES, type Scene } from '../../src/content/phrases'
+import { draws, follow, shows, SIGNS, type Glimpse, type Sign } from '../../src/core/signPhrases'
+import { ALPHABET, SURE, fingerOff, readSign, spellable, typicalHand } from '../../src/core/signs'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Columns, Field, Row, Screen, T, useLayout } from '../../src/design/ui'
+import { Bar, Button, Card, Chips, Columns, Field, Row, Screen, T, useLayout } from '../../src/design/ui'
+import { Creature } from '../../src/features/Creature'
 import { HandShape } from '../../src/features/HandShape'
 import { SignCamera, signCamera } from '../../src/features/SignCamera'
+import { Demo, SignFigure } from '../../src/features/SignDemo'
 import { play } from '../../src/platform/sound'
 import { useApp } from '../../src/state'
 
@@ -19,80 +25,150 @@ const TIPS: Record<string, string> = {
   U: 'Index and middle fingers up, together.', V: 'Index and middle fingers up, apart.', W: 'Index, middle and ring fingers up.', X: 'Index finger bent like a hook.',
   Y: 'Thumb and little finger out.', Z: 'Index finger draws a Z in the air.',
 }
-/** Pictures in a row that must agree before a letter counts, about half a second. */
-const HOLD = 10
+/** The model must put the letter first and be at least this sure. */
+const ENOUGH = SURE
+/** How long the right shape must be held, in milliseconds. A miss drains at half the speed, so one shaky picture does not start it over. */
+const HOLD = 750
+/** What is saved: a letter or p:sign when the camera saw it, and p:self-… when the person says they did it. */
+const own = (id: string) => 'p:self-' + id.replace('p:', '').toLowerCase()
+
+/** The camera check of one letter or sign. `won` is called once. */
+function useCheck(target: string, sign: Sign | undefined, won: () => void) {
+  const run = useRef({ fill: 0, tracks: [] as Glimpse[][], over: false, at: 0, tip: '', since: 0 })
+  const [seen, setSeen] = useState({ fill: 0, tip: '' })
+  const reset = () => { run.current = { fill: 0, tracks: [], over: false, at: 0, tip: '', since: 0 }; setSeen({ fill: 0, tip: '' }) }
+  useEffect(reset, [target])
+  const look = (hands: readonly Glimpse[], at: number) => {
+    const r = run.current
+    if (r.over) return
+    if (!hands.length || at - r.at > 350) { r.fill = 0; r.tracks = []; r.at = 0 }
+    const passed = r.at ? Math.min(150, at - r.at) : 0
+    r.at = at
+    const add = (by: number, most = 1) => { r.fill = Math.max(0, by > 0 ? Math.max(r.fill, Math.min(most, r.fill + by)) : r.fill + by) }
+    let tip: string
+    if (!sign && target !== 'J' && target !== 'Z') {
+      const reads = hands.map(h => { const all = readSign(h.hand); return { h, best: all[0]!, share: all.find(l => l.letter === target)!.share } }).sort((a, b) => b.share - a.share)
+      const top = reads[0], hit = reads.length === 1 && !!top && top.best.letter === target && top.share >= ENOUGH, off = top && fingerOff(top.h.hand, target)
+      add(passed / HOLD * (hit ? 1 : -.5))
+      tip = reads.length > 1 ? 'Show one hand for a letter.' : !top ? 'Show your hand to the camera.' : hit ? 'Good. Hold it.' : off ? `Check your ${off}.` : `This looks more like ${top.best.letter}.`
+    } else {
+      r.tracks = follow(r.tracks, hands, at)
+      // Only hands that are in this picture can finish a sign.
+      const reads = r.tracks.filter(t => t[t.length - 1]!.at === at).map(t => sign ? shows(t, sign.look) : draws(t, target as 'J' | 'Z'))
+      const shape = reads.some(x => x.shape), done = (!sign || !sign.left || !sign.right || hands.length === 2) && reads.some(x => x.done)
+      if (done) r.fill = Math.max(.5, r.fill)
+      add(passed / (done ? 400 : shape ? 800 : -600), done ? 1 : .5)
+      if (!done && r.fill > .5) r.fill = .5
+      tip = sign?.left && sign.right && hands.length < 2 ? 'Show both hands.' : done ? 'That is the movement.' : !hands.length ? 'Show your hands to the camera.' : shape ? 'Good hand shape. Now make the movement.' : 'Start with the hand shape.'
+    }
+    // A tip has to last a moment before it is shown, so the words do not flicker.
+    if (tip !== r.tip) { r.tip = tip; r.since = at }
+    const fill = Math.round(r.fill * 20) / 20
+    setSeen(old => { const text = !old.tip || at - r.since > 350 ? tip : old.tip; return old.fill === fill && old.tip === text ? old : { fill, tip: text } })
+    if (r.fill >= 1) { r.over = true; won() }
+  }
+  return { ...seen, look, reset }
+}
+
+function Ring({ value, done }: { value: number; done: boolean }) {
+  const c = useTheme(), r = 19, round = 2 * Math.PI * r
+  return <View accessibilityRole="progressbar" accessibilityLabel="How much of the sign is done" accessibilityValue={{ min: 0, max: 100, now: done ? 100 : Math.round(value * 100) }}>
+    <Svg width={46} height={46}><Circle cx={23} cy={23} r={r} stroke={c.rim} strokeWidth={5} fill="none" /><Circle cx={23} cy={23} r={r} stroke={c.accent} strokeWidth={5} fill={done ? c.tint : 'none'} strokeLinecap="round" strokeDasharray={`${round * (done ? 1 : value)} ${round}`} opacity={value > 0 || done ? 1 : 0} transform="rotate(-90 23 23)" /></Svg>
+  </View>
+}
 
 export default function Signs() {
   const app = useApp()
   const c = useTheme()
   const { content } = useLayout()
+  const [tab, setTab] = useState<'letters' | 'phrases'>('letters')
   const [word, setWord] = useState('')
-  const letters = spellable(word)
   const [at, setAt] = useState(0)
   const [single, setSingle] = useState('A')
+  const [scene, setScene] = useState<Scene>('greet')
+  const [signId, setSignId] = useState('hello')
   const [live, setLive] = useState(false)
-  const [seen, setSeen] = useState<{ letter: string; share: number; tip: string } | null>(null)
   const [right, setRight] = useState(false)
-  const streak = useRef(0)
-  const spelling = letters.length > 0, done = spelling && at >= letters.length
-  const letter = spelling ? letters[Math.min(at, letters.length - 1)]! : single
-  const hand = typicalHand(letter), moves = !hand
-  const fresh = () => { streak.current = 0; setRight(false); setSeen(null) }
-  const go = (to: string) => { setSingle(to); setWord(''); setAt(0); fresh() }
-  const next = () => { fresh(); if (spelling) setAt(i => i + 1); else setSingle(ALPHABET[(ALPHABET.indexOf(single) + 1) % 26]!) }
+  const [cheer, setCheer] = useState(0)
 
-  function look(p: Points | null) {
-    if (right || done || moves) return
-    if (!p) { streak.current = 0; return setSeen(null) }
-    const best = readSign(p)[0]!, hit = best.letter === letter && best.share >= SURE
-    streak.current = hit ? streak.current + 1 : 0
-    setSeen({ ...best, tip: hit ? 'Hold it…' : fingerOff(p, letter) ?? '' })
-    if (streak.current < HOLD) return
-    streak.current = 0
-    setRight(true)
-    if (app.data.sound) play('right')
-    if (!app.data.signs.includes(letter)) app.update(d => ({ signs: [...d.signs, letter] }))
+  const spelled = spellable(word), spelling = tab === 'letters' && spelled.length > 0, done = spelling && at >= spelled.length
+  const letter = spelling ? spelled[Math.min(at, spelled.length - 1)]! : single
+  const list = SIGNS.filter(s => s.scene === scene), sign = tab === 'phrases' ? list.find(s => s.id === signId) ?? list[0]! : undefined
+  const id = sign ? 'p:' + sign.id : letter, name = sign ? sign.en : letter
+  const saved = app.data.signs, checked = saved.includes(id), mine = saved.includes(own(id))
+  const save = (what: string) => app.update(d => d.signs.includes(what) ? {} : { signs: [...d.signs, what] })
+  const check = useCheck(id, sign, () => { save(id); setRight(true); setCheer(n => n + 1); if (app.data.sound) play('right') })
+
+  const fresh = () => { check.reset(); setRight(false) }
+  const pick = (to: string) => { fresh(); if (sign) return setSignId(to); setSingle(to); setWord(''); setAt(0) }
+  const next = () => {
+    fresh()
+    if (spelling) return setAt(i => i + 1)
+    if (!sign) return setSingle(ALPHABET[(ALPHABET.indexOf(single) + 1) % 26]!)
+    const to = SIGNS[(SIGNS.indexOf(sign) + 1) % SIGNS.length]!
+    setScene(to.scene); setSignId(to.id)
   }
-  const learnt = app.data.signs.length
-  return <Screen width={1080} title="Signs" lead="American Sign Language alphabet. It works with one hand.">
-    <Field label="Spell a word or your name" value={word} maxLength={16} autoCorrect={false} onChangeText={w => { setWord(w); setAt(0); fresh() }} />
-    {spelling && <Row>{[...letters].map((l, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Letter ${i + 1}, ${l}`} accessibilityState={{ selected: i === at }} onPress={() => { setAt(i); fresh() }}
-      style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: i === at ? c.ink : i < at ? c.tint : c.card }}><T kind="strong" color={i === at ? '#000' : i < at ? c.accent : c.ink}>{l}</T></Pressable>)}</Row>}
+  const forward = useRef(next); forward.current = next
+  // With the camera on, both hands are busy, so the next one comes by itself.
+  useEffect(() => { if (!right || !live) return; const wait = setTimeout(() => forward.current(), 2600); return () => clearTimeout(wait) }, [right, live])
+
+  // Other pages can cover this one without closing it, so the camera is closed here.
+  const here = usePathname().replace(/\/$/, '') === '/app/signs'
+  useEffect(() => { if (!here || done) { setLive(false); setRight(false) } }, [here, done])
+
+  const all = sign ? SIGNS.map(s => 'p:' + s.id) : [...ALPHABET], finished = all.filter(x => saved.includes(x) || saved.includes(own(x))).length
+  const size = Math.min(300, content - 90), each = `${100 / (sign ? content >= 900 ? 5 : content >= 600 ? 4 : 2 : content >= 900 ? 13 : content >= 600 ? 9 : 5)}%` as const
+  const tile = (key: string, label: string, art: React.ReactNode, on: boolean, tall: number, press: () => void) => {
+    const seen = saved.includes(key), self = saved.includes(own(key))
+    return <View key={key} style={{ width: each, padding: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={`${label}${seen ? ', checked with the camera' : self ? ', marked by you' : ''}`} accessibilityState={{ selected: on }} onPress={press}
+      style={{ height: tall, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, borderWidth: 1, borderColor: on ? c.accent : 'transparent', backgroundColor: seen ? c.tint : c.soft }}>
+      {art}<T kind="strong" center lines={1} color={seen || self ? c.accent : c.ink}>{label}</T>
+    </Pressable></View>
+  }
+  return <Screen width={1080} title="Signs" lead="American Sign Language, from letters to emergencies. Watch it, then make it.">
+    <Row>{(['letters', 'phrases'] as const).map(t => <Button key={t} label={t === 'letters' ? 'Letters' : 'Phrases'} selected={tab === t} onPress={() => { fresh(); setTab(t) }} />)}</Row>
+    {sign ? <Chips>{SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => { fresh(); setScene(s); setSignId(SIGNS.find(x => x.scene === s)!.id) }} />)}</Chips>
+      : <Field label="Spell a word or your name" value={word} maxLength={16} autoCorrect={false} onChangeText={w => { setWord(w); setAt(0); fresh() }} />}
+    {spelling && <Row>{[...spelled].map((l, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Letter ${i + 1}, ${l}`} accessibilityState={{ selected: i === at }} onPress={() => { setAt(i); fresh() }}
+      style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: i === at ? c.ink : i < at ? c.tint : c.card }}><T kind="strong" color={i === at ? c.bg : i < at ? c.accent : c.ink}>{l}</T></Pressable>)}</Row>}
     <Columns side={
-      <Card style={{ flexGrow: 1, minHeight: 440 }}>
-        <T kind="label">{done ? 'Spelled' : 'Your hand'}</T>
-        {live && !done ? <SignCamera onHand={look} onClose={() => { setLive(false); fresh() }} />
-          : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 }}>
-            <T center color={c.muted}>{done ? `You reached the end of ${letters}.` : signCamera ? 'Turn on the camera to check your hand. The picture stays on this device and is not kept.' : 'The camera check works in the browser version of Eaves.'}</T>
-            {done ? <Button icon="rotate-ccw" label="Spell it again" onPress={() => { setAt(0); fresh() }} /> : signCamera && <Button kind="primary" icon="camera" label="Check with the camera" onPress={() => setLive(true)} />}
+      <Card style={{ flexGrow: 1, minHeight: 500 }}>
+        <Row style={{ justifyContent: 'space-between', minHeight: 46 }}><T kind="heading">Your turn</T><Ring value={check.fill} done={right || (!live && (checked || mine))} /></Row>
+        {done ? <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 }}>
+          <Creature id={app.data.profile.animal || 'myna'} size={180} call={cheer} />
+          <T center>You reached the end of {spelled}.</T><Button icon="rotate-ccw" label="Spell it again" onPress={() => { setAt(0); fresh() }} />
+        </View> : <>
+          {live ? <SignCamera onHands={check.look} onClose={() => { setLive(false); fresh() }} />
+            : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 }}>
+              <Creature id={app.data.profile.animal || 'myna'} size={170} call={cheer} />
+              <T center color={c.muted}>{right ? `You practised ${name}.` : signCamera ? 'Turn on the camera and copy the sign. The picture stays on this device and is not kept.' : 'The camera check works in the browser version of Eaves.'}</T>
+              <Row style={{ justifyContent: 'center' }}>
+                {signCamera && <Button kind="primary" icon="camera" label="Use the camera" onPress={() => { fresh(); setLive(true) }} />}
+                <Button icon="check" label={mine ? 'Marked as done' : 'I made this sign'} disabled={mine} onPress={() => { save(own(id)); setRight(true); setCheer(n => n + 1); if (app.data.sound) play('right') }} />
+              </Row>
+            </View>}
+          {live && <View accessibilityLiveRegion="polite" style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {right && <Creature id={app.data.profile.animal || 'myna'} size={56} call={cheer} />}
+            <T style={{ flex: 1 }} kind={right ? 'strong' : 'body'} color={right ? c.accent : c.ink}>{right ? `Done: ${name}. Next one coming up.` : check.tip}</T>
           </View>}
-        {live && !done && <View accessibilityLiveRegion="polite" style={{ minHeight: 52 }}>
-          {moves ? <T>{letter} is drawn in the air. The camera check reads still hands only, so practice this one yourself.</T>
-            : right ? <T kind="strong" color={c.accent}>That reads as {letter}.</T>
-              : seen ? <T>{seen.share >= SURE ? `Reads as ${seen.letter}, ${Math.round(seen.share * 100)}% sure.` : 'Not clear yet.'} {seen.tip && (seen.tip.endsWith('…') ? seen.tip : `Check your ${seen.tip}.`)}</T>
-                : <T color={c.muted}>Show one hand to the camera.</T>}
-        </View>}
+          {live && sign && <T kind="small">The camera checks {/^x+$/.test(sign.look.from) ? 'your movement' : 'your fingers and movement'}, not where you touch or your face.</T>}
+        </>}
       </Card>}>
-      <Card style={{ flexGrow: 1, minHeight: 440 }}>
-        <Row style={{ justifyContent: 'space-between' }}><T kind="title">{letter}</T><Button kind={right ? 'primary' : undefined} icon="arrow-right" label="Next" disabled={done} onPress={next} /></Row>
-        <View style={{ flex: 1, minHeight: 240, alignItems: 'center', justifyContent: 'center' }}>
-          {hand ? <HandShape points={hand} size={240} mirror={live} label={`Hand showing the letter ${letter}`} />
-            : <HandShape points={typicalHand(letter === 'J' ? 'I' : 'D')!} size={240} mirror={live} label={`Starting hand for the letter ${letter}`} />}
-        </View>
-        <T>{TIPS[letter]}</T>
-        <T kind="small">{live ? 'Shown like a mirror, for your right hand.' : 'A right hand, as the other person sees it.'}</T>
+      <Card style={{ flexGrow: 1, minHeight: 500 }}>
+        <Row style={{ justifyContent: 'space-between', minHeight: 46 }}><T kind="title" style={{ flexShrink: 1 }}>{name}</T><Button kind={right ? 'primary' : undefined} icon="arrow-right" label="Next" disabled={done} onPress={next} /></Row>
+        <Demo sign={sign} letter={letter} size={size} mirror={live} />
+        <T>{sign ? sign.how : TIPS[letter]}</T>
+        <T kind="small">{live ? 'Shown like a mirror, for your right hand.' : 'Seen from the front, signed with the right hand. If you are left-handed, swap the hands.'}</T>
       </Card>
     </Columns>
     <Card>
-      <Row style={{ justifyContent: 'space-between' }}><T kind="heading">Alphabet</T><T kind="small">{learnt} of 24 checked with the camera</T></Row>
-      <Bar value={learnt / 24} label="Letters checked with the camera" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>{[...ALPHABET].map(l => { const p = typicalHand(l), on = !spelling && l === single, ok = app.data.signs.includes(l)
-        return <View key={l} style={{ width: `${100 / (content >= 900 ? 13 : content >= 600 ? 9 : 5)}%`, padding: 4 }}><Pressable accessibilityRole="button" accessibilityLabel={`Letter ${l}${ok ? ', checked' : ''}`} accessibilityState={{ selected: on }} onPress={() => go(l)}
-          style={{ height: 92, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 12, borderWidth: 1, borderColor: on ? c.accent : 'transparent', backgroundColor: c.soft }}>
-          {p ? <HandShape points={p} size={50} label="" /> : <View style={{ height: 50, justifyContent: 'center' }}><T kind="small">moves</T></View>}
-          <T kind="strong" color={ok ? c.accent : c.ink}>{l}</T>
-        </Pressable></View> })}</View>
+      <Row style={{ justifyContent: 'space-between' }}><T kind="heading">{sign ? SCENES[scene] : 'Alphabet'}</T><T kind="small">{finished} of {all.length} {sign ? 'signs' : 'letters'} done</T></Row>
+      <Bar value={finished / all.length} label={sign ? 'Signs done' : 'Letters done'} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -4 }}>
+        {sign ? list.map(s => tile('p:' + s.id, s.en, <SignFigure sign={s} t={.7} size={104} label="" />, s === sign, 156, () => pick(s.id)))
+          : [...ALPHABET].map(l => tile(l, l, <HandShape points={typicalHand(l === 'J' ? 'I' : l === 'Z' ? 'D' : l)!} size={52} label="" />, !spelling && l === single, 96, () => pick(l)))}
+      </View>
     </Card>
-    <T kind="small">Hand shapes and the checker come from ASLNow!, landmarks of volunteers’ hands (MIT licence). In our test it read 97% of 1,874 hands correctly, but the same people may be in training and test, so expect less with your own hand. No Deaf signer has reviewed this page. Indian Sign Language spells with two hands and is not here yet.</T>
+    <T kind="small">Letter shapes and the letter checker come from ASLNow!, landmarks of volunteers’ hands (MIT licence). Signs were drawn for Eaves from the descriptions at Lifeprint, ASL University and other ASL references. Signs vary by region, and no Deaf signer has reviewed this page. Indian Sign Language is a different language and is not here yet.</T>
   </Screen>
 }

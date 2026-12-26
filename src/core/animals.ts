@@ -1,6 +1,6 @@
 /** The animals a person can be, by the region they live in. Each is known for its voice. */
-export type Body = 'bird' | 'owl' | 'parrot' | 'beast' | 'elephant' | 'primate' | 'bat' | 'whale' | 'dolphin' | 'seal' | 'penguin' | 'otter' | 'rodent'
-export type Call = 'mimic' | 'song' | 'koel' | 'squawk' | 'trumpet' | 'rumble' | 'click' | 'whistle' | 'whoop' | 'bark' | 'giggle' | 'roar' | 'croak' | 'yip' | 'howl' | 'hoot' | 'whale' | 'laugh' | 'trill' | 'bray' | 'chatter' | 'wail'
+export type Body = 'bird' | 'owl' | 'parrot' | 'beast' | 'elephant' | 'primate' | 'bat' | 'whale' | 'dolphin' | 'seal' | 'penguin' | 'otter' | 'rodent' | 'panda' | 'koala'
+export type Call = 'mimic' | 'song' | 'koel' | 'squawk' | 'trumpet' | 'rumble' | 'click' | 'whistle' | 'whoop' | 'bark' | 'giggle' | 'roar' | 'croak' | 'yip' | 'howl' | 'hoot' | 'whale' | 'laugh' | 'trill' | 'bray' | 'chatter' | 'wail' | 'bleat' | 'bellow'
 export interface Animal { id: string; name: string; region: Region; fact: string; body: Body; call: Call; /** Higher or lower than usual. */ pitch: number; size?: number; tail?: number; crest?: number; ear?: number; nose?: number; mane?: number }
 export type Region = 'Asia' | 'Africa' | 'Europe' | 'North America' | 'South America' | 'Oceania' | 'Antarctica'
 export const REGIONS: Region[] = ['Asia', 'Africa', 'Europe', 'North America', 'South America', 'Oceania', 'Antarctica']
@@ -13,7 +13,7 @@ export const ANIMALS: Animal[] = [
   row('Asia', 'elephant-asia', 'Asian Elephant', 'Speaks in very low rumbles.', 'elephant', 'trumpet', 1, { ear: .7 }),
   row('Asia', 'fruit-bat', 'Fruit Bat', 'Argues with its neighbours by voice.', 'bat', 'chatter', 1),
   row('Asia', 'otter', 'Asian Small-Clawed Otter', 'Has a dozen calls for its family.', 'otter', 'yip', 1.5),
-  row('Asia', 'langur', 'Hanuman Langur', 'Warns the forest of danger.', 'primate', 'whoop', 1, { tail: 1.5 }),
+  row('Asia', 'panda', 'Giant Panda', 'Bleats like a lamb to say hello.', 'panda', 'bleat', 1),
   row('Africa', 'grey-parrot', 'African Grey Parrot', 'One of the best mimics alive.', 'parrot', 'mimic', 1, { tail: .6 }),
   row('Africa', 'elephant-africa', 'African Elephant', 'Rumbles that travel for kilometres.', 'elephant', 'rumble', 1, { ear: 1.25 }),
   row('Africa', 'meerkat', 'Meerkat', 'A different alarm for each threat.', 'rodent', 'bark', 1.6, { size: .95, tail: 1.2 }),
@@ -46,6 +46,7 @@ export const ANIMALS: Animal[] = [
   row('Oceania', 'kookaburra', 'Kookaburra', 'Laughs at sunrise.', 'bird', 'laugh', 1, { nose: 1.7, size: 1.05 }),
   row('Oceania', 'cockatoo', 'Sulphur-Crested Cockatoo', 'Talks, screeches and dances.', 'parrot', 'squawk', 1, { crest: 1.8, tail: .8 }),
   row('Oceania', 'dingo', 'Dingo', 'Howls more than it barks.', 'beast', 'howl', 1.15, { ear: 1.2, tail: 1.2 }),
+  row('Oceania', 'koala', 'Koala', 'A tiny body with a bellow as deep as a bison.', 'koala', 'bellow', 1),
   row('Oceania', 'flying-fox', 'Grey-Headed Flying Fox', 'Noisy in a crowd of thousands.', 'bat', 'chatter', .85, { size: 1.08, nose: 1.3 }),
   row('Oceania', 'dolphin-oceania', 'Bottlenose Dolphin', 'Whistles and clicks to its pod.', 'dolphin', 'whistle', 1.15),
   row('Oceania', 'magpie', 'Australian Magpie', 'Sings duets.', 'bird', 'song', .9, { size: 1.05 }),

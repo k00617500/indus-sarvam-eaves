@@ -1,7 +1,7 @@
 import { unkind } from './kind'
 /** Friends and messages between them. Pure, so it can be tested; storage is in api/talk.ts. */
 export interface Line { id: string; owner: string; text: string; at: number }
-export interface Person { handle: string; face: string; friends: string[]; asks: { from: string; at: number }[]; blocked: string[]; /** Times a message was refused for its words. */ strikes: number[]; mutedUntil?: number; at: number }
+export interface Person { handle: string; face: string; friends: string[]; /** Requests this person said no to, so they are not asked again for a month. */ no?: { from: string; at: number }[]; asks: { from: string; at: number }[]; blocked: string[]; /** Times a message was refused for its words. */ strikes: number[]; mutedUntil?: number; at: number }
 export interface Complaint { by: string; about: string; at: number; lines: Line[] }
 export interface Talk { people: Record<string, Person>; chats: Record<string, Line[]>; complaints: Complaint[]; writes: [number, string][] }
 export const EMPTY_TALK: Talk = { people: {}, chats: {}, complaints: [], writes: [] }
@@ -21,8 +21,8 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: { handle
   const part = (x: string, y: string) => { for (const [p, q] of [[x, y], [y, x]] as const) if (t.people[p]) edit(p, { friends: drop(t.people[p]!.friends, q), asks: t.people[p]!.asks.filter(k => k.from !== q) }) }
   if (a.type === 'leave') {
     if (!t.people[owner]) return old
-    for (const id of Object.keys(t.people)) if (id !== owner) { part(id, owner); edit(id, { blocked: drop(t.people[id]!.blocked, owner) }) }
-    // A mute stays, so leaving and coming back does not clear it.
+    for (const id of Object.keys(t.people)) if (id !== owner) part(id, owner)
+    // Blocks against this person, reports about them and a mute all stay, so leaving and coming back clears nothing.
     const muted = t.people[owner]!.mutedUntil ?? 0
     delete t.people[owner]
     if (muted > now) t.people[owner] = { handle: '', face: '', friends: [], asks: [], blocked: [], strikes: [], mutedUntil: muted, at: 0 }
@@ -34,7 +34,8 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: { handle
   if (!safety) {
     if (t.writes.length >= TALK_DAY) return 'day'
     if (t.writes.filter(([at, o]) => o === owner && now - at < 60_000).length >= 12) return 'minute'
-  } else if (t.writes.filter(([, o]) => o === owner).length >= 200) return 'day'
+    if (t.writes.filter(([, o]) => o === owner).length >= 60) return 'day'
+  } else if (t.writes.filter(([, o]) => o === owner).length >= 260) return 'day'
   t.writes = [...t.writes, [now, owner]]
   if (a.type === 'join') {
     if (!a.adult) return 'age'
@@ -51,9 +52,14 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: { handle
   if (!other) return 'nobody'
   if (other === owner) return 'yourself'
   const them = t.people[other], key = chatOf(owner, other)
-  if (a.type === 'unfriend') { part(owner, other); delete t.chats[key]; return t }
-  if (a.type === 'decline') { edit(owner, { asks: me.asks.filter(x => x.from !== other) }); return t }
-  if (a.type === 'block') { part(owner, other); edit(owner, { blocked: [...new Set([...me.blocked, other])].slice(-500) }); delete t.chats[key]; return t }
+  if (a.type === 'unfriend') {
+    // The last lines stay out of sight for a while, so either side can still report what was said.
+    const lines = t.chats[key] ?? []
+    part(owner, other); if (!lines.length) delete t.chats[key]
+    return t
+  }
+  if (a.type === 'decline') { edit(owner, { asks: me.asks.filter(x => x.from !== other), no: [...(me.no ?? []).filter(x => x.from !== other && now - x.at < KEEP_DAYS * DAY), { from: other, at: now }].slice(-200) }); return t }
+  if (a.type === 'block') { part(owner, other); edit(owner, { blocked: [...new Set([...me.blocked, other])].slice(-500) }); return t }
   if (a.type === 'unblock') { edit(owner, { blocked: drop(me.blocked, other) }); return t }
   if (a.type === 'unsay') { if (!(t.chats[key] ?? []).some(l => l.id === a.id && l.owner === owner)) return 'gone'; t.chats[key] = t.chats[key]!.filter(l => l.id !== a.id); return t }
   if (a.type === 'report') {
@@ -73,7 +79,7 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: { handle
     if (me.friends.includes(other)) return 'already'
     if (closed) return 'away'
     if (me.asks.some(x => x.from === other)) { edit(owner, { asks: me.asks.filter(x => x.from !== other), friends: [...me.friends, other] }); edit(other, { friends: [...them.friends, owner] }); return t }
-    if (them.asks.some(x => x.from === owner)) return 'asked'
+    if (them.asks.some(x => x.from === owner) || them.no?.some(x => x.from === owner && now - x.at < KEEP_DAYS * DAY)) return 'asked'
     if (Object.values(t.people).filter(p => p.asks.some(x => x.from === owner && now - x.at < DAY)).length >= 10) return 'ask-limit'
     if (me.friends.length >= 200 || them.asks.length >= 100) return 'full'
     edit(other, { asks: [...them.asks.filter(x => now - x.at < KEEP_DAYS * DAY), { from: owner, at: now }] })
@@ -87,7 +93,7 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: { handle
   }
   if (a.type === 'say') {
     if (!me.friends.includes(other) || closed) return 'not-friends'
-    const text = typeof a.text === 'string' ? a.text.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, 500) : ''
+    const text = typeof a.text === 'string' ? a.text.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 500) : ''
     if (!text) return 'empty'
     const bad = unkind(text)
     if (bad === 'contact') return bad

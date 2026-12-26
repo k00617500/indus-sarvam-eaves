@@ -112,7 +112,7 @@ export default function Maps() {
   </Card>
   const row = (title: string, sub: string, run: () => void) => <Button key={title + sub} kind="plain" icon="map-pin" label={sub ? `${title} · ${sub}`.slice(0, 80) : title} onPress={run} style={{ justifyContent: 'flex-start' }} />
   const top = <View style={{ gap: 8 }}>
-    <View style={{ backgroundColor: '#0E0F13', borderRadius: 26 }}><SearchBar label="Search an address, city or country" value={query} onChange={t => { job.current?.abort(); setBusy(false); setQuery(t); setFound(null) }} onSubmit={() => void search()} placeholder="Search an address or place" /></View>
+    <View style={{ backgroundColor: '#0E0F13', borderRadius: 26 }}><SearchBar label="Find a city or saved pin" value={query} onChange={t => { job.current?.abort(); setBusy(false); setQuery(t); setFound(null) }} onSubmit={() => void search()} placeholder="Find a city or saved pin" /></View>
     {!!q && <View style={{ padding: 6, backgroundColor: '#0E0F13', borderRadius: 16 }}>
       {!found && quick.map(x => row(...x))}
       {found?.map(f => row(f.name, f.address, () => { open({ lat: f.lat, lon: f.lon, title: f.name, address: f.address }, Math.max(3, Math.min(17, Math.log2(360 / Math.max(f.span, .001)) + .5))) }))}
@@ -129,15 +129,16 @@ export default function Maps() {
   </Card>
   const near = [...cities].sort((a, b) => +(b.lang === app.lang) - +(a.lang === app.lang))
   return <Screen title="Maps" width={1280}>
-    <PinMap tall places={markers} pin={chosen} focus={focus} top={top} card={card} me={{ name, photo: avatar ?? face }}
-      onPlace={p => { const x = find(p); if (x) open(x, x.lang ? 11 : 15) }} onHold={setHeld} onPin={p => { if (!p) return; open({ ...p, title: 'Dropped pin' }); lookUp(p) }} />
+    {top}
+    <PinMap tall places={markers} pin={chosen} focus={focus} card={card} me={{ name, photo: avatar ?? face }}
+      onPlace={p => { const x = find(p); if (x) open(x, x.lang ? 11 : 15) }} onHold={setHeld} onPin={p => { if (!p) {setChosen(undefined); setNaming(undefined); return}; open({ ...p, title: 'Dropped pin' }); lookUp(p) }} />
     <Note text={note} />
     <Row><Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} /><Button icon="globe" label="Places and languages" onPress={() => router.push('/app/explore')} /></Row>
     <Grid>
       {list('My places', spots, 'Tap anywhere on the map, then Save place. Home, work or a favourite corner.')}
       {list('Pinned posts', posts, 'Tap the map, then Post, to pin a photo or a phrase where you heard it.')}
       {list('Say hello in', near, '')}
-      <Card><T kind="heading">What leaves this device</T><T>Your places and posts stay here. Streets come from OpenFreeMap, which sees the area on screen. Searching or tapping the map asks OpenStreetMap for the address of that spot.</T></Card>
+      <Card><T kind="heading">What leaves this device</T><T>Your places and posts stay here. Streets come from CARTO via Eaves, which sees the area on screen. Searching or tapping the map asks OpenStreetMap for the address of that spot.</T></Card>
     </Grid>
     {held && <Sheet title={held.label} acts={acts(find(held) ?? { ...held, title: held.label, lang: undefined })} onClose={() => setHeld(undefined)} />}
   </Screen>

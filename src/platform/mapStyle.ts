@@ -1,4 +1,6 @@
-import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import { isLand } from '../motion/landPixels'
+import { API } from '../providers/sarvam'
+import type { StyleSpecification } from 'maplibre-gl'
 import shapes from '../content/atlas.json'
 
 const COLORS = { ground: '#161B27', sea: '#1C3D70', park: '#1B4236', building: '#283247', road: '#4A5873', main: '#8391B0', border: '#6E7FA6', text: '#F2F5FB' }
@@ -14,25 +16,6 @@ export const offlineStyle: StyleSpecification = {
   ],
 }
 
-/** Repaints a street style so water, parks, roads and names are easy to tell apart in the dark. */
-export function paint(style: StyleSpecification): StyleSpecification {
-  const layers = style.layers.map((l): LayerSpecification => {
-    const from = 'source-layer' in l ? l['source-layer'] ?? '' : ''
-    if (l.type === 'background') return { ...l, paint: { 'background-color': COLORS.ground } }
-    if (l.type === 'fill') {
-      const color = /^water/.test(from) ? COLORS.sea : from === 'building' ? COLORS.building : /park|landcover/.test(from) ? COLORS.park : from === 'transportation' ? COLORS.road : ''
-      return color ? { ...l, paint: { 'fill-color': color, ...(from === 'landcover' ? { 'fill-opacity': .45 } : {}) } } : l
-    }
-    if (l.type === 'line') {
-      const color = /^water/.test(from) ? COLORS.sea : from === 'transportation' ? (/motorway|trunk|primary|major/.test(l.id) && !/casing/.test(l.id) ? COLORS.main : /casing/.test(l.id) ? COLORS.ground : COLORS.road) : from === 'boundary' ? COLORS.border : ''
-      return color ? { ...l, paint: { ...l.paint, 'line-color': color } } : l
-    }
-    if (l.type === 'symbol') return { ...l, paint: { ...l.paint, 'text-color': /^water/.test(from) ? '#A9CBFF' : COLORS.text, 'text-halo-color': '#0B0F18', 'text-halo-width': 1.4, 'text-opacity': 1 } }
-    return l
-  })
-  return { ...style, layers }
-}
-
 type Engine = typeof import('maplibre-gl')
 let engine: Promise<Engine> | undefined
 /** Loads the map engine from our own address, once, the first time a map is opened. */
@@ -45,9 +28,23 @@ export const loadEngine = () => engine ??= new Promise<Engine>((done, fail) => {
   script.onerror = () => { engine = undefined; fail(new Error('The map could not load.')) }
   document.head.append(css, script)
 })
-const STREETS = 'https://tiles.openfreemap.org/styles/dark'
-export const loadStreets = async () => {
-  const r = await fetch(STREETS, { signal: AbortSignal.timeout(12_000) })
-  if (!r.ok) throw new Error('streets ' + r.status)
-  return paint(await r.json() as StyleSpecification)
+
+export const streetMap = (color:'dark'|'light'): StyleSpecification => ({
+  version:8,
+  sources:{carto:{type:'raster',tiles:[new URL(API+'/tiles',location.href).href+'?style='+color+'&z={z}&x={x}&y={y}'],tileSize:256,maxzoom:19}},
+  layers:[{id:'streets',type:'raster',source:'carto'}],
+})
+
+/** Snap land to a Mercator grid, so the pixels follow the pins. */
+export function pixelStyle():StyleSpecification {
+  const coordinates:number[][]=[]
+  const n=320
+  const lat=(row:number)=>Math.atan(Math.sinh(Math.PI*(1-2*row/n)))*180/Math.PI
+  for(let row=0;row<n;row++) for(let col=0;col<n;col++){
+    const x=(col+.5)/n*360-180
+    if(isLand(x,lat(row+.5))) coordinates.push([x,lat(row+.5)])
+  }
+  return {version:8,sources:{dots:{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiPoint',coordinates}}}},
+    layers:[{id:'ocean',type:'background',paint:{'background-color':'#091419'}},
+      {id:'grid',type:'circle',source:'dots',paint:{'circle-color':'#345761','circle-radius':['interpolate',['linear'],['zoom'],0,.55,2,1.6,4,2]}}]}
 }

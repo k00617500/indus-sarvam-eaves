@@ -3,6 +3,7 @@ import type { Term } from '../providers/sarvam'
 import type { Said, Scene } from '../content/phrases'
 import type { Beta, Hearing } from './learn'
 import { isAnimal } from './animals'
+import { adopt } from './adopt'
 import type { Climb } from './ladder'
 import { isLang, PLACES, type Lang } from './places'
 
@@ -97,9 +98,11 @@ export function parseData(json: string | null): Data | null {
   }
   const d = out as unknown as Data
   const profile = { ...EMPTY.profile, ...d.profile }
+  // The langur made way for the panda.
+  if (profile.animal === 'langur') profile.animal = 'panda'
   if (!Object.hasOwn(PLACES, profile.place)) profile.place = EMPTY.profile.place
-  if (typeof profile.target !== 'string' || (profile.target && !isLang(profile.target))) profile.target = ''
-  const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter(isLang) : []
+  if (typeof profile.target !== 'string' || (profile.target && !adopt(profile.target))) profile.target = ''
+  const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter((l): l is Lang => typeof l === 'string' && adopt(l)) : []
   profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
   if (profile.avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar)) delete profile.avatar
   if (profile.animal && !isAnimal(profile.animal)) delete profile.animal
@@ -119,7 +122,7 @@ export function parseData(json: string | null): Data | null {
     scenes: pick(Object.fromEntries(Object.entries(d.scenes).map(([k, v]) => [k, pick(v, b => isObject(b) && num(b.a, 1, 1e6) && num(b.b, 1, 1e6))])), isObject),
     fixes: pick(Object.fromEntries(Object.entries(d.fixes).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     words: pick(Object.fromEntries(Object.entries(d.words).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
-    saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && isLang(s.lang)),
+    saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && adopt(s.lang)),
     history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && /^[a-z]{2,4}(-[A-Z]{2})?$/.test(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),

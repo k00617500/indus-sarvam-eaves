@@ -56,3 +56,18 @@ it('checks posts and handles too', () => {
   expect(apply(EMPTY_FEED, { type: 'post', handle: 'mk', text: 'you are an idiot' }, 'me', 'v', 1)).toBe('harsh')
   expect(apply(EMPTY_FEED, { type: 'hello', handle: 'sexy_girl' }, 'me', 'v', 1)).toBe('unkind')
 })
+it('sees through swapped letters and hidden addresses, and leaves dates alone', () => {
+  for (const s of ['fuuck', 'f u u c k', 'fvck', 'fu\u0441k', 's h i t', 'send noods']) expect(unkind(s), s).not.toBe('')
+  for (const s of ['bit.ly/abc', 't . me/x', 'ig: bob_99', 'my insta is bob']) expect(unkind(s), s).toBe('contact')
+  for (const s of ['Where is the bus exit', 'this exact place', 'she has expired', 'I live in Sussex', 'jerk chicken', '2026-12-26', 'cocktail']) expect(unkind(s), s).toBe('')
+})
+it('does not ask again after a no, and leaving erases no block', () => {
+  let t = run(run(joined(), 'ana', { type: 'ask', to: 'ben' }), 'ben', { type: 'decline', to: 'ana' })
+  expect(raw(t, 'ana', { type: 'ask', to: 'ben' })).toBe('asked')
+  t = run(run(run(joined(), 'ben', { type: 'block', to: 'ana' }), 'ana', { type: 'leave' }), 'ana', { type: 'join', adult: true })
+  expect(raw(t, 'ana', { type: 'ask', to: 'ben' })).toBe('away')
+})
+it('can still report someone after removing them', () => {
+  const t = run(run(friends(), 'ana', { type: 'say', to: 'ben', text: 'hi' }), 'ana', { type: 'unfriend', to: 'ben' })
+  expect(run(t, 'ben', { type: 'report', to: 'ana' }).complaints).toHaveLength(1)
+})

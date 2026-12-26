@@ -2,7 +2,7 @@ import type { Animal } from './animals'
 
 /** One soft limb: a line from a to b that is ra wide at one end and rb at the other. Everything is mirrored left to right. */
 export type Limb = [ax: number, ay: number, az: number, ra: number, bx: number, by: number, bz: number, rb: number]
-export interface Shape { limbs: Limb[]; eye: [number, number, number, number]; /** Where the body turns around, and how far away the camera stands. */ look: [number, number, number] }
+export interface Shape { limbs: Limb[]; eye: [number, number, number, number]; /** Where the body turns around, and how far away the camera stands. */ look: [number, number, number]; /** Limbs from this one on are dark, as on a panda. */ dark?: number }
 
 /** Builds an animal that faces left, in a space about two units wide. */
 export function shapeOf(a: Animal): Shape {
@@ -11,6 +11,15 @@ export function shapeOf(a: Animal): Shape {
   const add = (...l: Limb) => { L.push(l) }
   const done = (eye: Shape['eye'], look: Shape['look']): Shape => ({ limbs: L, eye, look: [look[0], look[1], look[2] / (a.size ?? 1)] })
   switch (a.body) {
+    case 'panda': case 'koala': {
+      const p = a.body === 'panda'
+      // Light parts first: the round body, the big head and the cheeks.
+      add(.12, -.34, 0, p ? .42 : .37, 0, .06, 0, p ? .35 : .3); add(-.12, .5, 0, p ? .37 : .35, -.14, .46, .07, p ? .34 : .32); add(-.4, .36, 0, p ? .16 : .11, -.46, .35, 0, p ? .12 : .09)
+      if (!p) { add(-.04, .7, .34, .2, 0, .74, .42, .2); add(-.02, .1, .24, .13, -.34, -.12, .3, .1); add(.12, -.52, .24, .17, -.3, -.6, .34, .1); add(-.3, -.6, .34, .1, -.36, -.5, .34, .09) }
+      const dark = L.length
+      if (p) { add(-.02, .8, .25, .12, 0, .84, .27, .12); add(-.02, .14, .26, .15, -.36, -.16, .3, .12); add(.14, -.58, .27, .18, -.36, -.62, .36, .14); add(-.42, .52, .16, .055, -.38, .44, .22, .06); add(-.57, .4, 0, .04, -.58, .39, .02, .035) } else add(-.52, .47, 0, .085, -.55, .33, 0, .075)
+      return { ...done(p ? [-.46, .52, .16, .036] : [-.42, .56, .19, .046], [0, .03, 3.6]), dark }
+    }
     case 'bird': case 'parrot': {
       const p = a.body === 'parrot'
       add(-.2, .05, 0, .42, .28, -.18, 0, .3)

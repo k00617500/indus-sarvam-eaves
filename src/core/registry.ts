@@ -1,5 +1,7 @@
 import { PACK_LANGS } from '../content/phrases'
 import { EXTRA, MORE, nameOf } from './languages'
+import { HEARD, WORLD } from './world'
+import { isSigned } from './adopt'
 import { LANGUAGES, NATIVE_NAMES, isLang } from './places'
 import { heardBySarvam } from './identify'
 import { canTranslate, canVoice } from './support'
@@ -20,10 +22,13 @@ function build(code: string): Entry {
   return {
     code, name: nameOf(code)!, native: isLang(code) ? NATIVE_NAMES[code] : nameOf(code)!, iso1: short.length === 2 ? (short === 'od' ? 'or' : short) : undefined,
     iso3: short.length === 3 ? short : ISO3[short] ?? short, locales: LOCALES[code] ?? [code],
-    hear: heardBySarvam(code) ? 'Saaras' : 'Saaras and Sarvam 105B', translate: canTranslate(code) ? 'Mayura' : 'Sarvam 105B', speak: canVoice(code) ? 'Bulbul' : 'Device',
+    hear: heardBySarvam(code) ? 'Saaras' : 'Saaras and Gemini', translate: canTranslate(code) ? 'Mayura' : 'Gemini', speak: canVoice(code) ? 'Bulbul' : 'an online voice',
     phrases: PACK_LANGS.includes(code as never),
   }
 }
+const FROM3 = Object.fromEntries(Object.entries(ISO3).map(([short, three]) => [three, short]))
+/** The code eaves uses for a language of the world directory. */
+export const codeFor = (iso: string) => { const c = HEARD[iso]; if (c) return c === 'en-IN' ? 'en' : c; const s = FROM3[iso]; return s && nameOf(s) ? s : nameOf(iso + '-IN') ? iso + '-IN' : iso }
 export const REGISTRY: Entry[] = [...Object.keys(LANGUAGES), ...Object.keys(EXTRA).filter(c => !Object.hasOwn(LANGUAGES, c)), ...Object.keys(MORE)].map(build).sort((a, b) => a.name.localeCompare(b.name))
 const COMMON = ['tl', 'en', 'ceb', 'ilo', 'hil', 'es', 'zh', 'hi-IN', 'ja', 'ko', 'fr', 'ar', 'pt', 'id', 'vi', 'de', 'ta-IN', 'bn-IN']
 /** Search by English name, own name, code or place. With no words it starts with widely used languages. */
@@ -31,5 +36,10 @@ export function findLanguages(query: string): Entry[] {
   const q = query.trim().toLowerCase()
   if (!q) return [...COMMON.map(c => REGISTRY.find(e => e.code === c)!), ...REGISTRY.filter(e => !COMMON.includes(e.code))]
   const other: Record<string, string> = { tl: 'filipino pilipino', hil: 'ilonggo', ceb: 'bisaya', ilo: 'ilokano', zh: 'chinese putonghua', fa: 'farsi' }
-  return REGISTRY.filter(e => [e.name, e.native, e.code, e.iso3, ...e.locales, other[e.code] ?? ''].some(t => t.toLowerCase().includes(q)))
+  const known = REGISTRY.filter(e => [e.name, e.native, e.code, e.iso3, ...e.locales, other[e.code] ?? ''].some(t => t.toLowerCase().includes(q)))
+  // Then the rest of the world, closest names first.
+  const near = (n: string) => (n === q ? 0 : n.startsWith(q) ? 1 : 2)
+  const rest = WORLD.filter(l => (l.iso === q || l.name.toLowerCase().includes(q)) && codeFor(l.iso) === l.iso && !isSigned(l.name) && !REGISTRY.some(e => e.code === l.iso))
+    .sort((a, b) => near(a.name.toLowerCase()) - near(b.name.toLowerCase())).slice(0, 40).map(l => build(l.iso))
+  return [...known, ...rest]
 }
