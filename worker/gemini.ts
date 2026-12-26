@@ -10,7 +10,7 @@ const shape = (properties: object) => ({ type: 'OBJECT', properties, required: O
 export const hasGemini = () => !!process.env.GEMINI_KEY
 async function post(path: string, body: object, ms: number) {
   const r = await fetch(HOST + path, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ms), headers: { 'x-goog-api-key': process.env.GEMINI_KEY!, 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  if (!r.ok) throw new Error('gemini ' + r.status)
+  if (!r.ok) throw new Error(r.status === 403 && /paid|tier|billing/i.test(await r.text().catch(() => '')) ? 'gemini plan' : 'gemini ' + r.status)
   return r.json()
 }
 /** Asks for JSON in a fixed shape. The second model is tried when the first is busy or answers badly. */

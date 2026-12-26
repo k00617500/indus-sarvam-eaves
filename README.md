@@ -165,7 +165,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 58 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 60 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [ ] Filipino, Cebuano and Ilocano speech with real keys

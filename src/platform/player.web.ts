@@ -7,7 +7,7 @@ const voiceFor = anyVoice as unknown as (lang: string) => Promise<SpeechSynthesi
 export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
   const audio = new Audio()
   audio.preload = 'auto'
-  let blob = '', speaking: { text: string; voice: SpeechSynthesisVoice } | null = null, rate = 1, loop = false, frame = 0
+  let blob = '', speaking: { text: string; voice: SpeechSynthesisVoice } | null = null, rate = 1, loop = false, frame = 0, turn = 0
   const length = () => (Number.isFinite(audio.duration) ? audio.duration : 0)
   const follow = () => { cancelAnimationFrame(frame); const step = () => { tell({ time: audio.currentTime, duration: length() }); if (!audio.paused) frame = requestAnimationFrame(step) }; step() }
   audio.onloadedmetadata = () => tell({ duration: length() })
@@ -26,7 +26,7 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
     say.onerror = e => { if (speaking === mine && !['interrupted', 'canceled'].includes(e.error)) tell({ state: 'error' }) }
     speechSynthesis.speak(say)
   }
-  const quiet = () => { if (speaking) { speaking = null; speechSynthesis.cancel(); speechSynthesis.resume() /* A paused browser voice would stay silent for the next words. */ } audio.pause(); audio.removeAttribute('src'); if (blob) URL.revokeObjectURL(blob); blob = '' }
+  const quiet = () => { turn++; if (speaking) { speaking = null; speechSynthesis.cancel(); speechSynthesis.resume() /* A paused browser voice would stay silent for the next words. */ } audio.pause(); audio.removeAttribute('src'); if (blob) URL.revokeObjectURL(blob); blob = '' }
   return {
     async load(sound) {
       quiet()
@@ -39,8 +39,8 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
     },
     async loadDevice(text, lang) {
       quiet()
-      const voice = await voiceFor(lang)
-      if (!voice) return false
+      const mine = turn, voice = await voiceFor(lang)
+      if (!voice || mine !== turn) return false
       speaking = { text, voice }
       return true
     },

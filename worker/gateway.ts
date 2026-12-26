@@ -7,6 +7,10 @@ import { requestFor } from './policy'
 import { cutWav } from './wav'
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 
+/** Google's free plan may not serve people in the European Economic Area, Switzerland or the United Kingdom. GEMINI_PAID=1 says the key is on a paid plan. */
+const EUROPE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH GB'.split(' '))
+const googleFor = (request: Request) => hasGemini() && (process.env.GEMINI_PAID === '1' || !EUROPE.has(request.headers.get('x-vercel-ip-country') ?? ''))
+
 /** One recording, up to two minutes. Sarvam takes 30 seconds at a time, so longer WAV clips are cut here. */
 async function clipOf(request: Request) {
   const data = await request.formData()
@@ -36,10 +40,10 @@ async function saaras(clip: Clip, key: string) {
 }
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64')
 /** Both services listen at once. One failing is fine, because the other still answers. */
-async function listen(clip: Clip, key: string | undefined) {
+async function listen(clip: Clip, key: string | undefined, google: boolean) {
   const [sarvam, gemini] = await Promise.all([
     key && sarvamHears(clip.lang) ? saaras(clip, key).catch(() => null) : null,
-    hasGemini() ? hear(base64(clip.bytes), clip.type, clip.lang === 'unknown' ? '' : nameOf(clip.lang)!).catch(() => null) : null,
+    google ? hear(base64(clip.bytes), clip.type, clip.lang === 'unknown' ? '' : nameOf(clip.lang)!).catch(() => null) : null,
   ])
   if (!sarvam && !gemini) throw new Error('nobody heard')
   return { sarvam, gemini }
@@ -51,10 +55,10 @@ async function listen(clip: Clip, key: string | undefined) {
  */
 const PASS_DAYS = 7
 const sign = (sample: string, until: number) => createHmac('sha256', 'voice pass:' + process.env.GEMINI_KEY).update(until + ':' + createHash('sha256').update(sample).digest('hex')).digest('hex')
-export const passFor = (sample: string, now = Date.now()) => { const until = now + PASS_DAYS * 86_400_000; return until + '.' + sign(sample, until) }
-export function allowed(sample: string, pass: string | undefined, now = Date.now()) {
+export const passFor = (sample: string, voice: string, now = Date.now()) => { const until = now + PASS_DAYS * 86_400_000; return until + '.' + sign(sample + '|' + voice, until) }
+export function allowed(sample: string, voice: string, pass: string | undefined, now = Date.now()) {
   const [, until, mark] = /^(\d{13})\.([a-f0-9]{64})$/.exec(pass ?? '') ?? []
-  return !!process.env.GEMINI_KEY && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample, +until)))
+  return !!process.env.GEMINI_KEY && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample + '|' + voice, +until)))
 }
 const WAV = /^UklGR[A-Za-z0-9+/]+=*$/
 /** Speech in the person's own voice. The sample comes from their device each time and is not kept here. */
@@ -95,8 +99,8 @@ const chat = (url: string, headers: Record<string, string>, body: unknown, ms: n
   method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ms), headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body),
 })
 /** Sarvam goes first for Indian languages, and Gemini for the rest. If the first one fails, the other is asked the same thing. */
-async function think(path: string, body: Record<string, unknown>, key: string | undefined, geminiFirst: boolean) {
-  const backup = process.env.GEMINI_KEY
+async function think(path: string, body: Record<string, unknown>, key: string | undefined, geminiFirst: boolean, google: boolean) {
+  const backup = google ? process.env.GEMINI_KEY : undefined
   const gemini = async () => {
     const again = { ...body, model: 'gemini-3.5-flash-lite', reasoning_effort: 'low', max_tokens: 4000 }
     const once = async () => ({ ...await answer(path, await chat('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { authorization: 'Bearer ' + backup }, again, 12_000)), by: 'gemini' })
@@ -113,8 +117,8 @@ async function think(path: string, body: Record<string, unknown>, key: string | 
 }
 
 /** Gemini marks every block of text. Without it, Sarvam reads the main sign only. */
-async function look(data: Record<string, string>, sign: Record<string, unknown>, key: string | undefined) {
-  if (hasGemini()) try { return { ...await see(data.input!.slice(data.input!.indexOf(',') + 1), data.to || 'en'), by: 'gemini' } } catch (e) { if (!key) throw e }
+async function look(data: Record<string, string>, sign: Record<string, unknown>, key: string | undefined, google: boolean) {
+  if (google) try { return { ...await see(data.input!.slice(data.input!.indexOf(',') + 1), data.to || 'en'), by: 'gemini' } } catch (e) { if (!key) throw e }
   const one = await answer('/scan', await chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': key! }, sign, 28_000)) as { text: string; language?: string; clear?: boolean; box?: number[] }
   const box = Array.isArray(one.box) && one.box.length === 4 && one.box.every(v => Number.isFinite(v) && v >= 0 && v <= 1) ? one.box : null
   return { about: '', by: 'sarvam', regions: one.text.trim() ? [{ box, text: one.text.slice(0, 1000), code: one.language ?? 'und', confidence: null, clear: one.clear === true, translation: '' }] : [] }
@@ -158,7 +162,8 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
   const key = keyFor(path)
-  if (!key && !hasGemini()) return fail(503, 'configuration')
+  const google = googleFor(request)
+  if (!key && !google) return fail(503, hasGemini() ? 'region' : 'configuration')
   const audio = path === '/hear', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
   if (!(length > 0 && length <= (audio || voice ? 4_200_000 : ['/scan', '/document', '/see'].includes(path) ? 1_910_000 : 16_000))) return fail(413, 'size')
@@ -170,7 +175,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
       if (['input', 'from', 'to', 'sample', 'consent', 'voice', 'pass'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
       if (voice) {
         const wavs = path === '/enrol' ? [data.sample, data.consent] : [data.sample]
-        if (wavs.every(w => w && w.length <= 2_000_000 && WAV.test(w)) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && nameOf(data.to ?? '')))) task = { path, body: data }
+        if (wavs.every(w => w && w.length <= 2_000_000 && WAV.test(w) && cutWav(Buffer.from(w, 'base64'), 30)?.length === 1) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && nameOf(data.to ?? '')))) task = { path, body: data }
       } else if (path === '/text-to-speech' && data.to && !speaks(data.to) && nameOf(data.to)) {
         if (data.input?.trim() && data.input.length <= 1000) task = { path, body: data }
       } else {
@@ -182,21 +187,26 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
   } catch { return fail(400, 'input') }
   if (!task && !clip) return fail(400, 'input')
-  if (path === '/my-voice' && !allowed(data.sample!, data.pass)) return fail(403, 'consent')
+  if (path === '/my-voice' && !allowed(data.sample!, data.voice ?? '', data.pass)) return fail(403, 'consent')
   const ip = request.headers.get('x-real-ip') ?? 'local'
   const visitor = createHash('sha256').update((process.env.SARVAM_KEY || process.env.SARVAM_API_KEY || key || 'eaves') + ':' + ip).digest('hex').slice(0, 32)
   try {
-    const quota = await take(visitor, clip ? (key && sarvamHears(clip.lang) ? clip.parts.length : 0) + Number(hasGemini()) || 1 : 1)
+    const quota = await take(visitor, clip ? (key && sarvamHears(clip.lang) ? clip.parts.length : 0) + Number(google) || 1 : 1)
     if (quota !== 'ok') return fail(429, quota)
   } catch { return fail(503, 'counter') }
   try {
-    if (clip) return Response.json(await listen(clip, key), { headers })
+    if (clip) return Response.json(await listen(clip, key, google), { headers })
     if (!task) return fail(400, 'input')
-    if (path === '/enrol') return hasGemini() ? Response.json({ voice: await enrol(data.sample!, data.consent!), pass: passFor(data.sample!) }, { headers }) : fail(503, 'configuration')
+    if (path === '/enrol') {
+      if (!google) return fail(503, hasGemini() ? 'region' : 'configuration')
+      const voice = await enrol(data.sample!, data.consent!)
+      return Response.json({ voice, pass: passFor(data.sample!, voice) }, { headers })
+    }
+    if (path === '/my-voice' && !google && !speaks(data.to!) && data.to !== 'as-IN') return fail(503, 'region')
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
-    if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key), { headers })
-    if (path === '/text-to-speech' && !speaks(data.to!)) return hasGemini() ? Response.json({ audios: [await speak(data.input!, data.to!)], by: 'gemini' }, { headers }) : fail(503, 'configuration')
-    if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, path === '/world' && !(sarvamHears(data.from!) && sarvamHears(data.to!))), { headers })
+    if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, google), { headers })
+    if (path === '/text-to-speech' && !speaks(data.to!)) return google ? Response.json({ audios: [await speak(data.input!, data.to!)], by: 'gemini' }, { headers }) : fail(503, hasGemini() ? 'region' : 'configuration')
+    if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, path === '/world' && !(sarvamHears(data.from!) && sarvamHears(data.to!)), google), { headers })
     if (!key) return fail(503, 'configuration')
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })
     const upstream = await fetch('https://api.sarvam.ai' + task.path, {
@@ -205,5 +215,5 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     })
     if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502, 'provider')
     return new Response(upstream.body, { headers: { ...headers, 'content-type': 'application/json' } })
-  } catch { return fail(502, 'provider') }
+  } catch (e) { return (e as Error).message === 'gemini plan' ? fail(503, 'plan') : fail(502, 'provider') }
 }

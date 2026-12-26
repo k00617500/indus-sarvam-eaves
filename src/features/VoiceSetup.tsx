@@ -59,7 +59,7 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
     <Card>
       <T kind="heading">1. Your permission</T>
       <Check label="This is my own voice. eaves may send it to Sarvam and Google to make speech for me." checked={yes} onPress={() => { setYes(!yes); setConsent(null); setSample(null) }} />
-      <T kind="small">Only record yourself. Google compares both recordings, and no voice is made if they are not the same person. You can delete it at any time.</T>
+      <T kind="small">Only record yourself. On Google’s free plan, what you send may be used to improve its products. Google compares both recordings, and no voice is made if they are not the same person. You can delete it at any time.</T>
     </Card>
     {yes && <Card>
       <T kind="heading">2. Say that you agree</T>

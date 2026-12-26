@@ -137,7 +137,7 @@ export default function Listen() {
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">Voice recorder</T><Button icon="chevron-down" label={hint === 'auto' ? 'Detect language' : nameOf(hint)!} onPress={() => setPicking(picking === 'hint' ? '' : 'hint')} /></Row>
         {picking === 'hint' && <LanguagePicker label="What will you record?" detect="Detect the language" value={hint} onPick={l => { setHint(l); setPicking('') }} onClose={() => setPicking('')} />}
-        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam and Google to write it down. The recording itself stays on this device.'} />
+        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam and Google to write it down. Google may use it to improve its products, so keep private talk out. Eaves stores the recording only on this device.'} />
         {clip && !!error && <Button icon="refresh-cw" kind="primary" label="Retry" disabled={!!busy} onPress={() => void understand(clip, hint)} />}
         <Note text={error} bad />
       </Card>

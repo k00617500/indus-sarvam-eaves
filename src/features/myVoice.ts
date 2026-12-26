@@ -44,7 +44,8 @@ export async function sayMine(text: string, lang: string): Promise<string> {
 export async function makeOwn(sample: string, consent: string, seconds: number, line: string): Promise<{ audio: string; sarvam: boolean }> {
   const mine = ++round
   const { voice: key, pass } = await enrolVoice(sample, consent), keyAt = Date.now()
-  const spoken = await myVoice(line, 'en-IN', sample, pass).then(o => o.audio, () => ''), audio = spoken || (await myVoice(line, 'tl', sample, pass, key)).audio
+  if (mine !== round) throw new Error('Your voice was deleted.')
+  const spoken = await myVoice(line, 'en-IN', sample, pass, key).then(o => o.audio, () => ''), audio = spoken || (await myVoice(line, 'tl', sample, pass, key)).audio
   await keep({ sample, consent, seconds, at: keyAt, on: true, sarvam: !!spoken, key, pass, keyAt }, mine)
   return { audio, sarvam: !!spoken }
 }

@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { EMERGENCY, EXTRA, SIGNS, SITUATIONS } from '../src/content/guide'
 import { PHRASES } from '../src/content/phrases'
+import { rank } from '../src/platform/places'
 import { handle, passFor } from '../worker/gateway'
 import { cutWav } from '../worker/wav'
 
@@ -51,19 +52,35 @@ it('copies a voice only after Google accepted the consent for that same recordin
   let cloned = 0, spent = 0
   vi.stubGlobal('fetch', async (url: string) => { if (url.includes('sarvam')) { cloned++; return Response.json({ audio_b64: 'UklGR' }) } return Response.json({ key: 'voicekey_1' }) })
   const call = (path: string, data: object) => { const body = JSON.stringify(data); return handle(new Request('https://eaves.test/api/gateway?path=' + path, { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => { spent++; return 'ok' }) }
-  const ask = (sample: string, pass?: string) => call('my-voice', { input: 'Hi', to: 'en-IN', sample, ...(pass === undefined ? {} : { pass }) })
-  for (const pass of [undefined, '', 'x', `${Date.now() + 1e9}.${'0'.repeat(64)}`, passFor(other), passFor(mine, Date.now() - 8 * 86_400_000)]) expect((await ask(mine, pass)).status).toBe(403)
+  const ask = (sample: string, pass?: string, voice = '') => call('my-voice', { input: 'Hi', to: 'en-IN', sample, voice, ...(pass === undefined ? {} : { pass }) })
+  for (const pass of [undefined, '', 'x', `${Date.now() + 1e9}.${'0'.repeat(64)}`, passFor(other, ''), passFor(mine, 'voicekey_1'), passFor(mine, '', Date.now() - 8 * 86_400_000)]) expect((await ask(mine, pass)).status).toBe(403)
   expect((await call('my-voice', { input: 'Hi', to: 'tl', sample: mine, voice: 'voicekey_1' })).status).toBe(403)
   expect([cloned, spent]).toEqual([0, 0])
   const { pass } = await (await call('enrol', { sample: mine, consent: mine })).json() as { pass: string }
-  expect((await ask(mine, pass)).status).toBe(200)
-  expect((await ask(other, pass)).status).toBe(403)
+  expect((await ask(mine, pass, 'voicekey_1')).status).toBe(200)
+  expect((await ask(other, pass, 'voicekey_1')).status).toBe(403)
   vi.stubGlobal('fetch', async () => new Response('', { status: 400 }))
   expect(await (await call('enrol', { sample: mine, consent: other })).json()).not.toHaveProperty('pass')
+  vi.stubGlobal('fetch', async () => new Response('requires Paid Quota Tier 1', { status: 403 }))
+  expect(await (await call('enrol', { sample: mine, consent: mine })).json()).toEqual({ reason: 'plan' })
 })
 it('has only real phrase ids and complete signs in the offline guide', () => {
   const ids = new Set(PHRASES.map(p => p.id))
   expect([...SITUATIONS.flatMap(s => [...s.say, ...s.hear]), ...Object.values(EXTRA).flatMap(x => Object.keys(x))].filter(id => !ids.has(id))).toEqual([])
   expect(Object.values(SIGNS).flatMap(s => Object.values(s)).every(Boolean)).toBe(true)
   expect(SITUATIONS).toHaveLength(10); expect(EMERGENCY.length).toBeGreaterThan(15)
+})
+it('leaves Google out in Europe unless the key is on a paid plan', async () => {
+  vi.stubEnv('GEMINI_KEY', 'g'); vi.stubEnv('SARVAM_KEY', 's')
+  let google = 0
+  vi.stubGlobal('fetch', async (url: string) => { if (url.includes('google')) google++; return new Response('', { status: 500 }) })
+  const say = (country: string) => { const body = JSON.stringify({ input: 'Hi', to: 'ja' }); return handle(new Request('https://eaves.test/api/gateway?path=text-to-speech', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length), 'x-vercel-ip-country': country }, body }), async () => 'ok') }
+  expect(await (await say('DE')).json()).toEqual({ reason: 'region' }); expect(google).toBe(0)
+  await say('PH'); expect(google).toBeGreaterThan(0)
+  google = 0; vi.stubEnv('GEMINI_PAID', '1'); await say('DE'); expect(google).toBeGreaterThan(0)
+})
+it('lists the park people mean before a hotel named after it', () => {
+  const row = (name: string, category: string, importance: number) => ({ lat: '0', lon: '0', name, display_name: name + ', Manila', category, importance })
+  const rows = [row('Rizal Park Hotel', 'tourism', .233), row('Flag Pole', 'man_made', .229), row('Rizal Park', 'leisure', .08006), row('Parque Rizal', 'leisure', .08008), row('Dancing Fountain', 'amenity', .107)]
+  expect(rank('Rizal Park, Manila', rows).map(r => r.name).slice(0, 2)).toEqual(['Parque Rizal', 'Rizal Park'])
 })

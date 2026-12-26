@@ -111,6 +111,7 @@ export default function Scan() {
   async function explain(i: number, code = blocks![i]!.code) {
     const b = blocks![i]!
     setChosen(i); setError('')
+    turn.current++; setBusy('')
     if (code === to) return
     const mine = ++turn.current, fresh = () => turn.current === mine
     setBusy('Translating…')
@@ -126,7 +127,7 @@ export default function Scan() {
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
         {!blocks || !now ? <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}><T kind="heading" color={c.muted}>{busy || 'What it says appears here'}</T><T kind="small">Each sign, label or paragraph gets its own box, language and translation.</T></View> : <>
           <Row style={{ justifyContent: 'space-between' }}><T kind="label">{blocks.length === 1 ? 'Text found' : `Text ${chosen + 1} of ${blocks.length}`}</T><T kind="small">{busy}</T></Row>
-          <Row><T kind="heading">{nameOf(now.code) ?? 'Language unclear'}</T>{now.sure !== null && <T kind="small">{Math.round(now.sure * 100)}% sure</T>}</Row>
+          <Row><T kind="heading">{nameOf(now.code) ?? 'Language unclear'}</T>{now.sure !== null && <T kind="small">{now.sure >= .95 ? 'very likely' : `${Math.round(now.sure * 100)}% likely`}</T>}</Row>
           {(!now.clear || now.unsure || (now.sure !== null && now.sure < .6)) && <Note bad text={!now.clear ? 'Some letters are hard to read. Compare with the photo.' : 'The language is not certain. Change it below if it is wrong.'} />}
           <Field label="Exact words in the photo" value={now.text} multiline maxLength={1000} onChangeText={text => change(chosen, { text, translation: '' })} />
           {!!now.translation && now.code !== to && <><T kind="label">{nameOf(to)}</T><T style={{ fontSize: 20, lineHeight: 30 }}>{now.translation}</T><Player track={speechOf(now.translation, to)} /></>}
@@ -166,7 +167,7 @@ export default function Scan() {
         {mode === 'offline' && picking !== 'script' && <Button icon="chevron-down" label={`Writing: ${script.label}`} disabled={!!busy} onPress={() => setPicking('script')} style={{ alignSelf: 'center' }} />}
         {mode === 'offline' && picking === 'script' && <Chips>{OCR_PACKS.map(p => <Button key={p.id} label={p.label} selected={script.id === p.id} disabled={!!busy} onPress={() => { reset(); setScript(p) }} />)}</Chips>}
         {mode === 'offline' && <Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} style={{ alignSelf: 'center' }} />}
-        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy.'}</T>
+        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy. Google may use it to improve its products, so leave out private papers and faces.'}</T>
       </Card>
     </Columns>
     {blocks && blocks.length > 1 && <Card>

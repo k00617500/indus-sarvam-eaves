@@ -57,12 +57,12 @@ export default function Maps() {
     spot.current?.abort(); const stop = spot.current = new AbortController()
     void addressAt(p, stop.signal).then(a => { if (a && !stop.signal.aborted) setChosen(now => now && now.lat === p.lat && now.lon === p.lon ? { ...now, address: [a.name, a.address].filter(Boolean).join(', '), title: now.title === 'Dropped pin' && a.name ? a.name : now.title } : now) }, () => {})
   }
-  const open = (to: Chosen, zoom?: number) => { setChosen(to); setNaming(undefined); setNote(''); setQuery(''); setFound(null); if (zoom) setFocus({ lat: to.lat, lon: to.lon, zoom }) }
+  const open = (to: Chosen, zoom?: number) => { job.current?.abort(); setBusy(false); setChosen(to); setNaming(undefined); setNote(''); setQuery(''); setFound(null); if (zoom) setFocus({ lat: to.lat, lon: to.lon, zoom }) }
   async function search() {
     if (query.trim().length < 2) return
     job.current?.abort(); const stop = job.current = new AbortController()
     setBusy(true); setNote('')
-    try { setFound(await findAddress(query.trim(), stop.signal)) } catch (e) { if (!stop.signal.aborted) setNote(e instanceof TypeError ? 'Address search needs a connection.' : (e as Error).message) } finally { if (job.current === stop) setBusy(false) }
+    try { const list = await findAddress(query.trim(), stop.signal); if (!stop.signal.aborted) setFound(list) } catch (e) { if (!stop.signal.aborted) setNote(e instanceof TypeError ? 'Address search needs a connection.' : (e as Error).message) } finally { if (job.current === stop) setBusy(false) }
   }
   const q = query.trim().toLowerCase()
   const quick: [string, string, () => void][] = !q ? [] : [
@@ -107,7 +107,7 @@ export default function Maps() {
   </Card>
   const row = (title: string, sub: string, run: () => void) => <Button key={title + sub} kind="plain" icon="map-pin" label={sub ? `${title} · ${sub}`.slice(0, 80) : title} onPress={run} style={{ justifyContent: 'flex-start' }} />
   const top = <View style={{ gap: 8 }}>
-    <View style={{ backgroundColor: '#0E0F13', borderRadius: 26 }}><SearchBar label="Search an address, city or country" value={query} onChange={t => { setQuery(t); setFound(null) }} onSubmit={() => void search()} placeholder="Search an address or place" /></View>
+    <View style={{ backgroundColor: '#0E0F13', borderRadius: 26 }}><SearchBar label="Search an address, city or country" value={query} onChange={t => { job.current?.abort(); setBusy(false); setQuery(t); setFound(null) }} onSubmit={() => void search()} placeholder="Search an address or place" /></View>
     {!!q && <View style={{ padding: 6, backgroundColor: '#0E0F13', borderRadius: 16 }}>
       {!found && quick.map(x => row(...x))}
       {found?.map(f => row(f.name, f.address, () => { open({ lat: f.lat, lon: f.lon, title: f.name, address: f.address }, Math.max(3, Math.min(17, Math.log2(360 / Math.max(f.span, .001)) + .5))) }))}
