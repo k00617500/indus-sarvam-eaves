@@ -1,14 +1,15 @@
 import { isAnimal } from '../src/core/animals'
+import { unkind } from './kind'
 /** Rules for the public feed and leaderboard. Pure, so they can be tested; storage is in api/social.ts. */
 export interface Reply { id: string; by: string; owner: string; text: string; at: number }
 export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
-export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; /** Points from challenge levels, all languages together. */ xp?: number; level?: number; at: number }
+export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; /** Points from challenge levels, all languages together. */ xp?: number; level?: number; /** The Monday of the week those points belong to. */ week?: string; points?: number; at: number }
 /** Five phrases one person answered and dares another to beat. `to` is empty when anyone may play. */
 export interface Duel { id: string; by: string; owner: string; to: string; toOwner: string; lang: string; ids: string[]; score: number; at: number; /** When it closes. Older ones have none and stay open a week. */ ends?: number; answers: { by: string; owner: string; score: number; at: number }[] }
 export interface Feed { /** The animal each person chose, by owner. */ faces?: Record<string, string>; duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
 
-export interface Action { type: string; animal?: string; xp?: number; level?: number; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; days?: number; score?: number; solid?: number; answers?: number; streak?: number }
+export interface Action { type: string; week?: string; points?: number; animal?: string; xp?: number; level?: number; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; days?: number; score?: number; solid?: number; answers?: number; streak?: number }
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, max) : '')
 const count = (n: unknown, max: number) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : null)
@@ -24,7 +25,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   const removing = a.type === 'delete' || a.type === 'leave'
   if (!removing) {
     if (writes.filter(([t, v]) => v === visitor && now - t < 60_000).length >= 20) return 'minute'
-    if (writes.filter(([, v]) => v === visitor).length >= 100 || writes.length >= 5000) return 'day'
+    if (writes.filter(([, v]) => v === visitor).length >= 60 || writes.length >= 150) return 'day'
   }
   // Nothing of theirs is stored, so nothing is written.
   if (a.type === 'leave' && !Object.values(feed.names).includes(owner) && !feed.posts.some(p => p.owner === owner) && !(feed.duels ?? []).some(d => d.owner === owner || d.answers.some(x => x.owner === owner))) return feed
@@ -47,6 +48,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   // Latin mixed with Cyrillic or Greek is how look-alike names are made.
   if (/\p{Script=Latin}/u.test(key) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(key)) return 'handle'
   if (feed.names[key] && feed.names[key] !== owner) return 'taken'
+  if (feed.names[key] !== owner && unkind(key.replace(/_/g, ' '), true)) return 'unkind'
   // Compared without accents, digits or underscores. Ordinary words that contain "eaves" stay allowed.
   const plain = key.normalize('NFKD').replace(/[\p{M}\p{N}_]/gu, '')
   if (/admin|moderator|official|sarvam|(?<![lhr])eaves/.test(plain) || key.split('_').some(w => /^(admin|administrator|moderator|official|support|eaves|sarvam|sarvamai)\p{N}*$/u.test(w))) return 'taken'
@@ -68,21 +70,29 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   if (a.type === 'post') {
     const text = clean(a.text, 500), phrase = clean(a.phrase, 300)
     if (!text && !phrase) return 'empty'
+    const bad = unkind(text, true) || unkind(phrase, true)
+    if (bad) return bad
     if (feed.posts.filter(p => (p.owner === owner || p.from === visitor) && now - p.at < 86_400_000).length >= 10) return 'post-limit'
     next.posts = [{ id, by: handle, owner, from: visitor, text, phrase, language: clean(a.language, 60), at: now, likes: [], reposts: [], replies: [], reports: [] }, ...next.posts].slice(0, 300)
     return next
   }
+  /** Only claims the handle, before finding friends. */
+  if (a.type === 'hello') return next
   if (a.type === 'like') return change(p => ({ ...p, likes: toggle(p.likes, owner) }))
   if (a.type === 'repost') return change(p => ({ ...p, reposts: toggle(p.reposts, owner) }))
   if (a.type === 'reply') {
     const text = clean(a.text, 300)
+    const bad = unkind(text, true)
+    if (bad) return bad
     return text ? change(p => ({ ...p, replies: [...p.replies, { id, by: handle, owner, text, at: now }].slice(-50) })) : 'empty'
   }
   if (a.type === 'report') return change(p => ({ ...p, reports: p.reports.includes(visitor) ? p.reports : [...p.reports, visitor] }))
   if (a.type === 'score') {
     const solid = count(a.solid, 5000), answers = count(a.answers, 100_000), streak = count(a.streak, 3660), xp = count(a.xp ?? 0, 1_000_000), level = count(a.level ?? 0, 5000)
     if (xp === null || level === null || solid === null || answers === null || streak === null) return 'score'
-    next.board = [...next.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, xp, level, at: now }]
+    const points = count(a.points ?? 0, 20_000), week = typeof a.week === 'string' && /^\d{4}-\d\d-\d\d$/.test(a.week) && Math.abs(Date.parse(a.week) - now) < 9 * DAY ? a.week : ''
+    if (points === null) return 'score'
+    next.board = [...next.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, xp, level, ...(week ? { week, points } : {}), at: now }]
       .sort((x, y) => (y.xp ?? 0) - (x.xp ?? 0) || y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
     return next
   }
@@ -110,6 +120,8 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   return 'type'
 }
 
+/** The newest week anyone has entered, because Monday starts earlier in the east. */
+const weekNow = (board: Score[], now: number) => board.map(s => s.week ?? '').filter(w => w && Date.parse(w) <= now + 14 * 3_600_000).sort().at(-1)
 /** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
 export function view(feed: Feed, owner: string, now = Date.now()) {
   const face = (o: string) => feed.faces?.[o] ?? ''
@@ -125,6 +137,8 @@ export function view(feed: Feed, owner: string, now = Date.now()) {
       return { id: d.id, by: d.by, face: face(d.owner), to: d.to, lang: d.lang, ids: d.ids, at: d.at, ends: endOf(d), over: now > endOf(d), mine, forMe: d.toOwner === owner, played, score: mine || played || now > endOf(d) ? d.score : null,
         answers: mine || played || now > endOf(d) ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
     }),
+    /** This week's tournament, by points earned since Monday. A line stays until its own week is over. */
+    week: feed.board.filter(s => s.points && s.week && now - Date.parse(s.week) < 7.6 * DAY && s.week === weekNow(feed.board, now)).sort((x, y) => y.points! - x.points! || x.at - y.at).slice(0, 50).map(s => ({ by: s.by, face: face(s.owner), points: s.points!, streak: s.streak, mine: s.owner === owner })),
     board: feed.board.slice(0, 50).map(s => ({ by: s.by, face: face(s.owner), xp: s.xp ?? 0, level: s.level ?? 0, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
   }
 }

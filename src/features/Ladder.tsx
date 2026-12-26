@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Pressable, TextInput, View } from 'react-native'
 import { climbed, HEARTS, isRight, LEVELS, makeLevel, pointsFor, questionsIn, secondsFor, START, tierOf, TIERS, topLevel, totalXp, type Question } from '../core/ladder'
+import { earn, weekOf, weekPoints } from '../core/daily'
+import { dayKey } from '../core/data'
 import { LANGUAGES, type Lang } from '../core/places'
 import { Glyph } from '../design/Glyph'
 import { sans, useTheme } from '../design/theme'
@@ -14,12 +16,12 @@ import { say } from './useSay'
 const Hearts = ({ left }: { left: number }) => { const c = useTheme(); return <View accessibilityLabel={`${left} of ${HEARTS} hearts left`} style={{ flexDirection: 'row', gap: 4 }}>{Array.from({ length: HEARTS }, (_, i) => <Glyph key={i} name="heart" size={19} color={i < left ? '#FF6B8A' : c.line} />)}</View> }
 const Stars = ({ n, size = 13 }: { n: number; size?: number }) => { const c = useTheme(); return <View accessibilityLabel={`${n} of 3 stars`} style={{ flexDirection: 'row', gap: 2 }}>{[0, 1, 2].map(i => <Glyph key={i} name="star" size={size} color={i < n ? c.action : c.line} />)}</View> }
 
-interface Run { score: number; right: number; total: number; hearts: number; best: number }
+export interface Run { score: number; right: number; total: number; hearts: number; best: number }
 /** One level: a question at a time, against the clock, with three hearts. */
-function Play({ lang, level, onEnd, onQuit }: { lang: Lang; level: number; onEnd: (r: Run) => void; onQuit: () => void }) {
+export function Play({ lang, level, quiz: fixed, title, onEnd, onQuit }: { lang: Lang; level: number; /** Set questions, in place of random ones for the level. */ quiz?: Question[]; title?: string; onEnd: (r: Run) => void; onQuit: () => void }) {
   const c = useTheme()
   const app = useApp()
-  const [quiz] = useState<Question[]>(() => makeLevel(lang, level))
+  const [quiz] = useState<Question[]>(() => fixed ?? makeLevel(lang, level))
   const [at, setAt] = useState(0)
   const [hearts, setHearts] = useState(HEARTS)
   const [run, setRun] = useState({ score: 0, right: 0, row: 0, best: 0 })
@@ -52,7 +54,7 @@ function Play({ lang, level, onEnd, onQuit }: { lang: Lang; level: number; onEnd
   const chip = (text: string, key: number, on: () => void, off = false) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={text} disabled={!!done || off} onPress={on} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: c.rim, backgroundColor: off ? 'transparent' : c.pane, opacity: off ? .25 : 1 }}><T style={{ fontSize: 20 }}>{text}</T></Pressable>
   return <Card style={{ padding: 20, gap: 16 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><IconButton icon="x" label="Leave this level" onPress={onQuit} /><Bar value={(at + +!!done) / quiz.length} label="Questions answered" /><Hearts left={hearts} /></View>
-    <Row style={{ justifyContent: 'space-between' }}><T kind="small">Level {level} · {run.score} points{run.row > 1 ? ` · ${run.row} in a row` : ''}</T><T kind="label" color={left < 5 ? c.danger : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{Math.ceil(left)} s</T></Row>
+    <Row style={{ justifyContent: 'space-between' }}><T kind="small">{title ?? `Level ${level}`} · {run.score} points{run.row > 1 ? ` · ${run.row} in a row` : ''}</T><T kind="label" color={left < 5 ? c.danger : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{Math.ceil(left)} s</T></Row>
     <View style={{ minHeight: 120, justifyContent: 'center', gap: 6 }}>
       <T kind="small">{ask}</T>
       {q.kind === 'listen' ? <Button icon="volume-2" label="Play it again" onPress={() => void say(q.native, lang)} style={{ alignSelf: 'flex-start' }} /> : <T kind="title" style={{ fontSize: 34, lineHeight: 46 }}>{q.kind === 'meaning' ? q.native : q.phrase.en}</T>}
@@ -95,7 +97,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
   const enough = questionsIn(1) > 0 && makeLevel(app.lang, 1).length > 0
   const finish = (r: Run) => {
     const next = climbed(climb, level, r.score, r.hearts)
-    app.update(d => ({ ladder: { ...d.ladder, [app.lang]: { level: next.level, xp: next.xp, stars: next.stars } } }))
+    app.update(d => ({ ladder: { ...d.ladder, [app.lang]: { level: next.level, xp: next.xp, stars: next.stars } }, days: next.gained ? earn(d.days, dayKey(Date.now()), next.gained) : d.days }))
     setEnd({ ...r, level, gained: next.gained, open: next.level > climb.level }); setLevel(0); setTier(tierOf(next.level)); setCall(n => n + 1)
   }
   if (level && enough) return <Play key={`${level}-${app.lang}`} lang={app.lang} level={level} onEnd={finish} onQuit={() => setLevel(0)} />
@@ -136,4 +138,4 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
     </Card>
   </>
 }
-export const useScore = () => { const app = useApp(); return { solid: app.mastered, answers: app.data.attempts.length, streak: app.streak, xp: totalXp(app.data.ladder), level: topLevel(app.data.ladder) } }
+export const useScore = () => { const app = useApp(); return { solid: app.mastered, answers: app.data.attempts.length, streak: app.streak, xp: totalXp(app.data.ladder), level: topLevel(app.data.ladder), week: weekOf(dayKey(Date.now())), points: weekPoints(app.data.days, dayKey(Date.now())) } }

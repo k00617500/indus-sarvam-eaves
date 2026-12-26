@@ -1,55 +1,45 @@
-/** The public feed and leaderboard, kept in one private Blob. No passwords, email or addresses are stored. */
+/** The public feed and leaderboard, and friends with their messages, kept in two private files. No passwords, email or addresses are stored. */
 import { createHash } from 'node:crypto'
-import { BlobNotFoundError, BlobPreconditionFailedError, get, put } from '@vercel/blob'
-import { apply, EMPTY_FEED, view, type Action, type Feed } from '../worker/social'
+import { apply, EMPTY_FEED, view, type Action } from '../worker/social'
+import { store } from '../worker/store'
+import { applyTalk, EMPTY_TALK, viewTalk, type TalkAction } from '../worker/talk'
 
-const FILE = 'social/feed.json'
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32)
-
-async function read(): Promise<{ feed: Feed; etag?: string }> {
-  try {
-    const found = await get(FILE, { access: 'private', useCache: false })
-    if (!found?.stream) return { feed: EMPTY_FEED }
-    return { feed: JSON.parse(await new Response(found.stream).text()) as Feed, etag: found.blob.etag }
-  } catch (e) {
-    if (e instanceof BlobNotFoundError) return { feed: EMPTY_FEED }
-    throw e
-  }
-}
+const feeds = store('social/feed.json', EMPTY_FEED), talks = store('social/talk.json', EMPTY_TALK)
 
 async function handle(request: Request) {
-  const url = new URL(request.url)
+  const url = new URL(request.url), talking = url.searchParams.get('with') === 'friends'
   const origin = request.headers.get('origin')
   if (origin && (URL.canParse(origin) ? new URL(origin).host : '') !== request.headers.get('host') && !LOCAL.test(origin)) return new Response(null, { status: 403 })
   const headers = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-origin': origin ?? url.origin,
     'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type,x-eaves,x-eaves-account' }
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
+  const refuse = (reason: string) => fail(reason === 'minute' || reason === 'day' ? 429 : 400, reason)
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   const secret = request.headers.get('x-eaves-account') ?? ''
   const owner = secret ? hash(secret) : ''
   try {
-    if (request.method === 'GET') return Response.json(view((await read()).feed, owner), { headers })
+    if (talking && !/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
+    if (request.method === 'GET') return Response.json(talking ? viewTalk(await talks.read(), owner, Date.now()) : view(await feeds.read(), owner), { headers })
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
     if (!/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
     if (!(Number(request.headers.get('content-length')) <= 4000)) return fail(413, 'size')
-    const action = await request.json() as Action
-    const visitor = hash((process.env.BLOB_STORE_ID ?? '') + (request.headers.get('x-real-ip') ?? 'local'))
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const { feed, etag } = await read()
-      const next = apply(feed, action, owner, visitor, Date.now())
-      if (typeof next === 'string') return fail(next === 'minute' || next === 'day' ? 429 : 400, next)
-      if (next === feed) return Response.json(view(feed, owner), { headers })
-      try {
-        await put(FILE, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
-        return Response.json(view(next, owner), { headers })
-      } catch (e) {
-        if (etag ? !(e instanceof BlobPreconditionFailedError) : attempt > 1) throw e
-        await new Promise(r => setTimeout(r, 40 + Math.random() * 150))
-      }
+    const action = await request.json() as Action & TalkAction
+    if (talking) {
+      const feed = await feeds.read(), handle = Object.entries(feed.names).find(([, o]) => o === owner)?.[0] ?? ''
+      const out = await talks.change<string>(old => {
+        const next = applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
+        return typeof next === 'string' ? { result: next } : 'reason' in next ? { next: next.talk, result: next.reason } : { next, result: '' }
+      })
+      return out ? refuse(out) : Response.json(viewTalk(await talks.read(), owner, Date.now()), { headers })
     }
-    return fail(503, 'busy')
-  } catch { return fail(503, 'unavailable') }
+    const visitor = hash((process.env.BLOB_STORE_ID ?? '') + (request.headers.get('x-real-ip') ?? 'local'))
+    // Someone who takes everything down also leaves their friends and messages.
+    if (action.type === 'leave') await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', find: () => undefined }, Date.now()); return typeof next === 'string' || 'reason' in next ? { result: '' } : { next, result: '' } })
+    const out = await feeds.change<string>(old => { const next = apply(old, action, owner, visitor, Date.now()); return typeof next === 'string' ? { result: next } : { next, result: '' } })
+    return out ? refuse(out) : Response.json(view(await feeds.read(), owner), { headers })
+  } catch (e) { return (e as Error).message === 'busy' ? fail(503, 'busy') : fail(503, 'unavailable') }
 }
 
 export const GET = handle

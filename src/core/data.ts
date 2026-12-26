@@ -56,7 +56,11 @@ export interface Data {
   /** Where the assistant button sits, as shares of the page, and whether it is shown. */
   floater: { x: number; y: number; hidden: boolean }
   /** Points and finished goals, by day. */
-  days: Record<string, { xp: number; done: string[]; best?: number }>
+  days: Record<string, { xp: number; done: string[]; /** Points of the daily challenge. */ best?: number; /** Listened, scanned or translated that day. */ caught?: boolean }>
+  /** When each friend's chat was last read on this device. */
+  seen: Record<string, number>
+  /** Handles this person does not want to see. */
+  hidden: string[]
   /** Places set up from a photo or a recording. */
   visited: { place: string; lang: string; at: number }[]
   /** Challenge levels, points and stars, by language. */
@@ -65,7 +69,7 @@ export interface Data {
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
-  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [], ladder: {}, floater: { x: 1, y: 1, hidden: false }, days: {}, visited: [],
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [], ladder: {}, floater: { x: 1, y: 1, hidden: false }, days: {}, visited: [], seen: {}, hidden: [],
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -123,6 +127,7 @@ export function parseData(json: string | null): Data | null {
     ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, 40) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),
     floater: num(d.floater.x, 0, 1) && num(d.floater.y, 0, 1) ? { x: d.floater.x, y: d.floater.y, hidden: d.floater.hidden === true } : EMPTY.floater,
     days: pick(Object.fromEntries(Object.entries(d.days).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).slice(-400)), v => isObject(v) && num(v.xp, 0, 1e5) && Array.isArray(v.done) && v.done.every(x => typeof x === 'string') && (v.best === undefined || num(v.best, 0, 5))),
+    seen: pick<number>(d.seen, v => num(v, 0, 1e15)), hidden: d.hidden.filter(h => typeof h === 'string' && h.length <= 24).slice(-500),
     visited: d.visited.filter(v => texts(v, ['place', 'lang']) && num(v.at, 0, 1e15)).slice(-50),
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
   }

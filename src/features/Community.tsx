@@ -15,6 +15,10 @@ import { Avatar } from './Avatar'
 import { ChallengeRail } from './ChallengeRail'
 import { Challenges } from './Challenges'
 import { Ladder, useScore } from './Ladder'
+import { Today } from './Today'
+import { Daily } from './Daily'
+import { daysLeft } from '../core/daily'
+import { dayKey } from '../core/data'
 import { Hold } from './Hold'
 import { handOff } from './handoff'
 import { copyText } from '../platform/share'
@@ -71,7 +75,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   }
 
   const q = query.trim().toLowerCase()
-  const shown = (feed?.posts ?? []).filter(p => !q || [p.by, p.text, p.phrase, p.language, ...p.replies.map(r => r.by + ' ' + r.text)].join(' ').toLowerCase().includes(q))
+  const shown = (feed?.posts ?? []).filter(p => !app.data.hidden.includes(p.by.toLowerCase())).filter(p => !q || [p.by, p.text, p.phrase, p.language, ...p.replies.map(r => r.by + ' ' + r.text)].join(' ').toLowerCase().includes(q))
   const said = (feed?.posts ?? []).map(p => [p.text, ...p.replies.map(r => r.text)].join(' ').toLowerCase())
   const uses = (t: string) => said.filter(x => new RegExp(t + '(?![\\p{L}\\p{M}\\p{N}_])', 'u').test(x)).length
   const popular = tagsIn(said).filter(t => t.startsWith('#')).slice(0, 10)
@@ -85,7 +89,9 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const { content } = useLayout()
   const wide = content >= 880
   const score = useScore()
-  const { play } = useLocalSearchParams<{ play?: string }>()
+  const { play, daily: asked } = useLocalSearchParams<{ play?: string; daily?: string }>()
+  const [daily, setDaily] = useState(asked === '1')
+  const [span, setSpan] = useState<'week' | 'all'>('week')
   const share = () => { if (!sent) void send({ type: 'score', ...score }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') }) }
   const face = (x: { by: string; face: string; mine?: boolean }, size: number) => <Avatar uri={x.mine ? avatar : undefined} animal={x.mine ? animal ?? x.face : x.face} name={x.by} size={size} />
   const me = <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -96,25 +102,30 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const count = (icon: Icon, n: number, label: string, on: boolean, run: () => void, tint = c.action) => <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${n}`} aria-pressed={on} disabled={busy} onPress={run} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 58, minHeight: 44, transform: [{ scale: pressed ? .9 : 1 }] })}>
     <Feather name={icon} size={18} color={on ? tint : c.muted} /><T kind="small" color={on ? tint : c.muted}>{n || ''}</T></Pressable>
   if (tab === 'duels') return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
-    <Ladder onShare={share} sharing={busy} start={play === '1'} />
+    <Today onDaily={() => setDaily(true)} />
+    <Daily start={daily} onStart={() => setDaily(true)} onEnd={() => setDaily(false)} onShare={share} sharing={busy} />
+    {!daily && <Ladder onShare={share} sharing={busy} start={play === '1'} />}
     {(!handle || naming) && <Card>{me}</Card>}
     <Note text={note} />
     <Challenges duels={feed?.duels} busy={busy} send={send} />
   </View>
   if (tab === 'board') {
-    const top = feed?.board.slice(0, 3) ?? [], place = [1, 0, 2].filter(i => top[i])
+    const rows = (span === 'week' ? feed?.week?.map(s => ({ ...s, xp: s.points, level: 0 })) : feed?.board)?.filter(s => !app.data.hidden.includes(s.by.toLowerCase())) ?? []
+    const top = rows.slice(0, 3), place = [1, 0, 2].filter(i => top[i])
     return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
+      <Row style={{ justifyContent: 'center' }}><Button icon="award" label="This week" selected={span === 'week'} onPress={() => setSpan('week')} /><Button label="All time" selected={span === 'all'} onPress={() => setSpan('all')} /></Row>
+      {span === 'week' && <T center>Weekly tournament · {daysLeft(dayKey(Date.now()))} {daysLeft(dayKey(Date.now())) === 1 ? 'day' : 'days'} left. Points start again on Monday.</T>}
       {top.length > 0 && <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 10 }}>{place.map(i => { const s = top[i]!; return <View key={s.by} style={{ flex: 1, maxWidth: 180, alignItems: 'center', gap: 6 }}>
         {face(s, i ? 62 : 86)}<T kind="label" lines={1}>@{s.by}</T><T kind="small">{s.xp} points</T>
         <View style={{ alignSelf: 'stretch', height: [120, 88, 64][i], borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: ['#57CC99', '#38A3A5', '#22577A'][i], alignItems: 'center', justifyContent: 'center' }}><T kind="title" color={i ? '#fff' : '#06281C'}>{i + 1}</T></View></View> })}</View>}
       <Card>{me}
-        <Row style={{ justifyContent: 'space-between' }}><T>{score.xp} points · {score.level} levels · {score.streak} day streak</T><Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={share} /></Row>
+        <Row style={{ justifyContent: 'space-between' }}><T>{span === 'week' ? `${score.points} points this week` : `${score.xp} points · ${score.level} levels`} · {score.streak} day streak</T><Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label={span === 'week' ? 'Enter the tournament' : 'Put my score on the board'} disabled={busy} onPress={share} /></Row>
         {!score.xp && <Button icon="zap" label="Play a level to earn points" onPress={() => router.push('/app/challenges')} />}
-        <T kind="small">Shares your handle, animal, points, levels, answers and streak.</T><Note text={note} /></Card>
-      {feed && !feed.board.length && <T kind="small" center>No scores yet. Be the first.</T>}
-      <View>{feed?.board.map((s, i) => <View key={s.by} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 64, borderBottomWidth: 1, borderColor: c.line, paddingHorizontal: 10, backgroundColor: s.mine ? c.tint : 'transparent', borderRadius: s.mine ? 12 : 0 }}>
+        <T kind="small">Shares your handle, animal, points, levels, answers and streak. Sent only when you tap.</T><Note text={note} /></Card>
+      {feed && !rows.length && <T kind="small" center>No scores yet. Be the first.</T>}
+      <View>{rows.map((s, i) => <View key={s.by} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 64, borderBottomWidth: 1, borderColor: c.line, paddingHorizontal: 10, backgroundColor: s.mine ? c.tint : 'transparent', borderRadius: s.mine ? 12 : 0 }}>
         <T kind="strong" color={i < 3 ? c.action : c.muted} style={{ width: 28 }}>{i + 1}</T>{face(s, 42)}
-        <View style={{ flex: 1, minWidth: 0 }}><T kind="strong" lines={1}>@{s.by}{s.mine ? ' (you)' : ''}</T><T kind="small">{s.level} levels · {s.streak} day streak</T></View><T kind="heading">{s.xp}</T></View>)}</View>
+        <View style={{ flex: 1, minWidth: 0 }}><T kind="strong" lines={1}>@{s.by}{s.mine ? ' (you)' : ''}</T><T kind="small">{s.level ? `${s.level} levels · ` : ''}{s.streak} day streak</T></View><T kind="heading">{s.xp}</T></View>)}</View>
     </View>
   }
   const line = { borderBottomWidth: 1, borderColor: c.rim, paddingVertical: 16, paddingHorizontal: wide ? 20 : 4 } as const
@@ -151,6 +162,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
           { label: 'Copy', icon: 'copy', run: () => void copyText([p.text, p.phrase].filter(Boolean).join('\n')) },
           { label: 'Open in Translate', icon: 'repeat', run: () => { handOff(p.phrase || p.text, 'unknown'); router.push('/app/translate') } },
           ...(p.mine ? [{ label: 'Share on X', icon: 'twitter' as const, run: () => tweet([p.text, p.phrase].filter(Boolean).join(' ').slice(0, 180)) }] : []),
+          ...(p.mine ? [] : [{ label: 'Add friend', icon: 'user-plus' as const, run: () => router.push(`/app/friends?add=${encodeURIComponent(p.by)}`) }, { label: `Hide @${p.by}`, icon: 'eye-off' as const, run: () => { app.update(d => ({ hidden: [...new Set([...d.hidden, p.by.toLowerCase()])] })); setNote(`You will not see @${p.by} here again. Undo it in Profile.`) } }]),
           p.mine ? { label: 'Delete post', icon: 'trash-2', danger: true, confirm: 'The post and its replies are removed for everyone. This cannot be undone.', run: () => void send({ type: 'delete', id: p.id }, 'Deleted.') }
             : { label: 'Report post', icon: 'flag', danger: true, run: () => void send({ type: 'report', id: p.id }, 'Reported.') }]}>
           <Row style={{ gap: 6 }}><T kind="strong">@{p.by}</T><T kind="small">{ago(p.at)}</T></Row></Hold>
@@ -163,7 +175,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
         </View>
         {replying === p.id && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', paddingBottom: 10 }}><View style={{ flex: 1 }}><Field label="Your reply" value={reply} onChangeText={setReply} maxLength={300} autoFocus /></View>
           <Button kind="primary" label="Reply" disabled={busy || !reply.trim()} onPress={() => void send({ type: 'reply', id: p.id, text: reply }).then(ok => { if (ok) { setReply(''); setReplying('') } })} /></View>}
-        {p.replies.map(r => <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>{face(r, 30)}<View style={{ flex: 1 }}><Row style={{ gap: 6 }}><T kind="label">@{r.by}</T><T kind="small">{ago(r.at)}</T></Row><Rich text={r.text} onTag={setQuery} /></View></View>)}
+        {p.replies.filter(r => !app.data.hidden.includes(r.by.toLowerCase())).map(r => <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>{face(r, 30)}<View style={{ flex: 1 }}><Row style={{ gap: 6 }}><T kind="label">@{r.by}</T><T kind="small">{ago(r.at)}</T></Row><Rich text={r.text} onTag={setQuery} /></View></View>)}
       </View>
     </View>)}
     {account && <View style={{ padding: 14, alignItems: 'center' }}><Button kind="plain" label={leaving ? 'Tap again to remove it all' : 'Remove everything I shared'} disabled={busy} onPress={() => { if (leaving) void send({ type: 'leave' }, 'Your public posts, replies, challenges and score are removed.'); setLeaving(!leaving) }} /></View>}

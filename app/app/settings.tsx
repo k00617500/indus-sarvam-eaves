@@ -49,6 +49,7 @@ export default function Settings() {
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
         </Row>
         <Check label="Show the assistant button on every page" checked={!app.data.floater.hidden} onPress={() => app.update(d => ({ floater: { x: 1, y: 1, hidden: !d.floater.hidden } }))} />
+        {app.data.hidden.length > 0 && <><T kind="label">People you hid</T><Row>{app.data.hidden.map(h => <Button key={h} icon="eye" label={`Show @${h} again`} onPress={() => app.update(d => ({ hidden: d.hidden.filter(x => x !== h) }))} />)}</Row></>}
         <Button kind="danger" icon="trash-2" label={confirm ? 'Tap again to delete everything' : 'Delete all my data'}
           onPress={() => {
             if (!confirm) return setConfirm(true)

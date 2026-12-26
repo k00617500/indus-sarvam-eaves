@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene } from './content/phrases'
+import { restingStreak } from './core/daily'
 import { addFix } from './core/fixes'
 import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core/data'
-import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from './core/learn'
+import { BKT, believe, countWords, pickScene, trace, type Hearing } from './core/learn'
 import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
 import { setVoice } from './core/voices'
@@ -82,7 +83,7 @@ function useStore() {
     introduced: new Set(mine.map(a => a.id)).size,
     mastered: PHRASES.filter(p => mastery(p.id, 'produce') >= MASTERED || mastery(p.id, 'recognise') >= MASTERED).length,
     dueCount: PHRASES.filter(p => due(p.id)).length,
-    streak: streak([...new Set(data.attempts.map(a => dayKey(a.at)))], dayKey(Date.now())),
+    streak: restingStreak([...new Set([...data.attempts.map(a => dayKey(a.at)), ...Object.keys(data.days).filter(k => data.days[k]!.xp > 0)])], dayKey(Date.now())).days,
     /** An answer given after a reveal is recorded but never counts as remembering it. */
     practice(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false, picked?: string) {
       update(d => {

@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { identify, sameCode } from '../../src/core/identify'
+import { caught } from '../../src/core/daily'
+import { dayKey } from '../../src/core/data'
 import { whereabouts, withThe, type Whereabouts } from '../../src/core/whereabouts'
 import { PhotoView } from '../../src/features/PhotoView'
 import { PlaceSetup } from '../../src/features/PlaceSetup'
@@ -120,6 +122,7 @@ export default function Scan() {
       if (gone()) return
       if (!checked.length) throw new Error('No readable text was found. Move closer, hold the camera straight and use good light.')
       setBlocks(checked); setAbout(scene); setBy(source)
+      if (checked.length) app.update(d => ({ days: caught(d.days, dayKey(Date.now())) }))
       if (!part) void conclude(checked, seen, gone)
     } catch (e) {
       if (gone()) return

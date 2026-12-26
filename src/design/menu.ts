@@ -17,7 +17,7 @@ export const GROUPS: Group[] = [
   { name: 'Maps', icon: 'map', places: [
     { path: '/app/maps', label: 'Map', icon: 'map-pin' }, { path: '/app/guide', label: 'New to this place', icon: 'life-buoy' }, { path: '/app/explore', label: 'Places and languages', icon: 'globe' }] },
   { name: 'Community', icon: 'users', places: [
-    { path: '/app/community', label: 'Feed', icon: 'message-circle' }, { path: '/app/challenges', label: 'Challenges', icon: 'zap' },
+    { path: '/app/community', label: 'Feed', icon: 'message-circle' }, { path: '/app/friends', label: 'Friends', icon: 'message-square' }, { path: '/app/challenges', label: 'Challenges', icon: 'zap' },
     { path: '/app/leaderboard', label: 'Leaderboard', icon: 'award' }, { path: '/app/journal', label: 'On this device', icon: 'lock' }] },
   { name: 'Profile', icon: 'user', places: [{ path: '/app/settings', label: 'Profile', icon: 'user' }, { path: '/app/voice', label: 'Your voice', icon: 'mic' }, { path: '/privacy', label: 'Help and privacy', icon: 'shield' }] },
 ]

@@ -5,7 +5,9 @@ import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { LANGUAGES } from '../../src/core/places'
 import { Glyph, type Icon } from '../../src/design/Glyph'
 import { thin, useTheme } from '../../src/design/theme'
-import { Arrow, Button, Glass, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
+import { Arrow, Button, Card, Glass, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
+import { LearnPicker } from '../../src/features/LearnPicker'
+import { Today } from '../../src/features/Today'
 import { useSay } from '../../src/features/useSay'
 import { act } from '../../src/motion/fx'
 import { Ribbon } from '../../src/motion/Ribbon'
@@ -24,6 +26,7 @@ export default function Discover() {
   const { name, target, targets, minutes } = app.data.profile
   /** Nothing picked yet means the lesson eaves suggests. */
   const [picked, setPicked] = useState<number>()
+  const [adding, setAdding] = useState(false)
   const at = picked ?? ORDER.findIndex(p => p.scene === next.scene)
   const phrase = ORDER[at]!, line = app.said(phrase), scene = phrase.scene
   const tried = (id: string) => (['recognise', 'produce'] as const).some(m => (app.data.skills[`${app.lang}:${id}:${m}`]?.tries ?? 0) > 0)
@@ -44,20 +47,22 @@ export default function Discover() {
       </Glass>
     </Pressable>)
   const quick: [Icon, string, Href][] = [['mic', 'Record', '/app/listen'], ['camera', 'Scan a sign', '/app/scan'], ['repeat', 'Translate', '/app/translate'], ['book-open', app.dueCount ? `Review ${app.dueCount}` : 'Practice', '/app/learn'],
-    ['map-pin', 'Map', '/app/maps'], ['life-buoy', 'New place', '/app/guide'], ['zap', 'Challenge', '/app/challenges'], ['edit-3', 'Post', '/app/community']]
+    ['map-pin', 'Map', '/app/maps'], ['life-buoy', 'New place', '/app/guide'], ['message-square', 'Friends', '/app/friends'], ['edit-3', 'Post', '/app/community']]
   return (
     <Screen width={1080} title={name ? `Hello, ${name}` : 'Hello'}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Button icon="globe" label={target ? LANGUAGES[app.lang] : 'Choose a language'} onPress={() => router.push('/app/explore')} />
         <Button icon="bookmark" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} />
       </Row>
-      {targets.length > 1 && <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{targets.map(l => <Button key={l} label={LANGUAGES[l]} selected={target === l}
-        onPress={() => app.update(d => ({ profile: { ...d.profile, target: l } }))} />)}</View>}
+      {!!target && <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{targets.map(l => <Button key={l} label={LANGUAGES[l]} selected={target === l}
+        onPress={() => app.update(d => ({ profile: { ...d.profile, target: l } }))} />)}<Button icon={adding ? 'x' : 'plus'} label={adding ? 'Close' : 'Add a language'} onPress={() => setAdding(!adding)} /></View>}
+      {adding && <Card><T kind="heading">What else do you want to learn?</T><LearnPicker /></Card>}
       <View accessibilityLabel="Quick actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {quick.map(([icon, label, href]) => <Pressable key={href as string} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)}
           style={({ pressed }) => ({ width: content >= 860 ? '11%' : '22%', flexGrow: 1, minWidth: 0, height: 88, borderRadius: 14, borderWidth: 1, borderColor: c.rim, backgroundColor: c.pane, alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? .7 : 1 })}>
           <Glyph name={icon} size={22} color={c.accent} /><T kind="label" lines={1} center style={{ fontSize: 13 }}>{label}</T></Pressable>)}
       </View>
+      <Today />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: wide ? 26 : 10 }}>
         <View style={{ flex: 1, gap: 12 }}>
           <Text key={scene} accessibilityRole="header" accessibilityLabel={SCENES[scene]} style={{ fontFamily: thin, fontSize: big, lineHeight: big * 1.06, letterSpacing: -big * .035, color: c.ink }}>

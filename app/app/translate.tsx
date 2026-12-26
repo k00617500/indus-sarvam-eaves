@@ -1,3 +1,5 @@
+import { dayKey } from '../../src/core/data'
+import { caught } from '../../src/core/daily'
 import { sameCode } from '../../src/core/identify'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -89,7 +91,7 @@ export default function Translate() {
         const native = await translate(input, sarvamCode(source), sarvamCode(to))
         const got: Out = { native, roman: '', builtIn: false, lang: to, from: source, source: input }
         known.current.set(key, got)
-        if (fresh()) setOut(got)
+        if (fresh()) { setOut(got); app.update(d => ({ days: caught(d.days, dayKey(Date.now())) })) }
       } catch (e) { if (fresh()) { setOut(null); setError(errorText(e)) } } finally { if (fresh()) setBusy('') }
     })(), fast ? 0 : 850)
     return () => clearTimeout(timer)

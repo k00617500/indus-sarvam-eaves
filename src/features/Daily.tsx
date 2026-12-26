@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import { View } from 'react-native'
+import { dailyQuiz, daysLeft, earn } from '../core/daily'
+import { dayKey } from '../core/data'
+import { FIRST_ANIMAL } from '../core/animals'
+import { LANGUAGES } from '../core/places'
+import { useTheme } from '../design/theme'
+import { Button, Card, Row, T } from '../design/ui'
+import { useApp } from '../state'
+import { Creature } from './Creature'
+import { Play, type Run } from './Ladder'
+
+const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+/** The same questions for everyone learning this language today. The first finished try counts. */
+export function Daily({ start, onStart, onEnd, onShare, sharing }: { start: boolean; onStart: () => void; onEnd: () => void; onShare: () => void; sharing: boolean }) {
+  const app = useApp()
+  const c = useTheme()
+  const [end, setEnd] = useState<Run>()
+  const [day] = useState(() => dayKey(Date.now()))
+  const [quiz] = useState(() => dailyQuiz(app.lang, day))
+  const best = app.data.days[day]?.best, animal = app.data.profile.animal ?? FIRST_ANIMAL
+  const [call, setCall] = useState(0)
+  if (start && !end && quiz.length) return <Play lang={app.lang} level={7 - daysLeft(day) + 1} quiz={quiz} title="Daily challenge" onQuit={onEnd} onEnd={r => {
+    setEnd(r); setCall(n => n + 1)
+    app.update(d => { const was = d.days[day]; if (was?.best !== undefined) return {}; const days = earn(d.days, day, r.score); return { days: { ...days, [day]: { ...days[day]!, best: r.score } } } })
+  }} />
+  if (end) return <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
+    <Creature id={animal} size={180} call={call} onPress={() => setCall(call + 1)} />
+    <T kind="title" center>{end.right === end.total ? 'Perfect day' : end.right * 2 >= end.total ? 'Well played' : 'Good try'}</T>
+    <T center>{end.right} of {end.total} right · {best === end.score ? `${end.score} points for this week` : 'your first try of the day is the one that counts'}</T>
+    <Row style={{ justifyContent: 'center' }}><Button kind="primary" icon="award" label={sharing ? 'Sending…' : 'Enter the tournament'} disabled={sharing} onPress={onShare} /><Button label="Done" onPress={() => { setEnd(undefined); onEnd() }} /></Row>
+  </Card>
+  return <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderColor: best === undefined ? c.action : c.rim }}>
+    <Creature id={animal} size={112} call={call} onPress={() => setCall(call + 1)} />
+    <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+      <T kind="small">{NAMES[7 - daysLeft(day)]} · {LANGUAGES[app.lang]}</T><T kind="heading">{best === undefined ? 'Daily challenge' : `${best} points today`}</T>
+      <T kind="small">{quiz.length ? best === undefined ? `${quiz.length} questions, the same for everyone. They get harder until Sunday.` : 'A new one opens at midnight.' : `There are no built-in ${LANGUAGES[app.lang]} questions yet. Choose another language on Home.`}</T>
+      {quiz.length > 0 && <Button kind={best === undefined ? 'primary' : 'quiet'} icon="play" label={best === undefined ? 'Play' : 'Practice it again'} onPress={onStart} style={{ alignSelf: 'flex-start' }} />}
+    </View>
+  </Card>
+}
