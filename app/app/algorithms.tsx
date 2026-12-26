@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'
-import Svg, { Circle, Line, Path } from 'react-native-svg'
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import metrics from '../../src/content/metrics.json'
-import { PHRASES, SCENES, type Scene } from '../../src/content/phrases'
+import { PHRASES, SCENE_IDS, SCENES, type Scene } from '../../src/content/phrases'
 import { identify, type Guess } from '../../src/core/identify'
 import { evaluate } from '../../src/core/insights'
 import { nameOf } from '../../src/core/languages'
 import { BKT, drawScenes, similarity, trace, type Draw } from '../../src/core/learn'
 import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Field, Grid, Row, Screen, T, Tabs } from '../../src/design/ui'
+import { Bar, Button, Card, Field, Grid, Row, Screen, T, Tabs, useLayout } from '../../src/design/ui'
 import { Learned } from '../../src/features/Learned'
 import { MASTERED, useApp } from '../../src/state'
 
@@ -59,15 +59,29 @@ function Tracing() {
   </Card>
 }
 
+/** Checked for colour-blind readers on the dark card, in this order. Each runs to a lighter shade of itself. */
+const FILLS = [['#3987e5', '#8cc0ff'], ['#d95926', '#ff9d6e'], ['#199e70', '#5fd8ac'], ['#c98500', '#f2bd4a'], ['#d55181', '#ff94bc'], ['#008300', '#55c455'], ['#9085e9', '#c6beff'], ['#e66767', '#ffaaaa']] as const
+function Gradient({ id, fill }: { id: string; fill: readonly [string, string] }) {
+  return <Svg width="100%" height="100%" aria-hidden><Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={fill[0]} /><Stop offset="1" stopColor={fill[1]} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg>
+}
+
 /** Thompson sampling on the person's real scene record. */
 function Sampling() {
-  const app = useApp()
+  const app = useApp(), { content } = useLayout()
   const [draws, setDraws] = useState<Draw<Scene>[]>(() => drawScenes(app.sceneInfo(), app.data.scenes[app.lang] ?? {}))
-  const best = draws.reduce((a, b) => (b.score > a.score ? b : a)), top = Math.max(...draws.map(d => d.score)), low = Math.min(0, ...draws.map(d => d.score))
+  const best = draws.reduce((a, b) => (b.score > a.score ? b : a)), sum = draws.reduce((n, d) => n + Math.max(0, d.score), 0) || 1
+  // Each scene keeps its colour and its place, however the draw comes out.
+  const parts = SCENE_IDS.map((id, i) => { const d = draws.find(x => x.scene === id)!; return { id, score: d.score, share: Math.max(0, d.score) / sum, fill: FILLS[i % FILLS.length]! } })
   return <Card>
     <T kind="heading">What should you practice next?</T>
     <T kind="small">Thompson sampling. Each scene draws a guess of how well you do there, from your own answers. Weak, due and goal scenes score higher. Draw again to see it explore.</T>
-    <View style={{ gap: 4 }}>{[...draws].sort((a, b) => b.score - a.score).map(d => <Line1 key={d.scene} wide={150} label={SCENES[d.scene]} value={(d.score - low) / (top - low || 1)} figure={d.score.toFixed(2)} />)}</View>
+    <View accessible accessibilityLabel={parts.map(x => `${SCENES[x.id]} ${Math.round(x.share * 100)} percent`).join(', ')} style={{ flexDirection: 'row', gap: 2, height: 34, borderRadius: 10, overflow: 'hidden' }}>
+      {parts.filter(x => x.share > 0).map(x => <View key={x.id} style={{ flexGrow: x.share, flexBasis: 0 }}><Gradient id={'bar-' + x.id} fill={x.fill} /></View>)}
+    </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -6 }}>{parts.map(x => <View key={x.id} style={{ width: content >= 760 ? '33.33%' : '50%', padding: 6, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <View style={{ width: 16, height: 36, borderRadius: 6, overflow: 'hidden' }}><Gradient id={'key-' + x.id} fill={x.fill} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}><T kind={x.id === best.scene ? 'strong' : 'body'} lines={2}>{SCENES[x.id]}</T><T kind="small">{Math.round(x.share * 100)}% · score {x.score.toFixed(2)}</T></View>
+    </View>)}</View>
     <T>This draw picks <T kind="strong">{SCENES[best.scene]}</T>.</T>
     <Row><Button kind="primary" icon="shuffle" label="Draw again" onPress={() => setDraws(drawScenes(app.sceneInfo(), app.data.scenes[app.lang] ?? {}))} /></Row>
   </Card>

@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { apply, EMPTY_FEED, view, type Action } from '../worker/social'
 import { store } from '../worker/store'
-import { applyTalk, EMPTY_TALK, renameTalk, viewTalk, type TalkAction } from '../worker/talk'
+import { applyTalk, EMPTY_TALK, renameTalk, viewRooms, viewTalk, type TalkAction } from '../worker/talk'
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32)
@@ -11,7 +11,8 @@ const tag = (viewer: string, other: string) => hash('friend:' + viewer + ':' + o
 const feeds = store('social/feed.json', EMPTY_FEED), talks = store('social/talk.json', EMPTY_TALK)
 
 async function handle(request: Request) {
-  const url = new URL(request.url), talking = url.searchParams.get('with') === 'friends'
+  const url = new URL(request.url), rooms = url.searchParams.get('with') === 'rooms', talking = rooms || url.searchParams.get('with') === 'friends'
+  const shown = rooms ? viewRooms : viewTalk
   const origin = request.headers.get('origin')
   if (origin && (URL.canParse(origin) ? new URL(origin).host : '') !== request.headers.get('host') && !LOCAL.test(origin)) return new Response(null, { status: 403 })
   const headers = { 'cache-control': 'no-store', vary: 'Origin', 'access-control-allow-origin': origin ?? url.origin,
@@ -24,8 +25,9 @@ async function handle(request: Request) {
   /** The feed without the people this person blocked, whatever they call themselves now. */
   const seen = async () => view(await feeds.read(), owner, Date.now(), owner ? (await talks.read()).people[owner]?.blocked ?? [] : [])
   try {
-    if (talking && !/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
-    if (request.method === 'GET') return Response.json(talking ? viewTalk(await talks.read(), owner, Date.now(), tag) : await seen(), { headers })
+    // Public rooms can be read without an account.
+    if (talking && !(rooms && request.method === 'GET') && !/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
+    if (request.method === 'GET') return Response.json(talking ? shown(await talks.read(), owner, Date.now(), tag) : await seen(), { headers })
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
     if (!/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
     if (!(Number(request.headers.get('content-length')) <= 4000)) return fail(413, 'size')
@@ -37,7 +39,7 @@ async function handle(request: Request) {
         const next = applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', from: visitor, tag, find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
         return typeof next === 'string' ? { result: next } : 'reason' in next ? { next: next.talk, result: next.reason } : { next, result: '' }
       })
-      return out ? refuse(out) : Response.json(viewTalk(await talks.read(), owner, Date.now(), tag), { headers })
+      return out ? refuse(out) : Response.json(shown(await talks.read(), owner, Date.now(), tag), { headers })
     }
     // Someone who takes everything down also leaves their friends and messages.
     if (action.type === 'leave') await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', tag, find: () => undefined }, Date.now()); return typeof next === 'string' || 'reason' in next ? { result: '' } : { next, result: '' } })

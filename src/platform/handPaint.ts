@@ -11,33 +11,66 @@ varying vec2 q;uniform vec3 J[22];uniform vec2 deep;uniform float px;uniform flo
 vec2 bone(vec3 p,vec3 a,vec3 b,float ra,float rb,float ua,float ub){vec3 d=b-a;float h=clamp(dot(p-a,d)/max(dot(d,d),1e-5),0.,1.);return vec2(length(p-a-d*h)-mix(ra,rb,h),mix(ua,ub,h));}
 vec2 melt(vec2 a,vec2 b,float k){float h=clamp(.5+.5*(b.x-a.x)/k,0.,1.);return vec2(mix(b.x,a.x,h)-k*h*(1.-h),mix(b.y,a.y,h));}
 vec2 near(vec2 a,vec2 b){return a.x<b.x?a:b;}
+// Fingers meet each other with a soft fold and a web of skin, as on a real hand.
 vec2 finger(vec3 p,vec3 a,vec3 b,vec3 c,vec3 d,float r,vec2 palm){
-  vec2 base=melt(bone(p,a,b,r*1.12,r,.5,.7),palm,.055);
-  vec2 rest=melt(bone(p,b,c,r,r*.93,.7,.86),bone(p,c,d,r*.93,r*.78,.86,1.),.004);
-  return melt(base,rest,.004);
+  vec2 base=melt(bone(p,a,b,r*1.04,r*.93,.5,.7),palm,.05);
+  vec2 rest=melt(bone(p,b,c,r*.95,r*.84,.7,.86),bone(p,c,d,r*.84,r*.64,.86,1.),.012);
+  return melt(base,rest,.014);
 }
 vec2 hand(vec3 p){
-  vec3 side=normalize(J[5]-J[17]+vec3(1e-4))*.085,w=J[0],e=J[21];
-  vec2 palm=bone(p,w+side*.75,J[5],.078,.06,.12,.5);
-  palm=melt(palm,bone(p,w+side*.25,J[9],.08,.062,.12,.5),.06);
-  palm=melt(palm,bone(p,w-side*.25,J[13],.08,.06,.12,.5),.06);
-  palm=melt(palm,bone(p,w-side*.7,J[17],.078,.056,.12,.5),.06);
-  palm=melt(palm,bone(p,J[5],J[17],.056,.052,.5,.5),.04);
-  palm=melt(palm,bone(p,w+side*.45,e+side*.5,.082,.092,.12,-.4),.07);
-  palm=melt(palm,bone(p,w-side*.45,e-side*.5,.08,.09,.12,-.4),.07);
-  vec2 thumb=melt(bone(p,mix(w,J[1],.6),J[2],.078,.062,.2,.55),palm,.09);
-  thumb=melt(thumb,bone(p,J[2],J[3],.06,.056,.55,.8),.03);thumb=melt(thumb,bone(p,J[3],J[4],.056,.043,.8,1.),.014);
-  vec2 all=near(finger(p,J[5],J[6],J[7],J[8],.054,palm),finger(p,J[9],J[10],J[11],J[12],.056,palm));
-  all=near(all,finger(p,J[13],J[14],J[15],J[16],.053,palm));all=near(all,finger(p,J[17],J[18],J[19],J[20],.046,palm));
+  vec3 across=J[5]-J[17],side=normalize(across+vec3(1e-4)),w=J[0],e=J[21];
+  // The palm is flatter than it is wide, so distances through it count for more.
+  vec3 flat_=normalize(cross(J[5]-w,J[17]-w)+vec3(0.,0.,1e-4));
+  vec3 q_=p+flat_*dot(p-w,flat_)*.3;
+  vec3 i=J[5]+flat_*dot(J[5]-w,flat_)*.3,m=J[9]+flat_*dot(J[9]-w,flat_)*.3,r=J[13]+flat_*dot(J[13]-w,flat_)*.3,l=J[17]+flat_*dot(J[17]-w,flat_)*.3;
+  vec3 wi=w+side*.07,wl=w-side*.065;
+  vec2 palm=bone(q_,wi,i,.09,.074,.1,.5);
+  palm=melt(palm,bone(q_,w+side*.025,m,.095,.076,.1,.5),.07);
+  palm=melt(palm,bone(q_,w-side*.025,r,.095,.073,.1,.5),.07);
+  palm=melt(palm,bone(q_,wl,l,.09,.064,.1,.5),.07);
+  // The pad under the thumb and the softer one on the outer edge.
+  palm=melt(palm,bone(q_,mix(wi,J[1],.6),mix(J[2],i,.25),.105,.062,.14,.4),.06);
+  palm=melt(palm,bone(q_,wl,mix(w,l,.65),.092,.074,.12,.3),.06);
+  // Forearm: narrow at the wrist, a little wider further down.
+  vec3 low=mix(w,e,.45);
+  vec2 arm=melt(bone(q_,wi*.85+w*.15,low+side*.04,.088,.088,.1,-.15),bone(q_,wl*.85+w*.15,low-side*.04,.086,.086,.1,-.15),.08);
+  arm=melt(arm,bone(q_,low,e,.122,.14,-.15,-.45),.09);
+  palm=melt(palm,arm,.06);
+  // Webs between neighbouring fingers reach a third of the way up them.
+  palm=melt(palm,bone(p,mix(J[5],J[6],.3),mix(J[9],J[10],.3),.026,.026,.6,.6),.05);
+  palm=melt(palm,bone(p,mix(J[9],J[10],.3),mix(J[13],J[14],.3),.026,.026,.6,.6),.05);
+  palm=melt(palm,bone(p,mix(J[13],J[14],.3),mix(J[17],J[18],.3),.024,.024,.6,.6),.05);
+  vec2 thumb=melt(bone(p,mix(w,J[1],.7),J[2],.098,.072,.18,.55),palm,.08);
+  thumb=melt(thumb,bone(p,J[2],J[3],.072,.064,.55,.8),.022);thumb=melt(thumb,bone(p,J[3],J[4],.066,.05,.8,1.),.016);
+  // The web from the thumb to the first finger.
+  thumb=melt(thumb,bone(p,mix(J[2],J[3],.15),mix(J[5],w,.25),.02,.03,.45,.4),.07);
+  vec2 all=near(finger(p,J[5],J[6],J[7],J[8],.066,palm),finger(p,J[9],J[10],J[11],J[12],.068,palm));
+  all=near(all,finger(p,J[13],J[14],J[15],J[16],.064,palm));all=near(all,finger(p,J[17],J[18],J[19],J[20],.056,palm));
   return near(all,thumb);
+}
+// A thin shallow line in the skin from a to b.
+float crease(vec3 p,vec3 a,vec3 b,float wide){vec3 d=b-a;float h=clamp(dot(p-a,d)/max(dot(d,d),1e-5),0.,1.);return (1.-smoothstep(0.,wide,length(p.xy-a.xy-d.xy*h)))*sin(3.14159*(h*.8+.1));}
+float creases(vec3 p){
+  vec3 w=J[0];
+  // The lines of the palm bend, so each is two short pieces.
+  vec3 heart=mix(mix(J[9],J[13],.5),w,.27),head=mix(J[9],w,.36),life=mix(mix(J[5],J[9],.6),w,.62);
+  float c=max(crease(p,mix(J[17],w,.3),heart,.02),crease(p,heart,mix(mix(J[5],J[9],.4),w,.1),.018));
+  c=max(c,max(crease(p,mix(J[5],w,.24),head,.019),crease(p,head,mix(J[13],w,.46),.02))*.85);
+  c=max(c,max(crease(p,mix(J[5],w,.24),life,.022),crease(p,life,mix(w,J[9],.1),.022)));
+  for(int f=0;f<4;f++){
+    int k=5+f*4;vec3 a=f==0?J[6]:f==1?J[10]:f==2?J[14]:J[18],b=f==0?J[7]:f==1?J[11]:f==2?J[15]:J[19];
+    vec3 from=f==0?J[5]:f==1?J[9]:f==2?J[13]:J[17],along=normalize(b-from+vec3(1e-4)),over=normalize(vec3(-along.y,along.x,0.)+vec3(1e-4))*.038;
+    c=max(c,crease(p,a-over,a+over,.009)*.8);c=max(c,crease(p,b-over,b+over,.008)*.7);
+  }
+  return c;
 }
 vec3 ramp(float u){
   if(blue>.5){vec3 c=mix(vec3(.05,.22,1.),vec3(.10,.36,1.),smoothstep(-.3,.25,u));c=mix(c,vec3(.24,.47,1.),smoothstep(.3,.7,u));c=mix(c,vec3(.62,.75,1.),smoothstep(.68,.92,u));return mix(c,vec3(.97,.98,1.),smoothstep(.9,1.,u));}
-  vec3 c=mix(vec3(.95,.94,.96),vec3(1.,.50,.38),smoothstep(-.12,.26,u));c=mix(c,vec3(.98,.57,.52),smoothstep(.3,.55,u));c=mix(c,vec3(.76,.62,.88),smoothstep(.5,.78,u));c=mix(c,vec3(.80,.74,.94),smoothstep(.78,.9,u));return mix(c,vec3(1.,.93,.94),smoothstep(.87,1.,u));
+  vec3 c=mix(vec3(.95,.94,.96),vec3(1.,.50,.38),smoothstep(-.12,.26,u));c=mix(c,vec3(.98,.60,.54),smoothstep(.3,.6,u));c=mix(c,vec3(.83,.63,.80),smoothstep(.55,.82,u));c=mix(c,vec3(.80,.74,.93),smoothstep(.74,.92,u));return mix(c,vec3(1.,.92,.93),smoothstep(.88,1.,u));
 }
 void main(){
   float z=deep.y,best=1e3,bz=z;bool hit=false;
-  for(int i=0;i<56;i++){float d=hand(vec3(q,z)).x;if(d<best){best=d;bz=z;}if(d<.0015){hit=true;break;}z-=max(d*.92,.0015);if(z<deep.x)break;}
+  for(int i=0;i<56;i++){float d=hand(vec3(q,z)).x*.82;if(d<best){best=d;bz=z;}if(d<.0015){hit=true;break;}z-=max(d*.92,.0015);if(z<deep.x)break;}
   float cover=hit?1.:1.-smoothstep(0.,px*1.3,best);
   if(cover<=0.)discard;
   vec3 p=vec3(q,bz);vec2 e=vec2(.004,-.004);
@@ -50,6 +83,8 @@ void main(){
   vec3 c=ramp(u);
   if(blue>.5){c=mix(c*vec3(.35,.5,.86),c,smoothstep(.0,.5,lit));c=mix(c,vec3(.95,.97,1.),smoothstep(.42,.95,lit)*.9);c=mix(c*vec3(.2,.34,.8),c,shut);}
   else{c=mix(c*vec3(.86,.52,.62),c,smoothstep(.0,.55,lit));c=mix(c,vec3(1.,.965,.955),smoothstep(.62,1.,lit)*.6);c=mix(c*vec3(.80,.36,.42),c,shut);c=mix(c,vec3(.55,.70,1.),edge*smoothstep(-.1,.8,n.x)*.75);c=mix(c,vec3(1.,.42,.42),edge*smoothstep(.1,.9,-n.y)*.35);}
+  // Creases show only on the side that faces us.
+  c=mix(c,c*(blue>.5?vec3(.55,.66,.92):vec3(.86,.55,.56)),creases(p)*smoothstep(.45,.85,n.z)*.36);
   c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.035;
   cover*=smoothstep(-.4,-.12,u);
   gl_FragColor=vec4(clamp(c,0.,1.)*cover,cover);

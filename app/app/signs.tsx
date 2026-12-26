@@ -33,12 +33,14 @@ const HOLD = 750
 const own = (id: string) => 'p:self-' + id.replace('p:', '').toLowerCase()
 
 /** The camera check of one letter or sign. `won` is called once. */
-function useCheck(target: string, sign: Sign | undefined, won: () => void) {
+function useCheck(target: string, sign: Sign | undefined, lefty: boolean, won: () => void) {
   const run = useRef({ fill: 0, tracks: [] as Glimpse[][], over: false, at: 0, tip: '', since: 0 })
   const [seen, setSeen] = useState({ fill: 0, tip: '' })
   const reset = () => { run.current = { fill: 0, tracks: [], over: false, at: 0, tip: '', since: 0 }; setSeen({ fill: 0, tip: '' }) }
   useEffect(reset, [target])
-  const look = (hands: readonly Glimpse[], at: number) => {
+  const look = (seenHands: readonly Glimpse[], at: number) => {
+    // Movements are written for a right hand, so a left hand is turned around before it is checked.
+    const hands = lefty ? seenHands.map(h => ({ ...h, x: -h.x, hand: h.hand.map(([x, y, z]) => [-x!, y!, z!]) })) : seenHands
     const r = run.current
     if (r.over) return
     if (!hands.length || at - r.at > 350) { r.fill = 0; r.tracks = []; r.at = 0 }
@@ -91,13 +93,15 @@ export default function Signs() {
   const [right, setRight] = useState(false)
   const [cheer, setCheer] = useState(0)
 
+  const hand = app.data.profile.hand, lefty = hand === 'left'
+  const choose = (to: 'left' | 'right') => { fresh(); app.update(d => ({ profile: { ...d.profile, hand: to } })) }
   const spelled = spellable(word), spelling = tab === 'letters' && spelled.length > 0, done = spelling && at >= spelled.length
   const letter = spelling ? spelled[Math.min(at, spelled.length - 1)]! : single
   const list = SIGNS.filter(s => s.scene === scene), sign = tab === 'phrases' ? list.find(s => s.id === signId) ?? list[0]! : undefined
   const id = sign ? 'p:' + sign.id : letter, name = sign ? sign.en : letter
   const saved = app.data.signs, checked = saved.includes(id), mine = saved.includes(own(id))
   const save = (what: string) => app.update(d => d.signs.includes(what) ? {} : { signs: [...d.signs, what] })
-  const check = useCheck(id, sign, () => { save(id); setRight(true); setCheer(n => n + 1); if (app.data.sound) play('right') })
+  const check = useCheck(id, sign, app.data.profile.hand === 'left', () => { save(id); setRight(true); setCheer(n => n + 1); if (app.data.sound) play('right') })
 
   /** The demo comes into view when something further down is tapped. */
   const stand = useRef<ComponentRef<typeof View>>(null)
@@ -132,7 +136,7 @@ export default function Signs() {
       {art}<T kind="strong" center lines={1} color={seen || self ? c.accent : c.ink}>{label}</T>
     </Pressable></View>
   }
-  const words = <>{sign?.near && <T kind="label" color={c.accent}>{sign.near}</T>}<T>{sign ? sign.how : TIPS[letter]}</T><T kind="small">{live ? 'Shown like a mirror, for your right hand.' : 'Seen from the front, signed with the right hand. If you are left-handed, swap the hands.'} Drag the hand to turn it.</T></>
+  const words = <>{sign?.near && <T kind="label" color={c.accent}>{sign.near}</T>}<T>{sign ? sign.how : TIPS[letter]}</T><T kind="small">{live ? `Shown like a mirror, for your ${lefty ? 'left' : 'right'} hand.` : `Seen from the front, signed with the ${lefty ? 'left' : 'right'} hand.`} Drag the hand to turn it.</T></>
   const camera = <T center={!narrow} kind={narrow ? 'small' : 'body'} color={c.muted}>{signCamera ? 'Turn on the camera and copy the sign. The picture stays on this device and is not kept.' : 'The camera check works in the browser version of Eaves.'}</T>
   const coach = <>
     <View accessibilityLiveRegion="polite" style={{ minHeight: narrow ? 40 : 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -142,6 +146,9 @@ export default function Signs() {
     {sign && <T kind="small">The camera checks {/^x+$/.test(sign.look.from) ? 'your movement' : 'your fingers and movement'}, not where you touch or your face.</T>}
   </>
   return <Screen width={1080} title="Signs" lead={narrow ? undefined : 'American Sign Language, from letters to emergencies. Watch it, then make it.'}>
+    {!hand ? <Card tone="aqua"><T kind="heading">Which hand are you comfortable practising with?</T><T kind="small">The demo and the camera check follow your choice.</T>
+      <Row><Button kind="primary" label="Right hand" onPress={() => choose('right')} /><Button kind="primary" label="Left hand" onPress={() => choose('left')} /></Row></Card>
+      : <Row><T kind="small">Practising with your {hand} hand.</T><Button kind="plain" icon="repeat" label={`Use my ${lefty ? 'right' : 'left'} hand`} onPress={() => choose(lefty ? 'right' : 'left')} /></Row>}
     <Row>{(['letters', 'phrases'] as const).map(t => <Button key={t} label={t === 'letters' ? 'Letters' : 'Phrases'} selected={tab === t} onPress={() => { fresh(); setTab(t) }} />)}</Row>
     {sign ? <Chips>{SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => { fresh(); setScene(s); setSignId(SIGNS.find(x => x.scene === s)!.id) }} />)}</Chips>
       : <Field label="Spell a word or your name" value={word} maxLength={16} autoCorrect={false} onChangeText={w => { setWord(w); setAt(0); fresh() }} />}
@@ -150,7 +157,7 @@ export default function Signs() {
     <View ref={stand} style={{ flexDirection: 'row', gap: narrow ? 10 : 28, alignItems: 'stretch' }}>
       <Card style={panel}>
         <Row style={{ justifyContent: 'space-between', minHeight: 46, flexWrap: 'nowrap' }}><T kind={narrow && name.length > 1 ? 'heading' : 'title'} style={{ flexShrink: 1 }}>{name}</T>{narrow ? !done && <IconButton icon="arrow-right" label="Next" onPress={next} /> : <Button kind={right ? 'primary' : undefined} icon="arrow-right" label="Next" disabled={done} onPress={next} />}</Row>
-        <Demo sign={sign} letter={letter} width={inner} height={stage} mirror={live} tight={narrow} />
+        <Demo sign={sign} letter={letter} width={inner} height={stage} mirror={live !== lefty} tight={narrow} />
         {!narrow && words}
       </Card>
       <Card style={panel}>

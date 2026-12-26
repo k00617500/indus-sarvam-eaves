@@ -27,6 +27,8 @@ export interface Spot { name: string; icon: 'home' | 'work' | 'study' | 'star'; 
 export interface Profile {
   name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
+  /** The hand this person signs with. Asked on the Signs page. */
+  hand?: 'left' | 'right'
   /** A small photo kept on this device. */
   avatar?: string
   /** The animal shown when there is no photo. Shared with posts and scores. */
@@ -117,6 +119,7 @@ export function parseData(json: string | null): Data | null {
   if (profile.avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar)) delete profile.avatar
   if (profile.animal && !isAnimal(profile.animal)) delete profile.animal
   if (!isGender(profile.gender)) delete profile.gender
+  if (profile.hand !== 'left' && profile.hand !== 'right') delete profile.hand
   if (!isVoice(profile.voice)) delete profile.voice
   if (profile.account && !/^[a-f0-9]{48}$/.test(profile.account)) delete profile.account
   if (typeof profile.native !== 'string') profile.native = ''

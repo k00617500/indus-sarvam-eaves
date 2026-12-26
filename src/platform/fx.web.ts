@@ -38,6 +38,10 @@ input:hover, textarea:hover { border-color: #38A3A5 !important }
 .eaves-pin:hover .face, .eaves-pin:focus-visible .face, .eaves-pin[data-chosen] .face { transform: scale(1.14) translateY(-3px) }
 .eaves-pin:focus-visible .face { outline: 3px solid #DFFA56; outline-offset: 2px }
 .eaves-pin[data-chosen] { z-index: 2 }
+.eaves-pin[data-near] { z-index: 1 }
+.eaves-pin[data-quiet]:not([data-near]):not(:hover):not(:focus-visible) { padding: 6px; }
+.eaves-pin[data-quiet]:not([data-near]):not(:hover):not(:focus-visible) .face { min-width: 11px; width: 11px; height: 11px; padding: 0; border-width: 2px; font-size: 0; overflow: hidden; }
+.eaves-pin[data-quiet]:not([data-near]):not(:hover):not(:focus-visible) .face::after, .eaves-pin[data-quiet]:not([data-near]):not(:hover):not(:focus-visible) .name { display: none; }
 .eaves-pin[data-chosen] .face, .eaves-pin[data-kind=me] .face { border-color: #DFFA56 }
 .eaves-pin[data-chosen] .face::after, .eaves-pin[data-kind=me] .face::after { border-top-color: #DFFA56 }
 .eaves-pin[data-kind=spot] .face { background: #6C4DF6; font-size: 20px; padding: 0 }

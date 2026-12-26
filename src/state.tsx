@@ -15,9 +15,12 @@ import { fits } from './core/identify'
 import { sampleData } from './core/sample'
 import { forgetOwn } from './features/myVoice'
 import { player } from './features/tracks'
+import { DEMO_PIN, demoData, demoPosts } from './core/demoData'
+import { demoAccount, leaveDemo } from './platform/account'
 import { isDemo } from './platform/demo'
+import { setPin } from './platform/devicePin'
 import { setSound } from './platform/sound'
-import { loadData, saveData, wipeData } from './platform/storage'
+import { loadData, savePosts, saveData, wipeData } from './platform/storage'
 import { clearDownloads } from './platform/downloads'
 
 const LANGS = Object.keys(LANGUAGES) as Lang[]
@@ -32,7 +35,12 @@ function useStore() {
     void (async () => {
       try {
         if (isDemo) return setData(sampleData(Date.now()))
-        const raw = await loadData()
+        let raw = await loadData()
+        // The demo account is filled the first time it is opened, with its PIN.
+        if (!raw && demoAccount()) {
+          raw = JSON.stringify(demoData(Date.now()))
+          await saveData(raw); await savePosts(JSON.stringify(demoPosts(Date.now()))); await setPin(DEMO_PIN)
+        }
         const saved = parseData(raw)
         if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
         const last = saved?.attempts.at(-1)?.lang
@@ -132,7 +140,7 @@ function useStore() {
     },
     /** The person said the detection was right, which counts as much as a correction. */
     confirmHeard(detected: string, actual: string) { update(d => ({ fixes: addFix(d.fixes, detected, actual) })) },
-    async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { if (isDemo) return setData(sampleData(Date.now())); if (demoAccount()) { await wipeData(); return leaveDemo() } await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>

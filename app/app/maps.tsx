@@ -142,7 +142,6 @@ export default function Maps() {
       {list('My places', spots, 'Tap anywhere on the map, then Save place. Home, work or a favourite corner.')}
       {list('Pinned posts', posts, 'Tap the map, then Post, to pin a photo or a phrase where you heard it.')}
       {list('Say hello in', near, '')}
-      <Card><T kind="heading">What leaves this device</T><T>Your places and posts stay here. Streets come from CARTO via Eaves, which sees the area on screen. Searching or tapping the map asks OpenStreetMap for the address of that spot.</T></Card>
     </Grid>
     {held && <Sheet title={held.label} acts={acts(find(held) ?? { ...held, title: held.label, lang: undefined })} onClose={() => setHeld(undefined)} />}
   </Screen>

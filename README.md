@@ -20,6 +20,8 @@ One React Native codebase for web, Android and iOS. Start practising without an 
 
 Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), **Open Initiative** track.
 
+
+**Try it:** on [the start page](https://eaves-main.vercel.app/start) choose *Open the demo account*. The PIN is `1234`. It has a month of sample progress and sample people, is kept apart from your own account, and nothing in its community is sent.
 ## Tour
 
 | | |

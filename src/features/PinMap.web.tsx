@@ -16,6 +16,8 @@ const SPOT = { home: '⌂', work: '▣', study: '✎', star: '★' }
 function bubble(p: MapPlace, count: number, chosen: boolean, me = false) {
   const el = document.createElement('button')
   el.type = 'button'; el.className = 'eaves-pin'
+  // A city is a dot until the pointer comes near it, so the map stays easy to read.
+  if (!me && !chosen && count === 1 && (p.kind ?? 'city') === 'city') el.dataset.quiet = ''
   el.dataset.kind = me ? 'me' : count > 1 ? 'many' : p.kind ?? 'city'
   if (chosen) el.dataset.chosen = ''
   if (me) for (let i = 0; i < 4; i++) { const ring = document.createElement('i'); ring.className = 'wave'; ring.style.animationDelay = `${i * .8}s`; el.append(ring) }
@@ -30,7 +32,7 @@ function bubble(p: MapPlace, count: number, chosen: boolean, me = false) {
 }
 
 /** Streets from CARTO, with country shapes stored in the app for when there is no connection. */
-export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me }: MapProps) {
+export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me, onLocate }: MapProps) {
   const c = useTheme()
   const { height: screen } = useWindowDimensions()
   const [width, setWidth] = useState(0)
@@ -99,6 +101,15 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
       m.addControl(new L.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · CARTO' }), 'bottom-right')
       m.on('load', () => { if (!gone) { setReady(true); sync() } })
       m.on('moveend', sync); m.on('zoomend', sync)
+      // Pointing at a region shows the names there.
+      const reveal = (at?: { x: number; y: number }) => pins.current.forEach(marker => {
+        const q = at && m!.project(marker.getLngLat())
+        marker.getElement().toggleAttribute('data-near', !!q && Math.hypot(q.x - at.x, q.y - at.y) < 120)
+      })
+      m.on('mousemove', e => reveal(e.point)); m.on('mouseout', () => reveal())
+      // The world is never narrower than the map, so no empty band shows beside it.
+      const fill = () => m!.setMinZoom(Math.min(m!.getMaxZoom(), Math.max(.8, Math.log2(m!.getContainer().clientWidth / 512))))
+      m.on('resize', fill); fill()
       m.on('click', e => { const p = e.lngLat.wrap(); now.current.onPin({ lat: p.lat, lon: p.lng }) })
       if (isDemo) { m.setMaxZoom(6.5); return setStreets('off') }
     }, e => { if (!gone) { setError((e as Error).message); setStreets('off') } })
@@ -147,7 +158,7 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
     if (!live) return
     let active = true, cancel: (() => void) | undefined, first = true
     const fail = () => { if (active) { setLive(false); setError('Your location is not available. Allow it in your browser, or tap the map to choose a place.') } }
-    void watchGps((p, metres) => { if (!active) return; setFix({ ...p, metres }); if (first) { first = false; fly(p, 15.5) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
+    void watchGps((p, metres) => { if (!active) return; setFix({ ...p, metres }); if (first) { first = false; fly(p, 15.5); onLocate?.(p) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
     return () => { active = false; cancel?.() }
   }, [live])
   // Asked once. After that the map finds the person by itself, and stops when the page is left or hidden.
@@ -189,7 +200,7 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
     {streets === 'off' && !isDemo && <T kind="small">Street detail needs a connection. This is the map stored in the app.</T>}
     {live && fix && <T kind="small">You are here, to within about {fix.metres < 1000 ? `${Math.max(5, Math.round(fix.metres / 5) * 5)} metres` : `${Math.round(fix.metres / 1000)} km`}.</T>}
     {live && !fix && <T kind="small">Finding your location…</T>}
-    {pin && !card && <T kind="small">Pinned in {countryAt(pin) ?? 'open water'} · {pinLabel(pin)}</T>}
+    {pin && !card && <T kind="small">Pinned at {[countryAt(pin), pinLabel(pin)].filter(Boolean).join(' · ')}</T>}
     <Note text={error} bad />
   </View>
 }

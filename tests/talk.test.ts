@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { unkind } from '../worker/kind'
 import { apply, EMPTY_FEED, view, type Action, type Feed } from '../worker/social'
-import { applyTalk, EMPTY_TALK, renameTalk, viewTalk, type Talk, type TalkAction } from '../worker/talk'
+import { applyTalk, EMPTY_TALK, renameTalk, viewRooms, viewTalk, type Talk, type TalkAction } from '../worker/talk'
 
 const names: Record<string, string> = { ana: 'A', ben: 'B', cat: 'C', dan: 'D', eve: 'E' }
 let clock = 1e12
@@ -141,4 +141,31 @@ it('keeps a pause on someone who left before the third report', () => {
   t = run(run(t, 'ben', { type: 'report', to: 'ana' }), 'cat', { type: 'report', to: 'ana' })
   t = run(run(run(t, 'ana', { type: 'leave' }), 'dan', { type: 'report', to: 'ana' }), 'ana', { type: 'join', adult: true })
   expect(raw(t, 'ana', { type: 'ask', to: 'eve' })).toBe('muted')
+})
+it('has public rooms that anyone can read and only members can write in', () => {
+  expect(raw(EMPTY_TALK, 'ana', { type: 'post', room: 'lobby', text: 'hi' })).toBe('join')
+  let t = run(joined(), 'ana', { type: 'post', room: 'lobby', text: 'Namaste, everyone' })
+  const seen = viewRooms(t, '', clock, tag)
+  expect(seen.joined).toBe(false)
+  expect(seen.rooms[0]!.lines[0]).toMatchObject({ handle: 'ana', mine: false, text: 'Namaste, everyone' })
+  expect(JSON.stringify(seen)).not.toContain('owner')
+  const id = seen.rooms[0]!.lines[0]!.id
+  expect(raw(t, 'ben', { type: 'unpost', room: 'lobby', id })).toBe('gone')
+  expect(raw(t, 'ana', { type: 'flag', room: 'lobby', id })).toBe('gone')
+  t = run(t, 'ben', { type: 'flag', room: 'lobby', id })
+  expect(viewRooms(t, 'B', clock, tag).rooms[0]!.lines).toEqual([])
+  expect(viewRooms(t, 'C', clock, tag).rooms[0]!.lines.length).toBe(1)
+  t = run(run(t, 'cat', { type: 'flag', room: 'lobby', id }), 'dan', { type: 'flag', room: 'lobby', id })
+  expect(viewRooms(t, 'E', clock, tag).rooms[0]!.lines).toEqual([])
+  expect(raw(t, 'ana', { type: 'post', room: 'lobby', text: 'again' })).toBe('muted')
+})
+it('stops unkind words in rooms, and lets a person block a writer they met there', () => {
+  let t = joined()
+  const r = raw(t, 'ana', { type: 'post', room: 'help', text: 'you bitch' })
+  expect(typeof r === 'object' && 'reason' in r && r.reason).toBe('harsh')
+  t = run(t, 'ana', { type: 'post', room: 'help', text: 'hello' })
+  t = run(t, 'ben', { type: 'block', to: 'ana' })
+  expect(viewRooms(t, 'B', clock, tag).rooms[1]!.lines).toEqual([])
+  t = run(t, 'ana', { type: 'leave' })
+  expect(viewRooms(t, 'C', clock, tag).rooms[1]!.lines).toEqual([])
 })

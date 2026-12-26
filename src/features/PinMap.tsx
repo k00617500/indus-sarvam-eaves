@@ -10,12 +10,12 @@ export interface MapPlace extends Point { label: string; lang?: string; /** Show
 export interface MapProps {
   streetStyle?: 'dark'|'light'
   pin?: Point; onPin: (p?: Point) => void; places?: MapPlace[]; tall?: boolean; /** Moves the map here when it changes. */ focus?: Point & { zoom?: number }
-  onPlace?: (p: MapPlace) => void; onHold?: (p: MapPlace) => void; /** Sits on the top left, such as a search box. */ top?: ReactNode; /** About the chosen place. */ card?: ReactNode; /** The person's own bubble. */ me?: { name: string; photo?: string }
+  onPlace?: (p: MapPlace) => void; /** Told where the person is, once, when they let the map find them. */ onLocate?: (p: Point) => void; onHold?: (p: MapPlace) => void; /** Sits on the top left, such as a search box. */ top?: ReactNode; /** About the chosen place. */ card?: ReactNode; /** The person's own bubble. */ me?: { name: string; photo?: string }
 }
 
 const origin = { lat: 0, lon: 0 }
 /** The installed app draws the built-in outline map. The web version adds streets. */
-export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: MapProps) {
+export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card, onLocate }: MapProps) {
   const c = useTheme()
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point>()
@@ -28,9 +28,9 @@ export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: M
   useEffect(() => { if (focus) setZoom(4) }, [focus])
   useEffect(() => {
     if (!live) return
-    let active = true, cancel: (() => void) | undefined
+    let active = true, cancel: (() => void) | undefined, told = false
     const fail = () => { if (active) { stop(); setZoom(1); setError('Location unavailable. Allow GPS or tap the map to drop a pin.') } }
-    void watchGps(p => { if (active) setFix(p) }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
+    void watchGps(p => { if (!active) return; setFix(p); if (!told) { told = true; onLocate?.(p) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
     const sub = AppState.addEventListener('change', state => { if (state === 'background') stop() })
     return () => { active = false; cancel?.(); sub.remove() }
   }, [live])

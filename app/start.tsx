@@ -2,7 +2,7 @@ import * as Files from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 import { fromBackup } from '../src/core/csv'
 import { FIRST_ANIMAL } from '../src/core/animals'
 import { GlassPage } from '../src/design/GlassPage'
@@ -12,6 +12,7 @@ import { Button, Note, Row, T, Wordmark } from '../src/design/ui'
 import { Avatar } from '../src/features/Avatar'
 import { useLock } from '../src/features/DeviceLock'
 import { Reveal } from '../src/motion/Reveal'
+import { demoAccount, enterDemo, leaveDemo } from '../src/platform/account'
 import { useApp } from '../src/state'
 
 /** The one question between the landing page and the app: new here, or coming back? */
@@ -44,6 +45,7 @@ export default function Start() {
         : <View style={{ gap: 14 }}>
           {here ? choice(null, `Continue as ${name || 'me'}`, open ? 'Already unlocked' : 'Enter your PIN', () => router.push('/app'), true) : choice('star', 'I am new here', 'Choose a PIN and set up your profile', () => router.push('/onboarding'), true)}
           {here ? choice('user-plus', 'Someone else', 'Lock this profile, then start over from Profile', () => { lock(false); setNote('This device keeps one profile at a time. Save a CSV backup in Profile, delete the data there, and the next person can start.') }) : choice('log-in', 'I already have an account', 'Bring your progress from another device', () => setBack(true))}
+          {Platform.OS === 'web' && (demoAccount() ? choice('log-out', 'Leave the demo', 'Back to your own account', leaveDemo) : choice('play', 'Open the demo account', 'PIN 1234. Sample progress, kept apart from yours.', enterDemo))}
           <Note text={note} />
         </View>}
     </Reveal>

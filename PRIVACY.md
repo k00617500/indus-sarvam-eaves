@@ -27,4 +27,6 @@
 **Policy.** Dated 25 December 2026.
 
 
+**Public rooms.** Anyone can read the public rooms, without signing up. Writing needs a handle and the age tick. Your handle, animal and message are stored on Vercel for up to 14 days, at most 100 per room. Messages are checked for harmful words. You can delete your own, report or block others, and a message three people report is hidden.
+
 **Friends and messages.** Only people who both said yes can write to each other. Messages are stored on Vercel for up to 30 days, at most 100 per chat. They are not end-to-end encrypted and the operator can read the storage. The server checks words before saving, and no filter catches everything. Block, remove and report work at any time, and take the chat away for both. A message that is deleted disappears at once, but a copy stays out of sight for a week in case it is reported. A handle you give up, also by removing everything, cannot be used again by anyone for 30 days, unless you still have this profile. The same week counts for messages you wrote before you left or removed everything. A report keeps the last ten lines of each side at most for review, a block stays even if the other person leaves and returns, and three reports pause a person for a week. Entering the weekly tournament shares your handle, animal and points, only when you tap.

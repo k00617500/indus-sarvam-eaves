@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Glyph } from '../design/Glyph'
 import { useTheme } from '../design/theme'
 import { Button, T, Wordmark } from '../design/ui'
+import { demoAccount, leaveDemo } from '../platform/account'
 import { isDemo } from '../platform/demo'
 import { checkPin, clearPin, hasPin, setPin } from '../platform/devicePin'
 import { isOpen, onKeys, stayOpen } from '../platform/keys'
@@ -93,11 +94,11 @@ function Pad({ step, set, retry }: { step: Step; set: (s: Step) => void; retry: 
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
     <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, alignItems: 'center' }}>
       <View style={{ width: '100%', maxWidth: 1100, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Wordmark />
-        <Button kind="plain" icon="arrow-left" label="Back" onPress={() => { if (app.data.onboarded && step === 'change') set('open'); else { router.replace('/start'); retry() } }} /></View>
+        <Button kind="plain" icon="arrow-left" label="Back" onPress={() => { if (demoAccount() && step === 'unlock') return leaveDemo(); if (app.data.onboarded && step === 'change') set('open'); else { router.replace('/start'); retry() } }} /></View>
       <View style={{ flexGrow: 1, width: '100%', maxWidth: 340, alignItems: 'center', justifyContent: 'center', gap: small ? 14 : 24 }}>
         {step === 'unlock' && <Avatar name={name || 'You'} uri={app.data.profile.avatar} animal={app.data.profile.animal} size={small ? 72 : 104} />}
         <View style={{ gap: 6, alignItems: 'center' }}><T kind="title" center>{step === 'unlock' && name ? `Welcome back, ${name}` : TITLES[step]}</T>
-          <View accessibilityLiveRegion="polite" style={{ minHeight: 24 }}><T center color={error ? c.danger : c.muted}>{error || (step === 'unlock' ? 'Type your four digits.' : HINTS[step])}</T></View></View>
+          <View accessibilityLiveRegion="polite" style={{ minHeight: 24 }}><T center color={error ? c.danger : c.muted}>{error || (step === 'unlock' ? demoAccount() ? 'The demo PIN is 1234.' : 'Type your four digits.' : HINTS[step])}</T></View></View>
         {step === 'error' ? <Button kind="primary" label="Try again" onPress={retry} /> : <>
           <View accessible accessibilityLabel={`${pin.length} of 4 digits typed`} style={{ flexDirection: 'row', gap: 16, height: 22, alignItems: 'center' }}>
             {[0, 1, 2, 3].map(i => <View key={i} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: i < pin.length ? c.action : c.soft }} />)}</View>

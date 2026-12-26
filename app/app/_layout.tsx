@@ -11,6 +11,7 @@ import { Mark, T, useLayout } from '../../src/design/ui'
 import { PlayerBar } from '../../src/features/Player'
 import { Avatar } from '../../src/features/Avatar'
 import { useReducedMotion } from '../../src/motion/useReducedMotion'
+import { demoAccount, leaveDemo } from '../../src/platform/account'
 import { useApp } from '../../src/state'
 
 /** Each destination slides in from the side you are heading toward. */
@@ -122,12 +123,14 @@ export default function Shell() {
       </View>}
       {full && <Pages path={path} />}
       <View style={{ flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: side ? 24 : 0, backgroundColor: side ? c.panel : c.bg }}>
+        {demoAccount() && <Pressable accessibilityRole="button" accessibilityLabel="Leave the demo account" onPress={leaveDemo} style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: c.tint }}>
+          <T kind="small" center style={{ flexShrink: 1 }}>Demo account. Sample progress and people, and nothing in its community is sent.</T><T kind="label" color={c.accent}>Leave</T></Pressable>}
         {app.storageError ? <T kind="small" color={c.danger} center>{app.storageError}</T> : null}
         {/* The assistant floats over the page, never over the player. */}
         <View style={{ flex: 1, minHeight: 0 }}>
           <Page key={path} from={before.current.from}><Slot /></Page>
           {/* In a chat it would cover the send button. */}
-          {path !== '/app/assistant' && !(path === '/app/friends' && !side) && <AssistantButton />}
+          {path !== '/app/assistant' && !((path === '/app/friends' || path === '/app/rooms') && !side) && <AssistantButton />}
         </View>
         <PlayerBar />
       </View>
