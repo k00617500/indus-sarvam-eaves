@@ -114,7 +114,7 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
     if (!ready || !m || !L) return
     if (!fix) { mine.current?.remove(); mine.current = undefined; return }
     mine.current?.remove()
-    mine.current = new L.Marker({ element: bubble({ ...fix, label: 'You', photo: me?.photo, hello: me?.name.slice(0, 1).toUpperCase() || undefined }, 1, false, true), anchor: 'center' }).setLngLat([fix.lon, fix.lat]).addTo(m)
+    mine.current = new L.Marker({ element: bubble({ ...fix, label: 'You', photo: me?.photo, hello: ' ' }, 1, false, true), anchor: 'center' }).setLngLat([fix.lon, fix.lat]).addTo(m)
     mine.current.setLngLat([fix.lon, fix.lat])
   }, [ready, fix, me?.photo])
   useEffect(() => {

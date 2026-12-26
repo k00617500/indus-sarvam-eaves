@@ -128,7 +128,7 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
     vote(code, sarvam.sure * (backed ? 1 : other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
   }
   // Hindi in Latin letters is still Hindi when a confident second opinion says so, unless the words are plainly Tagalog or Cebuano.
-  const agreedBy = new Set(filipino ? [] : [...(second?.languages ?? []).filter(l => l.confidence >= .6 || sameCode(l.code) === sameCode(sarvam?.code ?? '')).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
+  const agreedBy = new Set(filipino ? [] : [...(second?.languages ?? []).filter(l => l.confidence >= .6 || (!PHILIPPINE.has(first?.code ?? '') && sameCode(l.code) === sameCode(sarvam?.code ?? ''))).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
   // Words the device reads clearly as Tagalog, say, cannot be Odia only because one listener has no name for Tagalog.
   if (filipino) { for (const [code, v] of votes) if (!fits(code, words)) votes.set(code, v * .1) }
   else if (first && first.share > .7 && count > 2 && !SAARAS.has(first.code)) for (const [code, v] of votes) if (!fits(code, words) && !agreedBy.has(code)) votes.set(code, v * .25)

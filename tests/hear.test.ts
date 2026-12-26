@@ -87,3 +87,14 @@ it('asks again after an empty answer, counts the retry, and keeps the words when
   status = 402
   expect(await run([])).toEqual([undefined, 1, 2, true])
 })
+it('answers a scan honestly when the photo has no words and no second look is left', async () => {
+  vi.stubEnv('SARVAM_KEY', 's')
+  const look = (units: number) => { let left = units; const body = JSON.stringify({ input: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', to: 'en' }); return handle(new Request('https://eaves.test/api/gateway?path=see', { method: 'POST', headers: { 'content-type': 'application/json', 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => (left-- > 0 ? 'ok' : 'day')) }
+  let reply: object = { about: 'A beach', place: null, regions: [] }, asked = 0
+  vi.stubGlobal('fetch', async () => { asked++; return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] }) })
+  const none = await look(1)
+  expect([none.status, asked]).toEqual([200, 1])
+  expect(await none.json()).toMatchObject({ about: 'A beach', regions: [] })
+  reply = { about: 'A sign', place: { city: 'Pushkar', region: 'Rajasthan', country: 'IN', clue: '<b>Pushkar</b>' }, regions: [{ box_2d: [100, 200, 300, 400], text: 'पुष्कर', code: 'hi', confidence: .98, clear: true, translation: 'Pushkar' }] }
+  expect(await (await look(1)).json()).toMatchObject({ place: { city: 'Pushkar', country: 'IN', clue: 'bPushkarb' }, regions: [{ box: [.2, .1, .4, .3], text: 'पुष्कर' }] })
+})

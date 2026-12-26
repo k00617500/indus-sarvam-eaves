@@ -64,9 +64,11 @@ export function hear(clip: Clip, language = 'unknown', signal?: AbortSignal) {
   form.append('language_code', language === 'en' ? 'en-IN' : language)
   return post<Listening>('/hear', form, signal)
 }
+/** Where a photo was taken, when the words or a landmark in it show that. */
+export interface SeenPlace { city: string; region: string; country: string; clue: string }
 export interface Region { box: number[] | null; text: string; code: string; confidence: number | null; clear: boolean; translation: string }
 /** Finds each block of text in a photo, with its place, language and translation. */
-export const see = (input: string, to: string, signal?: AbortSignal) => post<{ regions: Region[]; about: string; by: string }>('/see', { input, to }, signal)
+export const see = (input: string, to: string, signal?: AbortSignal) => post<{ regions: Region[]; about: string; by: string; place?: SeenPlace | null }>('/see', { input, to }, signal)
 /** Speech in the person's own voice, in English and the Indian languages Sarvam can copy a voice into. */
 export const myVoice = (text: string, to: string, sample: string, pass: string) => post<{ audio: string; by: string }>('/my-voice', { input: text.slice(0, 1000), to, sample, pass })
 /** Checks that the recording says the permission sentence. */

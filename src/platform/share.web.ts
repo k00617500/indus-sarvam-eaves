@@ -44,6 +44,6 @@ export async function shareCard(f: CardFacts, url: string) {
 export const copyText = (text: string) => navigator.clipboard.writeText(text)
 export async function saveFile(name: string, text: string) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click()
+  a.href = URL.createObjectURL(new Blob([text], { type: name.endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/json' })); a.download = name; a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }

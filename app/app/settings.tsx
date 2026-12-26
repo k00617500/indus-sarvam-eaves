@@ -1,9 +1,11 @@
 import { ProfilePhoto } from '../../src/features/ProfilePhoto'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { parseData } from '../../src/core/data'
+import * as Files from 'expo-document-picker'
+import { File } from 'expo-file-system'
+import { fromBackup, toCsv } from '../../src/core/csv'
 import { act } from '../../src/providers/social'
-import { Button, Card, Chips, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Check, Chips, Columns, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
 import { GenderFields, VoicePicker } from '../../src/features/VoicePicker'
@@ -18,27 +20,35 @@ export default function Settings() {
   const app = useApp()
   const router = useRouter()
   const [open, setOpen] = useState<(typeof SECTIONS)[number] | ''>('')
-  const [backup, setBackup] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState('')
 
-  function restore() {
-    const data = parseData(backup.trim())
+  async function openFile() {
+    try {
+      const picked = await Files.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/json', 'application/vnd.ms-excel', 'text/plain'], copyToCacheDirectory: true })
+      if (picked.canceled) return
+      // The page may not fetch data addresses, so the browser's own file is read directly.
+      const asset = picked.assets[0]!
+      restore(asset.file ? await asset.file.text() : await new File(asset.uri).text())
+    } catch { setNote('That file could not be opened.') }
+  }
+  function restore(text: string) {
+    const data = fromBackup(text)
     if (!data) return setNote('That is not an eaves backup. Nothing was changed.')
-    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account ?? data.profile.account } })); setBackup(''); setNote('Backup restored.')
+    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account ?? data.profile.account } })); setNote('Backup restored.')
   }
   return (
     <Screen width={1080} title="Profile" lead="Your progress stays on this device.">
       <Columns side={<>
       <Card>
         <T kind="heading">Your data</T>
-        <T kind="small">The backup holds your profile, progress, saved phrases and recent translations. Posts and their photos are excluded; your profile photo is included. Recordings and your own voice stay out of it.</T>
+        <T kind="small">Your profile, progress, saved phrases and translations in one file. The CSV opens in Excel or Sheets and can be restored here too. Recordings, posts and your own voice are not in it.</T>
         <Row>
-          <Button icon="download" label="Export backup" onPress={() => void saveFile('eaves-backup.json', JSON.stringify({ ...app.data, profile: { ...app.data.profile, account: undefined } }))} />
+          <Button kind="primary" icon="download" label="Save as CSV" onPress={() => void saveFile(`eaves-backup-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(app.data))} />
+          <Button icon="upload" label="Restore a backup" onPress={() => void openFile()} />
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
         </Row>
-        <Field label="Restore: paste a backup here" value={backup} onChangeText={setBackup} multiline />
-        <Button label="Restore" disabled={!backup.trim()} onPress={restore} />
+        <Check label="Show the assistant button on every page" checked={!app.data.floater.hidden} onPress={() => app.update(d => ({ floater: { x: 1, y: 1, hidden: !d.floater.hidden } }))} />
         <Button kind="danger" icon="trash-2" label={confirm ? 'Tap again to delete everything' : 'Delete all my data'}
           onPress={() => {
             if (!confirm) return setConfirm(true)

@@ -1,7 +1,7 @@
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio'
 import { File, Paths } from 'expo-file-system'
 import { useEffect, useRef, useState } from 'react'
-import { cleanSpeech, LIMIT_SECONDS, peaksOf, RATE, silent, wavOf, type Clip } from '../core/clip'
+import { isolate, LIMIT_SECONDS, peaksOf, RATE, silent, wavOf, type Clip } from '../core/clip'
 import { voicePitch } from '../core/pitch'
 
 export const forget = (uri: string) => { try { const f = new File(uri); if (f.exists) f.delete() } catch { /* the cache is cleared by the system anyway */ } }
@@ -41,11 +41,11 @@ export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) =
     if (!all.length) return
     if (all.length < rate.current / 2) return onError('That was too short to hear.')
     if (silent(all)) return onError('No sound came through. Check the microphone.')
-    const samples = cleanSpeech(all, rate.current)
+    const { samples, cleaned } = isolate(all, rate.current)
     const file = new File(Paths.cache, `clip-${Date.now()}.wav`)
     file.create({ overwrite: true })
     file.write(new Uint8Array(wavOf(samples, rate.current)))
-    done.current({ file: file as unknown as Blob, uri: file.uri, seconds: samples.length / rate.current, peaks: peaksOf(samples), base64: () => file.base64() })
+    done.current({ cleaned, file: file as unknown as Blob, uri: file.uri, seconds: samples.length / rate.current, peaks: peaksOf(samples), base64: () => file.base64() })
   }
   const stopRef = useRef(stop)
   stopRef.current = stop

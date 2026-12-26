@@ -57,6 +57,8 @@ export const ANIMALS: Animal[] = [
   row('Antarctica', 'orca', 'Orca', 'Every family has its own dialect.', 'dolphin', 'whistle', .7, { nose: .3, tail: 1.2, size: 1.1, crest: 1.8 }),
   row('Antarctica', 'minke', 'Antarctic Minke Whale', 'Quacks like a duck under water.', 'whale', 'croak', .6, { size: .92 }),
 ]
+/** Shown until a person chooses. */
+export const FIRST_ANIMAL = 'myna'
 export const animalOf = (id?: string) => ANIMALS.find(a => a.id === id)
 export const isAnimal = (id: string) => ANIMALS.some(a => a.id === id)
 

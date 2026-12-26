@@ -82,12 +82,12 @@ export default function Discover() {
         {line && <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />}
       </View>
       <Note text={error} bad />
-      <View style={{ flexDirection: 'row', gap: 16, borderTopWidth: 1, borderColor: c.rim, paddingTop: 20 }}>
-        {stat(app.dueCount, 'due for review')}{stat(app.introduced, 'phrases tried')}{stat(app.streak, 'day streak')}
-      </View>
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>
         {tile('listen', 'Listen', 'Understand a conversation')}
         {tile('scan', 'Scan', 'Read a sign or menu')}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 16, borderTopWidth: 1, borderColor: c.rim, paddingTop: 20 }}>
+        {stat(app.dueCount, 'due for review')}{stat(app.introduced, 'phrases tried')}{stat(app.streak, 'day streak')}
       </View>
     </Screen>)
 }

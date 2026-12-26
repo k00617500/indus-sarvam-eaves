@@ -7,11 +7,14 @@ const CSS = `
 [role=button]:not([aria-disabled=true]):active, [role=link]:active { transform: scale(.975); transition-duration: .08s }
 [aria-disabled=true] { cursor: default }
 :focus-visible, input:focus, textarea:focus { outline: 2px solid #57CC99 !important; outline-offset: 2px }
+/* A field inside a rounded box: the box lights up, not the field. */
+[data-act=box]:focus-within { border-color: #57CC99 !important; box-shadow: 0 0 0 1px #57CC99 }
+[data-act=box] :is(input, textarea):focus { outline: none !important }
 input, textarea { transition: border-color .2s ease }
 input:hover, textarea:hover { border-color: #38A3A5 !important }
 @media (hover:hover) { [role=link]:hover { background-color: #22577A66 } [data-fx=card]:hover, [data-fx=tilt]:hover { border-color: #38A3A5B3 !important } [role=button][aria-pressed=true]:not(:has(canvas,img)):hover { background-color: #DEF4E8 !important } }
 [data-fx=card] { transition: border-color .25s ease }
-[data-fx=card]::after, [data-fx=tilt]::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(56,163,165,.34), rgba(34,87,122,.16) 55%, transparent) }
+[data-fx=card]::after, [data-fx=tilt]::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease; background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(56,163,165,.24), rgba(34,87,122,.1) 55%, transparent) }
 [data-fx=tilt] { transition: transform .35s cubic-bezier(.2,.8,.2,1) }
 @media (hover:hover) {
   [data-fx=card]:hover::after, [data-fx=tilt]:hover::after { opacity: 1 }
@@ -65,7 +68,10 @@ input:hover, textarea:hover { border-color: #38A3A5 !important }
 .eaves-cam .frame b { position: absolute; left: 4%; right: 4%; height: 26%; border-bottom: 2px solid #80ED99; background: linear-gradient(transparent, #57CC9938); animation: cam-sweep 3s ease-in-out infinite }
 @keyframes cam-breathe { 50% { inset: 14% 8% 22% } }
 @keyframes cam-sweep { 0% { top: -20%; opacity: 0 } 15%, 85% { opacity: 1 } 100% { top: 74%; opacity: 0 } }
-.eaves-cam .hint { position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%); padding: 7px 14px; border-radius: 16px; background: #0009; color: #fff; font: 14px Urbanist_500Medium, system-ui; white-space: nowrap }
+.eaves-cam { touch-action: pan-y }
+.eaves-cam .zoom { position: absolute; left: 0; right: 0; bottom: 110px; display: flex; gap: 8px; justify-content: center; align-items: center; color: #fff; font: 600 14px Urbanist_600SemiBold, system-ui }
+.eaves-cam .zoom button { width: 44px; height: 44px; text-align: center } .eaves-cam .zoom button[aria-pressed=true] { color: #06281C }
+.eaves-cam .hint { position: absolute; left: 50%; bottom: 164px; transform: translateX(-50%); padding: 7px 14px; border-radius: 16px; background: #0009; color: #fff; font: 14px Urbanist_500Medium, system-ui; white-space: nowrap }
 .eaves-cam .top { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; justify-content: space-between }
 .eaves-cam .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 108px; display: grid; grid-template-columns: 1fr auto 1fr; justify-items: center; align-items: center; background: linear-gradient(transparent, #000B 45%) }
 .eaves-cam button { all: unset; box-sizing: border-box; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #0009; cursor: pointer; transition: transform .15s, background .2s }

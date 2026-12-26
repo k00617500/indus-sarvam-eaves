@@ -15,10 +15,41 @@ function portrait(id: string): Promise<string> {
   still.set(id, made); made.catch(() => still.delete(id))
   return made
 }
+const FRAMES = 18
+const turns = new Map<string, Promise<string[]>>()
+/** One full turn as pictures, drawn the first time someone points at this animal. */
+const turnOf = (id: string) => {
+  const old = turns.get(id)
+  if (old) return old
+  const made = portrait(id).then(() => studio!).then(async ({ canvas, scene }) => {
+    const out: string[] = []
+    for (let i = 1; i <= FRAMES; i++) {
+      scene.show(animalOf(id)!); scene.uniforms.time.value = 1.4; scene.uniforms.nod.value = .1; scene.uniforms.turn.value = -.42 + i / FRAMES * Math.PI * 2; scene.draw()
+      out.push(canvas.toDataURL('image/webp', .8))
+      if (i % 3 === 0) await new Promise(r => setTimeout(r))
+    }
+    return out
+  })
+  turns.set(id, made); made.catch(() => turns.delete(id))
+  return made
+}
 export function Portrait({ id, size }: { id: string; size: number }) {
   const [src, setSrc] = useState('')
+  const reduced = useReducedMotion(), run = useRef(0), box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (reduced) return
+    // The whole button spins it, not only the small picture.
+    const el = box.current?.closest<HTMLElement>('[role=button],[role=link]') ?? box.current
+    const enter = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || run.current) return
+      const mine = run.current = performance.now()
+      void turnOf(id).then(frames => { const go = (i: number) => { if (run.current !== mine) return; if (i >= frames.length) { run.current = 0; return portrait(id).then(setSrc) } setSrc(frames[i]!); setTimeout(() => go(i + 1), 42) }; go(0) }, () => { run.current = 0 })
+    }
+    el?.addEventListener('pointerenter', enter)
+    return () => { el?.removeEventListener('pointerenter', enter); run.current = 0 }
+  }, [id, reduced])
   useEffect(() => { let here = true; setSrc(''); portrait(id).then(s => { if (here) setSrc(s) }, () => {}); return () => { here = false } }, [id])
-  return <div style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', background: 'radial-gradient(circle at 50% 80%, #1B2C6B, #07070D 75%)', flexShrink: 0 }}>
+  return <div ref={box} style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', background: 'radial-gradient(circle at 50% 80%, #1B2C6B, #07070D 75%)', flexShrink: 0 }}>
     {src && <img src={src} alt={animalOf(id)?.name ?? ''} draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />}
   </div>
 }
@@ -53,7 +84,8 @@ export function Creature({ id, size, call = 0, onPress }: { id: string; size: nu
       const down = (e: PointerEvent) => { held = { x: e.clientX, far: 0 }; canvas.setPointerCapture(e.pointerId) }
       const move = (e: PointerEvent) => { if (!held) return; const d = e.clientX - held.x; held = { x: e.clientX, far: held.far + Math.abs(d) }; want += d * .012 }
       const up = (e: PointerEvent) => { const tap = held && held.far < 6 && e.type === 'pointerup'; held = null; if (tap) now.current.onPress?.() }
-      canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
+      const spin = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !held && !reduced) want += Math.PI * 2 }
+      canvas.addEventListener('pointerenter', spin); canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
       const watch = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting }); watch.observe(canvas)
       frame = requestAnimationFrame(tick)
       end = () => { cancelAnimationFrame(frame); watch.disconnect(); s.end() }

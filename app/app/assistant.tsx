@@ -16,6 +16,7 @@ import { Creature } from '../../src/features/Creature'
 import { Player } from '../../src/features/Player'
 import { Recorder } from '../../src/features/Recorder'
 import { errorText, say, speechOf } from '../../src/features/useSay'
+import { act } from '../../src/motion/fx'
 import { Reveal } from '../../src/motion/Reveal'
 import { assist, dictate, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
@@ -100,9 +101,9 @@ export default function Assistant() {
       {!first && <Chips>{QUICK.slice(0, 6).map(([icon, q]) => <Button key={q} icon={icon} label={q} disabled={busy} onPress={() => void ask(q)} />)}</Chips>}
       {mic && <View style={{ borderWidth: 1, borderColor: c.rim, borderRadius: 18, padding: 14 }}><Recorder small clip={null} limit={30} busy={busy} status={busy ? 'Writing it down…' : undefined} note="Sarvam Dictate writes it down when you stop." onClip={clip => { if (!clip) return; setBusy(true); setNote(''); dictate(clip).then(t => { if (!t) throw new Error('No clear speech came through.'); setText(t); setMic(false) }).catch(e => setNote(errorText(e))).finally(() => setBusy(false)) }} /></View>}
       <Note text={note} bad />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderWidth: 1, borderColor: c.rim, borderRadius: 26, padding: 6, backgroundColor: c.pane }}>
+      <View {...act('box')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.rim, borderRadius: 26, padding: 6, backgroundColor: c.pane }}>
         <IconButton icon="mic" label={mic ? 'Close the recorder' : 'Speak instead'} active={mic} onPress={() => setMic(!mic)} />
-        <TextInput accessibilityLabel="Message to the assistant" value={text} onChangeText={setText} multiline maxLength={1000} placeholder="Ask anything" placeholderTextColor={c.muted}
+        <TextInput accessibilityLabel="Message to the assistant" value={text} onChangeText={setText} multiline numberOfLines={1} maxLength={1000} placeholder="Ask anything" placeholderTextColor={c.muted}
           onKeyPress={e => { const k = e.nativeEvent as unknown as KeyboardEvent; if (k.key === 'Enter' && !k.shiftKey && !k.isComposing) { e.preventDefault?.(); void ask(text) } }}
           style={{ flex: 1, minHeight: 48, maxHeight: 140, paddingVertical: 12, paddingHorizontal: 6, fontSize: 17, lineHeight: 24, fontFamily: sans, color: c.ink, borderRadius: 10 }} />
         <Button kind="primary" icon="arrow-up" label="Send" disabled={busy || !text.trim()} onPress={() => void ask(text)} style={{ borderRadius: 22, minHeight: 48 }} />

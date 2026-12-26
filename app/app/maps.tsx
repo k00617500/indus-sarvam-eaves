@@ -5,6 +5,8 @@ import type { Spot } from '../../src/core/data'
 import { COUNTRIES, countryAt, middleOf, pinLabel, type Point } from '../../src/core/map'
 import { LANGUAGES, NATIVE_NAMES, type Lang } from '../../src/core/places'
 import { preparePost, readPost, type Post } from '../../src/core/posts'
+import { FULL } from '../../src/core/whereabouts'
+import { FIRST_ANIMAL } from '../../src/core/animals'
 import { countryName, WORLD } from '../../src/core/world'
 import { useTheme } from '../../src/design/theme'
 import { Button, Card, Chips, Field, Grid, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
@@ -19,8 +21,6 @@ import { copyText } from '../../src/platform/share'
 import { loadPosts, savePosts } from '../../src/platform/storage'
 import { useApp } from '../../src/state'
 
-/** The atlas shortens some names that the language list spells out. */
-const FULL: Record<string, string> = { 'United States of America': 'United States', Turkey: 'Türkiye', 'Dem. Rep. Congo': 'Congo - Kinshasa', Congo: 'Congo - Brazzaville', Myanmar: 'Myanmar (Burma)', 'Bosnia and Herz.': 'Bosnia & Herzegovina', Macedonia: 'North Macedonia', 'S. Sudan': 'South Sudan', 'Dominican Rep.': 'Dominican Republic', 'Central African Rep.': 'Central African Republic', eSwatini: 'Eswatini' }
 const spokenIn = (country: string) => WORLD.filter(l => l.countries.some(c => countryName(c) === (FULL[country] ?? country))).length
 
 interface Chosen extends Point { title: string; address?: string; lang?: Lang; hello?: string; /** A pinned post's time. */ post?: number; photo?: string; /** A saved place's time. */ spot?: number; icon?: Spot['icon'] }
@@ -32,7 +32,7 @@ export default function Maps() {
   const app = useApp()
   const c = useTheme()
   const { name, avatar, animal } = app.data.profile
-  const face = usePortrait(animal)
+  const face = usePortrait(animal ?? FIRST_ANIMAL)
   const [chosen, setChosen] = useState<Chosen>()
   const [focus, setFocus] = useState<Point & { zoom?: number }>()
   const [query, setQuery] = useState('')

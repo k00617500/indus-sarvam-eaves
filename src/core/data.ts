@@ -53,13 +53,19 @@ export interface Data {
   spots: Spot[]
   /** Sign letters the camera check has accepted. */
   signs: string[]
+  /** Where the assistant button sits, as shares of the page, and whether it is shown. */
+  floater: { x: number; y: number; hidden: boolean }
+  /** Points and finished goals, by day. */
+  days: Record<string, { xp: number; done: string[]; best?: number }>
+  /** Places set up from a photo or a recording. */
+  visited: { place: string; lang: string; at: number }[]
   /** Challenge levels, points and stars, by language. */
   ladder: Record<string, Climb>
 }
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
-  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [], ladder: {},
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [], ladder: {}, floater: { x: 1, y: 1, hidden: false }, days: {}, visited: [],
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -113,8 +119,11 @@ export function parseData(json: string | null): Data | null {
     history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && /^[a-z]{2,4}(-[A-Z]{2})?$/.test(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
-    signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$/.test(s)))],
+    signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$|^p:[a-z0-9-]{2,30}$/.test(s)))],
     ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, 40) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),
+    floater: num(d.floater.x, 0, 1) && num(d.floater.y, 0, 1) ? { x: d.floater.x, y: d.floater.y, hidden: d.floater.hidden === true } : EMPTY.floater,
+    days: pick(Object.fromEntries(Object.entries(d.days).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).slice(-400)), v => isObject(v) && num(v.xp, 0, 1e5) && Array.isArray(v.done) && v.done.every(x => typeof x === 'string') && (v.best === undefined || num(v.best, 0, 5))),
+    visited: d.visited.filter(v => texts(v, ['place', 'lang']) && num(v.at, 0, 1e15)).slice(-50),
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
   }
 }

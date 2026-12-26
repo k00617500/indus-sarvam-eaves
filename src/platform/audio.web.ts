@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cleanSpeech, LIMIT_SECONDS, peaksOf, RATE, silent, wavOf, type Clip } from '../core/clip'
+import { isolate, LIMIT_SECONDS, peaksOf, RATE, silent, wavOf, type Clip } from '../core/clip'
 import { voicePitch } from '../core/pitch'
 
 export const base64Of = (blob: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = () => no(r.error); r.readAsDataURL(blob) })
@@ -9,9 +9,9 @@ async function toClip(raw: Blob, limit: number): Promise<Clip> {
   // Decoding here also brings every microphone to one sample rate.
   const heard = (await ctx.decodeAudioData(await raw.arrayBuffer())).getChannelData(0).slice(0, RATE * limit)
   if (silent(heard)) throw new Error('No sound came through. Check that the right microphone is on.')
-  const samples = cleanSpeech(heard, RATE)
+  const { samples, cleaned } = isolate(heard, RATE)
   const file = new Blob([wavOf(samples)], { type: 'audio/wav' })
-  return { file, uri: URL.createObjectURL(file), seconds: samples.length / RATE, peaks: peaksOf(samples), base64: () => base64Of(file) }
+  return { cleaned, file, uri: URL.createObjectURL(file), seconds: samples.length / RATE, peaks: peaksOf(samples), base64: () => base64Of(file) }
 }
 
 export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) => void, limit = LIMIT_SECONDS) {

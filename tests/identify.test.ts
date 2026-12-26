@@ -35,3 +35,8 @@ it('keeps one code per language and a complete registry', () => {
   expect(REGISTRY.every(e => e.name && /^[a-z]{3}$/.test(e.iso3))).toBe(true)
   expect(findLanguages('ilonggo').map(e => e.code)).toEqual(['hil'])
 })
+it('keeps Ilocano when a listener without a name for it guesses Odia', async () => {
+  const said = ['Naimbag a bigat, ayan ti tiendaan?', 'Agyamanak unay iti tulong mo kaniak', 'Kayat ko ti mangan ita a rabii', 'Mano ti bayad na daytoy, manang?']
+  const right = await Promise.all(said.map(async w => (await decideLanguage({ sarvam: { code: 'od-IN', sure: .9, transcript: w }, second: { transcript: w, languages: [{ code: 'od-IN', confidence: .4 }, { code: 'ilo', confidence: .35 }] } } as never))[0]!.code))
+  expect(right).toEqual(said.map(() => 'ilo'))
+})

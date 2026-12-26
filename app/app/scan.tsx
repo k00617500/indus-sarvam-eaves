@@ -2,8 +2,12 @@ import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Image, Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { identify, sameCode } from '../../src/core/identify'
+import { whereabouts, withThe, type Whereabouts } from '../../src/core/whereabouts'
+import { PhotoView } from '../../src/features/PhotoView'
+import { PlaceSetup } from '../../src/features/PlaceSetup'
+import { findMe } from '../../src/features/whereAmI'
 import { nameOf } from '../../src/core/languages'
 import { sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
@@ -18,7 +22,7 @@ import { OCR_PACKS, ocrSupported, readText } from '../../src/platform/ocr'
 import { SAMPLES } from '../../src/core/samples'
 import { drawSample } from '../../src/platform/samples'
 import { copyText } from '../../src/platform/share'
-import { scanPage, see, translate } from '../../src/providers/sarvam'
+import { scanPage, see, translate, type SeenPlace } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 /** `sure` is null when the reader gives no figure. */
@@ -39,6 +43,8 @@ export default function Scan() {
   const c = useTheme()
   const [photo, setPhoto] = useState<Shot>()
   const [live, setLive] = useState(false)
+  /** The full photo, while only a part of it is shown. */
+  const [whole, setWhole] = useState<Shot>()
   const [mode, setMode] = useState<'scene' | 'page' | 'offline'>('scene')
   const [script, setScript] = useState(OCR_PACKS[0]!)
   const [to, setTo] = useState<string>('en')
@@ -54,9 +60,15 @@ export default function Scan() {
   const [width, setWidth] = useState(0)
   const job = useRef<AbortController>(undefined)
   useEffect(() => () => job.current?.abort(), [])
+  const [drawing, setDrawing] = useState(false)
+  /** Several boxes chosen together. */
+  const [many, setMany] = useState(false)
+  const [picked, setPicked] = useState<number[]>([])
+  const [found, setFound] = useState<Whereabouts | null>(null)
+  const [setup, setSetup] = useState(false)
   /** Goes up with each new photo or language, so a slow translation never lands on other words. */
   const turn = useRef(0)
-  const reset = () => { turn.current++; job.current?.abort(); setBlocks(null); setAbout(''); setBy(''); setChosen(0); setProgress(null); setBusy(''); setError(''); setPicking('') }
+  const reset = () => { turn.current++; job.current?.abort(); setBlocks(null); setAbout(''); setBy(''); setChosen(0); setProgress(null); setBusy(''); setError(''); setPicking(''); setDrawing(false); setMany(false); setPicked([]); setFound(null); setSetup(false) }
 
   async function pick(camera: boolean) {
     try {
@@ -68,19 +80,19 @@ export default function Scan() {
       use({ uri: a.uri, width: a.width, height: a.height })
     } catch { setError('Could not open that picture.') }
   }
-  const use = (shot: Shot) => { setNote(''); reset(); setLive(false); setPhoto(shot); void read(shot) }
+  const use = (shot: Shot) => { setNote(''); reset(); setWhole(undefined); setLive(false); setPhoto(shot); void read(shot) }
   async function turnPhoto() {
     reset()
     const out = await (await ImageManipulator.manipulate(photo!.uri).rotate(90).renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: .92 })
     setPhoto({ uri: out.uri, width: out.width, height: out.height })
   }
-  async function read(shot = photo, how = mode, pack = script) {
+  async function read(shot = photo, how = mode, pack = script, part = false) {
     if (!shot) return
     reset()
     const stop = job.current = new AbortController(), gone = () => stop.signal.aborted
     setBusy('Finding text…')
     try {
-      let found: Block[], source: string, scene = ''
+      let found: Block[], source: string, scene = '', seen: SeenPlace | null = null
       if (how === 'offline') {
         setProgress(0)
         const rows = await readText(shot.uri, pack, p => { if (!gone()) setProgress(p) }, stop.signal)
@@ -99,7 +111,7 @@ export default function Scan() {
           found = out.text.trim() ? [{ box: null, text: out.text, code: out.language, sure: null, clear: out.clear, translation: '' }] : []; source = 'Read by Sarvam Document AI'
         } else {
           const out = await see(data, to, stop.signal)
-          found = out.regions.map(r => ({ box: r.box, text: r.text, code: r.code, sure: r.confidence, clear: r.clear, translation: r.translation })); scene = out.about
+          found = out.regions.map(r => ({ box: r.box, text: r.text, code: r.code, sure: r.confidence, clear: r.clear, translation: r.translation })); scene = out.about; seen = out.place ?? null
           source = 'Read by Sarvam'
         }
       }
@@ -108,14 +120,39 @@ export default function Scan() {
       if (gone()) return
       if (!checked.length) throw new Error('No readable text was found. Move closer, hold the camera straight and use good light.')
       setBlocks(checked); setAbout(scene); setBy(source)
+      if (!part) void conclude(checked, seen, gone)
     } catch (e) {
       if (gone()) return
       // With no service or no connection, the reader on this device takes over by itself.
       const status = (e as { status?: number }).status
-      if (how === 'scene' && ocrSupported && (status === 503 || status === 0)) { setMode('offline'); setNote(`Read on this device as ${pack.label}.`); return void read(shot, 'offline', pack) }
+      if (how === 'scene' && ocrSupported && (status === 503 || status === 0)) { setMode('offline'); setNote(`Read on this device as ${pack.label}.`); return void read(shot, 'offline', pack, part) }
       setError(errorText(e))
     } finally { if (job.current === stop) { setBusy(''); setProgress(null) } }
   }
+  /** What the photo says about where the person is. The strongest answer is a name in the photo, then their position, then the language. */
+  async function conclude(list: Block[], seen: SeenPlace | null, gone: () => boolean) {
+    const counts = list.reduce((m, b) => (nameOf(b.code) && b.code !== 'en' ? m.set(b.code, (m.get(b.code) ?? 0) + b.text.length) : m), new Map<string, number>())
+    const heard = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0], fix = seen ? null : await findMe(false)
+    if (gone()) return
+    const answer = whereabouts({ seen, fix: fix ?? undefined, heard })
+    setFound(answer)
+    // A moment to see the boxes first.
+    if (answer) setTimeout(() => { if (!gone()) setSetup(true) }, 1500)
+  }
+  /** Reads only the part the person drew a box around, at full sharpness. */
+  async function readArea([x0, y0, x1, y1]: [number, number, number, number]) {
+    const from = photo
+    if (!from) return
+    setDrawing(false)
+    const crop = { originX: Math.round(x0 * from.width), originY: Math.round(y0 * from.height), width: Math.max(8, Math.round((x1 - x0) * from.width)), height: Math.max(8, Math.round((y1 - y0) * from.height)) }
+    const ctx = ImageManipulator.manipulate(from.uri).crop(crop)
+    // Small letters are enlarged, because the reader misses them otherwise.
+    if (Math.max(crop.width, crop.height) < 900) ctx.resize(crop.width > crop.height ? { width: 1200 } : { height: 1200 })
+    const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: .94 })
+    const shot = { uri: out.uri, width: out.width, height: out.height }
+    setWhole(whole ?? from); setPhoto(shot); void read(shot, mode === 'page' ? 'scene' : mode, script, true)
+  }
+  const joined = picked.map(i => blocks?.[i]?.text ?? '').filter(Boolean).join('\n')
   const change = (i: number, part: Partial<Block>) => setBlocks(b => b?.map((x, k) => (k === i ? { ...x, ...part } : x)) ?? null)
   async function explain(i: number, code = blocks![i]!.code) {
     const b = blocks![i]!
@@ -132,10 +169,10 @@ export default function Scan() {
   async function sample(id: string, kind: string) {
     const shot = await drawSample(id), pack = OCR_PACKS.find(p => p.id === kind) ?? OCR_PACKS[0]!
     if (!shot) return
-    setNote(''); reset(); setLive(false); setPhoto(shot); setScript(pack); void read(shot, mode === 'page' ? 'scene' : mode, pack)
+    setNote(''); reset(); setWhole(undefined); setLive(false); setPhoto(shot); setScript(pack); void read(shot, mode === 'page' ? 'scene' : mode, pack)
   }
   const now = blocks?.[chosen]
-  const height = photo && width ? Math.min(460, width * photo.height / photo.width) : 0, wide = photo && height ? height * photo.width / photo.height : 0
+  const height = photo && width ? Math.min(520, width * photo.height / photo.width) : 0, wide = photo && height ? height * photo.width / photo.height : 0
   return <Screen width={1080} title="Scan">
     <Columns side={
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
@@ -158,19 +195,22 @@ export default function Scan() {
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">{live ? 'Point at the words' : photo ? 'Your photo' : 'Photo reader'}</T>{mode !== 'offline' && <Button icon="chevron-down" label={`Into ${nameOf(to)}`} onPress={() => setPicking(picking === 'to' ? '' : 'to')} />}</Row>
         {picking === 'to' && <LanguagePicker label="Translate into" value={to} onPick={l => { turn.current++; if (blocks) setBusy(''); setTo(l); setPicking(''); setBlocks(b => b?.map(x => ({ ...x, translation: '' })) ?? null) }} onClose={() => setPicking('')} />}
         {live ? <Camera onShot={use} onClose={() => setLive(false)} onChoose={() => void pick(false)} /> : photo ? <View key="photo" onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 120, alignItems: 'center' }}>
-          {!!height && <View {...{ dataSet: busy && !blocks ? { scan: 'on' } : {} }} style={{ width: wide, height, borderRadius: 10, overflow: 'hidden' }}>
-            <Image source={{ uri: photo.uri }} accessibilityLabel="Your photo" style={{ width: wide, height }} />
-            {blocks?.map((b, i) => b.box && <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${nameOf(b.code) ?? 'Unclear language'}: ${b.text.slice(0, 60)}`} accessibilityState={{ selected: i === chosen }} onPress={() => setChosen(i)}
-              style={{ position: 'absolute', left: b.box[0]! * wide, top: b.box[1]! * height, width: Math.max(14, (b.box[2]! - b.box[0]!) * wide), height: Math.max(14, (b.box[3]! - b.box[1]!) * height), borderWidth: i === chosen ? 3 : 1.5, borderRadius: 4, borderColor: COLORS[i % COLORS.length], backgroundColor: i === chosen ? COLORS[i % COLORS.length] + '26' : 'transparent' }}>
-              <View style={{ position: 'absolute', left: -1, top: b.box[1]! * height > 24 ? -22 : 0, backgroundColor: COLORS[i % COLORS.length], paddingHorizontal: 5, borderRadius: 3 }}><T kind="label" lines={1} color="#0B0C10" style={{ fontSize: 12, lineHeight: 18 }}>{i + 1}{i === chosen || blocks.length < 4 ? ` ${nameOf(b.code) ?? '?'}${b.sure !== null && b.sure < .95 ? ` ${Math.round(b.sure * 100)}%` : ''}` : ''}</T></View>
-            </Pressable>)}
-          </View>}
+          {!!height && <PhotoView uri={photo.uri} width={wide} height={height} busy={!!busy && !blocks} drawing={drawing} onArea={box => void readArea(box)} onMark={i => { if (many) setPicked(p => (p.includes(i) ? p.filter(x => x !== i) : [...p, i])); setChosen(i) }}
+            marks={(blocks ?? []).map((b, i) => ({ box: b.box, label: `${nameOf(b.code) ?? 'Unclear language'}: ${b.text.slice(0, 60)}`, color: COLORS[i % COLORS.length]!, on: many ? picked.includes(i) : i === chosen, main: i === chosen,
+              tag: `${i + 1}${i === chosen || blocks!.length < 4 ? ` ${nameOf(b.code) ?? '?'}${b.sure !== null && b.sure < .95 ? ` ${Math.round(b.sure * 100)}%` : ''}` : ''}` }))} />}
+          {!busy && <Row style={{ justifyContent: 'center', marginTop: 10 }}>
+            <Button icon="crop" label={drawing ? 'Drag over the words' : 'Select an area'} selected={drawing} onPress={() => { setDrawing(!drawing); setMany(false) }} />
+            {!!blocks && blocks.filter(b => b.box).length > 1 && <Button icon="check-square" label={many ? `${picked.length} selected` : 'Select several'} selected={many} onPress={() => { setMany(!many); setPicked([]); setDrawing(false) }} />}
+          </Row>}
+          {many && picked.length > 0 && <Row style={{ justifyContent: 'center', marginTop: 8 }}>
+            <Button icon="copy" label="Copy" onPress={() => void copyText(joined)} /><Button icon="repeat" label="Translate together" onPress={() => { const code = blocks![picked[0]!]!.code; handOff(joined.slice(0, 1000), nameOf(code) ? code : 'unknown'); router.push('/app/translate') }} /></Row>}
         </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><View style={{ gap: 14, alignSelf: 'stretch' }}><T center color={c.muted}>Signs, menus, labels, forms. Several languages in one photo are fine.</T>
           {ocrSupported && <><T kind="small" center>No sign nearby? Try one of these.</T><View style={{ flexDirection: 'row', gap: 8 }}>{SAMPLES.map(s => <Button key={s.id} label={`${s.title}, ${s.about}`} onPress={() => void sample(s.id, s.script)} style={{ flex: 1, minHeight: 64, paddingHorizontal: 8 }} />)}</View></>}</View></View>}
         {!live && <Row style={{ justifyContent: 'center' }}>
-          <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setPhoto(undefined); setLive(true) } else void pick(true) }} />
+          <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setWhole(undefined); setPhoto(undefined); setLive(true) } else void pick(true) }} />
           <Button icon="image" label="Choose photo" disabled={!!busy && !blocks} onPress={() => void pick(false)} />
-          {photo && <><IconButton icon="rotate-cw" label="Turn the photo" onPress={() => void turnPhoto()} /><IconButton icon="trash-2" label="Remove the photo" onPress={() => { reset(); setPhoto(undefined) }} /></>}
+          {whole && <Button icon="maximize" label="Whole photo" disabled={!!busy && !blocks} onPress={() => { const w = whole; reset(); setWhole(undefined); setPhoto(w); void read(w) }} />}
+          {photo && <><IconButton icon="rotate-cw" label="Turn the photo" onPress={() => void turnPhoto()} /><IconButton icon="trash-2" label="Remove the photo" onPress={() => { reset(); setWhole(undefined); setPhoto(undefined) }} /></>}
         </Row>}
         {photo && !blocks && !live && <Button kind="primary" label={busy || 'Read the photo'} disabled={!!busy} onPress={() => void read()} />}
         {progress !== null && <Bar value={progress} label="Reading progress" />}
@@ -191,6 +231,7 @@ export default function Scan() {
         acts={[{ label: 'Hear it', icon: 'volume-2', run: () => void say(b.text, b.code) }, { label: 'Copy', icon: 'copy', run: () => void copyText(b.text) }, { label: 'Translate', icon: 'repeat', run: () => void explain(i) }, { label: 'Not text, remove it', icon: 'x', run: () => { setBlocks(blocks.filter((_, k) => k !== i)); setChosen(0) } }]}>
         <View style={{ paddingVertical: 10 }}><T lines={2}>{b.text}</T><T kind="small" lines={1}>{nameOf(b.code) ?? 'Language unclear'}{b.translation ? ` · ${b.translation}` : ''}</T></View></Hold>)}
     </Card>}
-    {!!about && <Card tone="soft"><T kind="label">What the AI thinks the photo shows</T><T>{about}</T><T kind="small">This is a description, not words from the photo.</T></Card>}
+    {(!!about || found) && <Card tone="soft"><T kind="label">What this photo shows</T>{!!about && <T>{about}</T>}{found && <Row><Button kind="primary" icon="map-pin" label={`Set up Eaves for ${withThe(found.place)}`} onPress={() => setSetup(true)} /></Row>}</Card>}
+    {found && setup && <PlaceSetup found={found} onClose={() => setSetup(false)} />}
   </Screen>
 }
