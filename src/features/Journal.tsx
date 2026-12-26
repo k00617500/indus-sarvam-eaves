@@ -1,3 +1,4 @@
+import { Tabs } from '../design/Tabs'
 import { nameOf } from '../core/languages'
 import * as Picker from 'expo-image-picker'
 import * as Documents from 'expo-document-picker'
@@ -113,8 +114,10 @@ export function Journal() {
     }
   }
   const [map, setMap] = useState(false)
+  const [part, setPart] = useState<'mine' | 'new'>(draft ? 'new' : 'mine')
   return <>
-    <Card>
+    <Tabs label="post sections" tabs={[['mine', `Your posts (${posts.length})`], ['new', 'New post']] as const} open={part} onOpen={setPart} />
+    {part === 'new' && <><Note text={note} /><Card>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar uri={avatar} animal={app.data.profile.animal} name={me || 'You'} size={40} /><T kind="strong">{me || 'You'}</T></View>
       <Field label="What is new?" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today? Use #tags and @mentions" />
       {photo && <Image accessibilityLabel="Selected photo" source={{uri:photo}} style={{ width:'100%', height:200 }} resizeMode="contain" />}
@@ -129,7 +132,8 @@ export function Journal() {
       {pin && <T kind="small">Includes the approximate pin at {pinLabel(pin)}.</T>}
       <Button kind="primary" label="Post" disabled={busy || !(caption.trim() || phrase.trim())} onPress={() => void post()} />
       <T kind="small">Private until you share. A post file contains the photo, text and optional pin shown. Anyone with the file can open it in Eaves.</T>
-    </Card>
+    </Card></>}
+    {part === 'mine' && <>
     <Row style={{justifyContent:'space-between'}}><T kind="heading">Your posts</T>
       <Button icon="upload" label="Open post file" disabled={busy} onPress={() => void importPost()} /></Row>
     {posts.length > 1 && <SearchBar label="Search threads" value={query} onChange={setQuery} placeholder="Words, #tags or @people" />}
@@ -160,5 +164,6 @@ export function Journal() {
         <Button kind="primary" label="Reply" disabled={busy || !reply.trim()} onPress={() => void change(item, { replies: [...(item.replies ?? []), { at: Date.now(), text: reply.trim() }].slice(-100) }).then(ok => { if (ok) { setReply(''); setReplying(undefined) } })} />
       </>}
     </Card>)}
+    </>}
   </>
 }

@@ -52,6 +52,8 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const c = useTheme()
   const router = useRouter()
   const [text, setText] = useState('')
+  /** How many posts are on the page. The rest wait for a tap. */
+  const [far, setFar] = useState(6)
   const [sort, setSort] = useState<'new' | 'top'>('new')
   const [query, setQuery] = useState('')
   const [replying, setReplying] = useState('')
@@ -160,7 +162,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
     </View>
     {!feed && !note && <View style={line}><T kind="small">Loading…</T></View>}
     {feed && !shown.length && <View style={[line, { alignItems: 'center', gap: 6, paddingVertical: 44 }]}><T kind="heading">{q ? 'Nothing matches' : 'Start the first thread'}</T><T kind="small" center>{q ? 'Try another word, tag or person.' : 'A word you heard, a sign you read, a question about a phrase.'}</T></View>}
-    {shown.map(p => <View key={p.id} style={[line, { flexDirection: 'row', gap: 12, paddingBottom: 6 }]}>
+    {shown.slice(0, far).map(p => <View key={p.id} style={[line, { flexDirection: 'row', gap: 12, paddingBottom: 6 }]}>
       <View style={{ alignItems: 'center', gap: 8 }}>{face(p, 44)}{p.replies.length > 0 && <View style={{ flex: 1, width: 2, borderRadius: 1, backgroundColor: c.line }} />}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Hold title={`@${p.by}`} acts={[
@@ -185,6 +187,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
           <Pressable accessibilityRole="button" accessibilityLabel={r.mine || p.mine ? `Remove the reply by ${r.by}` : `Report the reply by ${r.by}`} disabled={busy} onPress={() => { if (tapped !== r.id) return setTapped(r.id); setTapped(''); void send(r.mine || p.mine ? { type: 'unreply', id: p.id, reply: r.id } : { type: 'report', id: p.id, reply: r.id }, r.mine || p.mine ? 'Removed.' : 'Reported. Three reports hide it.') }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>{tapped === r.id ? <T kind="label" color={c.danger}>Sure?</T> : <Feather name={r.mine || p.mine ? 'trash-2' : 'flag'} size={15} color={c.muted} />}</Pressable></View>)}
       </View>
     </View>)}
+    {shown.length > far && <View style={{ padding: 14, alignItems: 'center' }}><Button icon="chevron-down" label={`Show more (${shown.length - far})`} onPress={() => setFar(far + 6)} /></View>}
     {account && <View style={{ padding: 14, alignItems: 'center' }}><Button kind="plain" label={leaving ? 'Tap again to remove it all' : 'Remove everything I shared'} disabled={busy} onPress={() => { if (leaving) void send({ type: 'leave' }, 'Your public posts, replies, challenges and score are removed.'); setLeaving(!leaving) }} /></View>}
   </View>
   const find = <SearchBar label="Search the feed" value={query} onChange={setQuery} placeholder="Words, #tags or people" />

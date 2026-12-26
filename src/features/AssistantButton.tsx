@@ -8,13 +8,14 @@ import { useLayout } from '../design/ui'
 import { Avatar } from './Avatar'
 import { act } from '../motion/fx'
 
-const SIZE = 58
 /** The person's own animal opens the assistant. It can be dragged anywhere, and closed with its small x. */
 export function AssistantButton() {
   const router = useRouter()
   const app = useApp()
   const c = useTheme()
-  const { short } = useLayout()
+  const { short, two } = useLayout()
+  // Smaller on a phone, so it covers less of the page.
+  const SIZE = two ? 58 : 46
   const { x, y, hidden } = app.data.floater
   const [room, setRoom] = useState({ w: 0, h: 0 })
   const [drag, setDrag] = useState<{ x: number; y: number }>()
@@ -42,7 +43,7 @@ export function AssistantButton() {
       <View {...pan.panHandlers} style={[{ width: SIZE, height: SIZE }, { touchAction: 'none', userSelect: 'none', cursor: drag ? 'grabbing' : 'grab' } as object]}>
       <Pressable {...(drag ? {} : act('halo'))} accessibilityRole="button" accessibilityLabel="Ask the assistant" accessibilityHint="Drag to move it" onPress={() => { if (!now.current.moved) open.current() }}
         style={({ pressed }) => ({ width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#57CC99', backgroundColor: '#0E0F13', transform: [{ scale: pressed || drag ? .94 : 1 }] })}>
-        <Avatar animal={app.data.profile.animal} name="Eaves" size={50} /></Pressable></View>
+        <Avatar animal={app.data.profile.animal} name="Eaves" size={SIZE - 8} /></Pressable></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Close the assistant button" hitSlop={8} onPress={() => app.update(d => ({ floater: { ...d.floater, hidden: true } }))}
         style={{ position: 'absolute', right: -5, top: -5, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0E0F13', borderWidth: 1, borderColor: c.muted }}><Glyph name="x" size={13} color={c.ink} /></Pressable>
     </View>}

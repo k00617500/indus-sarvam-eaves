@@ -188,18 +188,22 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
   const router = useRouter()
   const path = usePathname().replace(/\/$/, '')
   const near = path.startsWith('/app') && !full ? groupOf(path).places : []
-  return <GlassPage sky={sky} panel={side && path.startsWith('/app')} initialHeight={short ? 62 : big ? 102 : 82} header={
+  return <GlassPage sky={sky} panel={side && path.startsWith('/app')} initialHeight={short ? 102 : big ? 150 : 126} header={
+    <View style={{ width: '100%' }}>
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: short ? 6 : big ? 18 : 12 }}>
       {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>
         <T kind="title" style={{ fontSize: short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
       </View>
-      {path.startsWith('/app') && <LiveCount />}
+      {big && path.startsWith('/app') && <LiveCount />}
       {path.startsWith('/app') && path !== '/app/scan' && <IconButton label="Scan text" icon="camera" onPress={() => router.push('/app/scan')} />}
       {path.startsWith('/app') && path !== '/app/listen' && <IconButton label="Listen to speech" icon="mic" onPress={() => router.push('/app/listen')} />}
     </View>
+    <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: pad, paddingBottom: 8 }}>
+      <Tour />{!big && path.startsWith('/app') && <LiveCount />}
+    </View>
+    </View>
   } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: (short ? 24 : 64) + (playing ? 140 : 0), gap: 16 }}>
-    <Tour />
     {near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}
     {lead && <T color={c.muted} style={{ fontSize: big ? 18 : 16 }}>{lead}</T>}
     {Children.map(children, (child, i) => child ? <Reveal index={i} style={{ gap: 16 }}>{child}</Reveal> : null)}

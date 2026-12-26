@@ -124,7 +124,7 @@ export default function Shell() {
       {full && <Pages path={path} />}
       <View style={{ flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: side ? 24 : 0, backgroundColor: side ? c.panel : c.bg }}>
         {demoAccount() && <Pressable accessibilityRole="button" accessibilityLabel="Leave the demo account" onPress={leaveDemo} style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: c.tint }}>
-          <T kind="small" center style={{ flexShrink: 1 }}>Demo account. Sample progress and people, and nothing in its community is sent.</T><T kind="label" color={c.accent}>Leave</T></Pressable>}
+          <T kind="small" center style={{ flexShrink: 1 }}>{side ? 'Demo account. Sample progress and people, and nothing in its community is sent.' : 'Demo account'}</T><T kind="label" color={c.accent}>Leave</T></Pressable>}
         {app.storageError ? <T kind="small" color={c.danger} center>{app.storageError}</T> : null}
         {/* The assistant floats over the page, never over the player. */}
         <View style={{ flex: 1, minHeight: 0 }}>

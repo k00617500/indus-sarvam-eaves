@@ -1,3 +1,4 @@
+import { Tabs } from '../../src/design/Tabs'
 import { useEffect, useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -9,7 +10,7 @@ import { FULL } from '../../src/core/whereabouts'
 import { FIRST_ANIMAL } from '../../src/core/animals'
 import { countryName, WORLD } from '../../src/core/world'
 import { useTheme } from '../../src/design/theme'
-import { Button, Card, Chips, Field, Grid, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Chips, Field, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
 import { Hold, Sheet, type Act } from '../../src/features/Hold'
 import { usePortrait } from '../../src/features/Creature'
 import { PinMap, type MapPlace } from '../../src/features/PinMap'
@@ -94,6 +95,7 @@ export default function Maps() {
     ...(p.spot ? [{ label: 'Delete this place', icon: 'trash-2' as const, danger: true, confirm: 'It is removed from this device. This cannot be undone.', run: () => unspot(p.spot!) }] : []),
   ]
   const country = chosen && (countryAt(chosen) ?? '')
+  const [listed, setListed] = useState<'mine' | 'posts' | 'hello'>('mine')
   const card = chosen && <Card style={{ backgroundColor: '#0E0F13', padding: 16, gap: 10 }}>
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
       <View style={{ flex: 1, minWidth: 0 }}><T kind="heading" lines={2}>{chosen.title}</T><T kind="small" lines={3}>{chosen.address ?? [country && !chosen.title.includes(country) ? country : '', pinLabel(chosen)].filter(Boolean).join(' · ')}</T></View>
@@ -138,11 +140,10 @@ export default function Maps() {
       onPlace={p => { const x = find(p); if (x) open(x, x.lang ? 11 : 15) }} onHold={setHeld} onPin={p => { if (!p) {setChosen(undefined); setNaming(undefined); return}; open({ ...p, title: 'Dropped pin' }); lookUp(p) }} />
     <Note text={note} />
     <Row><Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} /><Button icon="globe" label="Places and languages" onPress={() => router.push('/app/explore')} /></Row>
-    <Grid>
-      {list('My places', spots, 'Tap anywhere on the map, then Save place. Home, work or a favourite corner.')}
-      {list('Pinned posts', posts, 'Tap the map, then Post, to pin a photo or a phrase where you heard it.')}
-      {list('Say hello in', near, '')}
-    </Grid>
+    <Tabs label="map lists" tabs={[['mine', 'My places'], ['posts', 'Pinned posts'], ['hello', 'Say hello in']] as const} open={listed} onOpen={setListed} />
+    {listed === 'mine' && list('My places', spots, 'Tap anywhere on the map, then Save place. Home, work or a favourite corner.')}
+    {listed === 'posts' && list('Pinned posts', posts, 'Tap the map, then Post, to pin a photo or a phrase where you heard it.')}
+    {listed === 'hello' && list('Say hello in', near, '')}
     {held && <Sheet title={held.label} acts={acts(find(held) ?? { ...held, title: held.label, lang: undefined })} onClose={() => setHeld(undefined)} />}
   </Screen>
 }
