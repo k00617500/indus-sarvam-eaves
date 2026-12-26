@@ -42,7 +42,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
     if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
     if (reason === 'region') throw new SarvamError('This part uses Google’s free service, which is not offered in your country.', 503)
-    if (reason === 'plan') throw new SarvamError('Own voice is not available yet. Google offers it on its paid plan only, and Eaves is on the free one. Nothing was wrong with your recordings.', 503)
+    if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
     if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
     if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
     if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
@@ -65,10 +65,16 @@ export function hear(clip: Clip, language = 'unknown', signal?: AbortSignal) {
 export interface Region { box: number[] | null; text: string; code: string; confidence: number | null; clear: boolean; translation: string }
 /** Finds each block of text in a photo, with its place, language and translation. */
 export const see = (input: string, to: string, signal?: AbortSignal) => post<{ regions: Region[]; about: string; by: string }>('/see', { input, to }, signal)
-/** Speech in the person's own voice. `voice` is the Google key, needed outside Indian languages and English. */
-export const myVoice = (text: string, to: string, sample: string, pass: string, voice = '') => post<{ audio: string; by: string }>('/my-voice', { input: text.slice(0, 1000), to, sample, pass, voice })
-export const enrolVoice = (sample: string, consent: string) => post<{ voice: string; pass: string }>('/enrol', { sample, consent })
-  .catch((e: SarvamError) => { throw e.status === 502 ? new SarvamError('Google did not accept the recordings. Read the permission sentence exactly as written, in a quiet room, in the same voice as the sample.', 502) : e })
+/** Speech in the person's own voice, in English and the Indian languages Sarvam can copy a voice into. */
+export const myVoice = (text: string, to: string, sample: string, pass: string) => post<{ audio: string; by: string }>('/my-voice', { input: text.slice(0, 1000), to, sample, pass })
+/** Checks that the recording says the permission sentence. */
+export const enrolVoice = (sample: string) => post<{ pass: string }>('/enrol', { sample })
+/** Speech as clean text, by Sarvam Dictate. */
+export const dictate = (clip: Clip) => { const form = new FormData(); form.append('file', clip.file, 'clip.wav'); form.append('language_code', 'unknown'); return post<{ text: string }>('/dictate', form).then(o => o.text.trim()) }
+/** Sarvam's own check of which language some words are in. It also knows Indian languages written in Latin letters. */
+export const identifyOnline = (input: string) => post<{ language_code: string | null; script_code: string | null }>('/identify', { input: input.slice(0, 1000) }).then(o => o.language_code ?? '')
+export interface Assisted { reply: string; action: string; value: string }
+export const assist = (input: string) => post<Assisted>('/assist', { input: input.slice(-6000) })
 
 /** Language pairs outside Mayura use a constrained translation task. */
 export const translate = (input: string, from: string, to: string) => {
@@ -84,8 +90,8 @@ export const translate = (input: string, from: string, to: string) => {
 }
 export const romanise = (input:string, from:string) =>
   post<{transliterated_text:string}>('/transliterate',{ input:input.slice(0,1000),from }).then(o => o.transliterated_text)
-export const tts = (text:string, to:string) =>
-  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); return o.audios[0] })
+export const tts = (text:string, to:string, voice = '') =>
+  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to,...(voice && { voice }) }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); return o.audios[0] })
 export interface Term { native: string; roman: string; meaning: string }
 export const usefulTerms = (transcript:string, from:string) =>
   post<{terms:Term[]}>('/terms',{ input:transcript.slice(0,3000),from }).then(o => o.terms.slice(0,5))

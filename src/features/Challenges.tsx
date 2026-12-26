@@ -65,12 +65,12 @@ export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolea
       </Row>
       <T kind="small">Shares your handle, the five phrases and your score. Scores come from each device and are not verified.</T>
     </Card> : <Card>
-      <T kind="heading">Challenge someone</T>
+      <T kind="heading">Play against someone</T>
       <T>Answer five {LANGUAGES[app.lang]} phrases, then send them to one person or to everyone. They see your score only after they play.</T>
       {pack.length >= 5 ? <Button kind="primary" icon="play" label="Start" onPress={start} /> : <Note text={`There are no built-in ${LANGUAGES[app.lang]} phrases to play with yet. Choose another language in Places and languages.`} />}
     </Card>}
-    <T kind="heading">Challenges</T>
-    {duels?.length === 0 && <T kind="small">No challenges yet. Send the first one.</T>}
+    <T kind="heading">Open matches</T>
+    {duels?.length === 0 && <T kind="small">No open matches. Send the first one.</T>}
     {[...(duels ?? [])].sort((a, b) => rank(a) - rank(b) || a.ends - b.ends).map(d => {
       const mine = d.answers.find(a => a.mine)
       return <Card key={d.id}>

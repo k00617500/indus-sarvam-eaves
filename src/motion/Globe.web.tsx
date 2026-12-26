@@ -1,17 +1,26 @@
 import { useEffect, useRef } from 'react'
 import { countryAt } from '../core/map'
 import { project } from './geo'
-import { landPixels, RAMP } from './landPixels'
+import { isLand, landPixels, RAMP } from './landPixels'
 import { PINS } from './pins'
 import { useReducedMotion } from './useReducedMotion'
 
-const RAD = Math.PI / 180, COARSE = 2.4, FINE = 1.05, CLOSE = 2.8
+const RAD = Math.PI / 180, STEP = 1.25, CLOSE = 2.8
 const wrap = (d: number) => ((d % 360) + 540) % 360 - 180
 interface Place { lon: number; lat: number }
 
+/** One pixel of land: where it is, the direction it flies in from, whether it sits on a coast, and its own rhythm. */
+interface Grain { lon: number; lat: number; x: number; y: number; z: number; coast: boolean; beat: number; hair: number }
+let grains: Grain[] | undefined
+const makeGrains = () => (grains ??= landPixels(STEP).map(([lon, lat], i) => {
+  const r = (k: number) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v) }, a = r(12.9898) * 6.283, h = r(78.233) * 2 - 1, w = Math.sqrt(1 - h * h), far = .25 + .85 * Math.cbrt(r(37.719))
+  const coast = [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]].some(([x, y]) => !isLand(((lon + x! / Math.max(.3, Math.cos(lat * RAD)) + 540) % 360) - 180, Math.max(-89, Math.min(89, lat + y!))))
+  return { lon, lat, x: Math.cos(a) * w * far, y: h * far, z: Math.sin(a) * w * far, coast, beat: r(93.989) * 6.283, hair: r(45.164) }
+}))
+
 /**
- * A black globe with white pixels for land. Pointing at it brings that area closer and colours it.
- * Tapping flies there and stays. The outline never changes size: only what is inside it does.
+ * A black globe made of small white pixels. They fly in from a loose cloud and settle into the continents, then keep breathing.
+ * Around a drifting point, or wherever the pointer is, they lift off the surface in fine strands. Tapping flies there and stays.
  */
 export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: number; /** Fly to this pin. */ show?: number; onPick?: (pin: number) => void; /** A tapped area without a pin, by country, or empty after zooming out. */ onArea?: (name: string) => void; /** Change this to zoom back out. */ home?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -21,9 +30,9 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
   useEffect(() => {
     const canvas = ref.current!, ratio = Math.min(2.5, window.devicePixelRatio || 1), g = canvas.getContext('2d')!
     canvas.width = canvas.height = Math.round(size * ratio)
-    const c = size / 2, r = size * .47, coarse = landPixels(COARSE), fine = landPixels(FINE)
+    const c = size / 2, r = size * .44, land = makeGrains()
     let { angle, tilt } = kept.current
-    let zoom = 1, ox = 0, oy = 0, glow = 0, spin = 0, lift = 0, frame = 0, last = 0, visible = true, dirty = true, rest = 0
+    let born = 0, form = reduced ? 1 : 0, zoom = 1, ox = 0, oy = 0, glow = 0, spin = 0, lift = 0, frame = 0, last = 0, visible = true, dirty = true, rest = 0
     let seen = props.current.show, seenHome = props.current.home
     /** Where it is flying to, and what is coloured. */
     let goal: Place | null = PINS[seen] ?? null, arrived = false, tint: Place | null = goal
@@ -46,36 +55,47 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
 
     const draw = (now: number) => {
       g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size)
-      g.save(); g.beginPath(); g.arc(c, c, r, 0, 7); g.clip()
-      g.fillStyle = '#000'; g.fillRect(0, 0, size, size)
+      g.save(); g.beginPath(); g.arc(c, c, zoom > 1.15 ? r : size, 0, 7); g.clip()
       const f = tint, a = f ? f.lat * RAD : 0, fx = f ? Math.cos(a) * Math.cos(f.lon * RAD) : 0, fy = f ? Math.cos(a) * Math.sin(f.lon * RAD) : 0, fz = Math.sin(a)
       const reach = (goal ? 34 : 24) * glow
       if (f && glow > .02) {
         const q = see(f), light = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * zoom * .62)
-        light.addColorStop(0, `rgba(77,141,255,${.34 * glow})`); light.addColorStop(.5, `rgba(160,107,255,${.18 * glow})`); light.addColorStop(1, 'rgba(255,111,181,0)')
+        light.addColorStop(0, `rgba(87,204,153,${.3 * glow})`); light.addColorStop(.5, `rgba(56,163,165,${.16 * glow})`); light.addColorStop(1, 'rgba(34,87,122,0)')
         g.fillStyle = light; g.fillRect(0, 0, size, size)
       }
       // Whole device pixels keep every square sharp.
       g.setTransform(1, 0, 0, 1, 0, 0)
-      const mix = Math.max(0, Math.min(1, (zoom - 1.45) / .4)), edge = r + 6
-      for (const [cells, step, share] of [[coarse, COARSE, 1 - mix], [fine, FINE, mix]] as const) {
-        if (share <= .01) continue
-        const side = step * RAD * r * zoom * .7
-        for (const [lon, lat] of cells) {
-          const q = project(lon, lat, angle, r * zoom, tilt)
-          if (q.z <= .03) continue
-          const x = c + ox + q.x, y = c + oy + q.y
-          if (Math.abs(x - c) > edge || Math.abs(y - c) > edge) continue
-          let color = '#fff'
-          if (reach > 1) {
-            const b = lat * RAD, dot = Math.cos(b) * (Math.cos(lon * RAD) * fx + Math.sin(lon * RAD) * fy) + Math.sin(b) * fz, away = Math.acos(Math.max(-1, Math.min(1, dot))) / RAD
-            if (away < reach) color = RAMP[Math.round(away / reach * 60)]!
-          }
-          const d = Math.max(2, Math.round(side * (.62 + .38 * q.z) * ratio))
-          g.globalAlpha = share * Math.min(1, .3 + q.z); g.fillStyle = color
-          g.fillRect(Math.round(x * ratio - d / 2), Math.round(y * ratio - d / 2), d, d)
+      const edge = r + 6, beat = now / 1000, side = Math.max(1.5, STEP * RAD * r * zoom * .46)
+      // Without a chosen place, the strands wander slowly over the globe.
+      const wander = { lon: -angle + Math.sin(beat * .21) * 34, lat: 18 + Math.sin(beat * .16) * 30 }, w = f && glow > .3 ? f : wander
+      const wa = w.lat * RAD, wx = Math.cos(wa) * Math.cos(w.lon * RAD), wy = Math.cos(wa) * Math.sin(w.lon * RAD), wz = Math.sin(wa), span = (f && glow > .3 ? 26 : 38) / Math.sqrt(zoom)
+      const cn = Math.cos(tilt), sn = Math.sin(tilt)
+      const strands = new Path2D(), lit = new Path2D()
+      for (let i = 0; i < land.length; i++) {
+        const p = land[i]!, q = project(p.lon, p.lat, angle, r * zoom, tilt)
+        // Each pixel arrives in its own time, so the continents gather instead of fading in.
+        const own = form >= 1 ? 1 : Math.max(0, Math.min(1, form * 1.7 - p.hair * .7)), m = own * own * (3 - 2 * own)
+        if (m >= 1 && q.z <= .02) continue
+        const b = p.lat * RAD, cb = Math.cos(b), dot = cb * (Math.cos(p.lon * RAD) * wx + Math.sin(p.lon * RAD) * wy) + Math.sin(b) * wz
+        const away = Math.acos(Math.max(-1, Math.min(1, dot))) / RAD, near = away < span ? (1 - away / span) ** 2 : 0
+        const wave = reduced ? 0 : Math.sin(beat * 1.5 + p.beat) * .004 + Math.sin(away * .16 - beat * 2.2) * .006 + near * .035 * (.5 + .5 * Math.sin(beat * 2.4 + p.beat))
+        let x = q.x * (1 + wave), y = q.y * (1 + wave), z = q.z
+        if (m < 1) { const k = 1 - m, turn = k * 2.4, cx = Math.cos(turn), sx = Math.sin(turn), ax = p.x * cx - p.z * sx, az = p.x * sx + p.z * cx, ay = p.y * cn - az * sn * .4; x = x * m + ax * r * k; y = y * m + ay * r * k; z = z * m + (az * .5 + .5) * k }
+        const px = c + ox + x, py = c + oy + y
+        if (Math.abs(px - c) > edge || Math.abs(py - c) > edge || z <= .02) continue
+        const far = f && reach > 1 ? Math.acos(Math.max(-1, Math.min(1, cb * (Math.cos(p.lon * RAD) * fx + Math.sin(p.lon * RAD) * fy) + Math.sin(b) * fz))) / RAD : 999
+        const color = far < reach ? RAMP[Math.round(far / reach * 60)]! : '#fff'
+        const d = Math.max(ratio > 1.4 ? 2 : 1, Math.round(side * (p.coast ? 1.12 : .86) * (.55 + .45 * z) * ratio))
+        g.globalAlpha = Math.min(1, (p.coast ? 1.1 : .66 + .2 * Math.sin(beat * 1.1 + p.beat)) * (.3 + z * .85) + near * .5); g.fillStyle = color
+        g.fillRect(Math.round(px * ratio - d / 2), Math.round(py * ratio - d / 2), d, d)
+        // Fine strands stand up from the surface, longest at the middle.
+        if (near > .03 && m >= 1 && p.hair > .3) {
+          const long = 1 + wave + near * (.14 + p.hair * .3) * (reduced ? .8 : .75 + .25 * Math.sin(beat * 1.7 + p.beat)), path = p.hair > .9 ? lit : strands
+          path.moveTo(px * ratio, py * ratio); path.lineTo((c + ox + q.x * long) * ratio, (c + oy + q.y * long) * ratio)
         }
       }
+      g.globalAlpha = 1; g.lineWidth = Math.max(.6, ratio * .5); g.strokeStyle = f && glow > .3 ? 'rgba(128,237,153,.34)' : 'rgba(255,255,255,.4)'; g.stroke(strands)
+      g.lineWidth = Math.max(1, ratio * .75); g.strokeStyle = f && glow > .3 ? 'rgba(222,244,232,.75)' : 'rgba(255,255,255,.8)'; g.stroke(lit)
       g.globalAlpha = 1; g.setTransform(ratio, 0, 0, ratio, 0, 0)
       const label = (text: string, x: number, y: number, strong: boolean) => {
         g.font = `500 ${strong ? 15 : 13}px Urbanist_500Medium, system-ui`
@@ -84,10 +104,10 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
         g.fillStyle = strong ? '#0B0C10' : '#fff'; g.fillText(text, left + 10, y + 5)
       }
       const named = over >= 0 ? over : props.current.show
-      PINS.forEach((pin, i) => {
+      if (form >= .8) PINS.forEach((pin, i) => {
         const q = see(pin)
         if (q.z <= .1) return
-        const on = i === named, s = on ? 8 : 5.5
+        const on = i === named, s = on ? 7 : zoom > 1.3 ? 4.5 : 3
         if (!reduced) { const beat = (now / 2600 + i * .37) % 1; g.globalAlpha = (1 - beat) * .55 * q.z; g.strokeStyle = '#DFFA56'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.x, q.y, s + beat * 13, 0, 7); g.stroke(); g.globalAlpha = 1 }
         g.fillStyle = '#000'; g.beginPath(); g.arc(q.x, q.y, s + 3, 0, 7); g.fill()
         g.fillStyle = '#DFFA56'; g.beginPath(); g.arc(q.x, q.y, s, 0, 7); g.fill()
@@ -96,7 +116,7 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
       const pin = PINS[named]
       if (pin) { const q = see(pin); if (q.z > .1) label(`${pin.hello} · ${pin.city}`, q.x, Math.max(c - r * .82, q.y - 32), true) }
       g.restore()
-      g.strokeStyle = '#FFFFFF55'; g.lineWidth = 1; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke()
+      g.strokeStyle = `rgba(255,255,255,${.07 + .2 * Math.min(1, Math.max(0, zoom - 1))})`; g.lineWidth = 1; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke()
     }
 
     const at = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); return { x: (e.clientX - b.left) * size / b.width, y: (e.clientY - b.top) * size / b.height } }
@@ -137,8 +157,9 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
     const tick = (now: number) => {
       const dt = Math.min(48, now - last); last = now
       if (props.current.show !== seen) { seen = props.current.show; const pin = PINS[seen]; if (pin) { goal = tint = pin; arrived = false } dirty = true }
-      if (props.current.home !== seenHome) { seenHome = props.current.home; goal = null; dirty = true }
+      if (props.current.home !== seenHome) { seenHome = props.current.home; goal = null; dirty = true; if (!reduced) { form = .45; born = now - 1170 } }
       if (visible) {
+        if (form < 1) { born ||= now; form = Math.min(1, (now - born) / 2600); dirty = true }
         const quick = reduced ? 1 : 1 - Math.exp(-dt / 170), soft = reduced ? 1 : 1 - Math.exp(-dt / 260)
         const look = !goal && !held && mouse
         const aim = goal ? CLOSE : look ? 1.45 : 1

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import type { Spot } from '../../src/core/data'
 import { COUNTRIES, countryAt, middleOf, pinLabel, type Point } from '../../src/core/map'
 import { LANGUAGES, NATIVE_NAMES, type Lang } from '../../src/core/places'
@@ -9,6 +9,7 @@ import { countryName, WORLD } from '../../src/core/world'
 import { useTheme } from '../../src/design/theme'
 import { Button, Card, Chips, Field, Grid, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
 import { Hold, Sheet, type Act } from '../../src/features/Hold'
+import { usePortrait } from '../../src/features/Creature'
 import { PinMap, type MapPlace } from '../../src/features/PinMap'
 import { SearchBar } from '../../src/features/SearchBar'
 import { say } from '../../src/features/useSay'
@@ -30,7 +31,8 @@ export default function Maps() {
   const router = useRouter()
   const app = useApp()
   const c = useTheme()
-  const { name, avatar } = app.data.profile
+  const { name, avatar, animal } = app.data.profile
+  const face = usePortrait(animal)
   const [chosen, setChosen] = useState<Chosen>()
   const [focus, setFocus] = useState<Point & { zoom?: number }>()
   const [query, setQuery] = useState('')
@@ -64,6 +66,9 @@ export default function Maps() {
     setBusy(true); setNote('')
     try { const list = await findAddress(query.trim(), stop.signal); if (!stop.signal.aborted) setFound(list) } catch (e) { if (!stop.signal.aborted) setNote(e instanceof TypeError ? 'Address search needs a connection.' : (e as Error).message) } finally { if (job.current === stop) setBusy(false) }
   }
+  // The assistant can open the map at a place.
+  const { find: asked } = useLocalSearchParams<{ find?: string }>()
+  useEffect(() => { if (!asked) return; router.setParams({ find: undefined }); setQuery(asked); setBusy(true); void findAddress(asked).then(rows => { const f = rows[0]; if (f) open({ lat: f.lat, lon: f.lon, title: f.name, address: f.address }, 14); else setNote(`Nothing was found for “${asked}”.`) }, () => setNote('Address search needs a connection.')).finally(() => setBusy(false)) }, [asked])
   const q = query.trim().toLowerCase()
   const quick: [string, string, () => void][] = !q ? [] : [
     ...[...spots, ...posts, ...cities].filter(p => (p.title + ' ' + (p.lang ? LANGUAGES[p.lang] : '')).toLowerCase().includes(q)).map(p => [p.title, p.lang ? LANGUAGES[p.lang] : p.spot ? 'Your place' : 'Your post', () => open(p, p.lang ? 11 : 15)] as [string, string, () => void]),
@@ -124,7 +129,7 @@ export default function Maps() {
   </Card>
   const near = [...cities].sort((a, b) => +(b.lang === app.lang) - +(a.lang === app.lang))
   return <Screen title="Maps" width={1280}>
-    <PinMap tall places={markers} pin={chosen} focus={focus} top={top} card={card} me={{ name, photo: avatar }}
+    <PinMap tall places={markers} pin={chosen} focus={focus} top={top} card={card} me={{ name, photo: avatar ?? face }}
       onPlace={p => { const x = find(p); if (x) open(x, x.lang ? 11 : 15) }} onHold={setHeld} onPin={p => { if (!p) return; open({ ...p, title: 'Dropped pin' }); lookUp(p) }} />
     <Note text={note} />
     <Row><Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} /><Button icon="globe" label="Places and languages" onPress={() => router.push('/app/explore')} /></Row>

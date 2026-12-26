@@ -3,7 +3,7 @@ import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import { GlassPage } from '../src/design/GlassPage'
-import { Button, Note, Row, T, Wordmark } from '../src/design/ui'
+import { Button, Row, T, Wordmark } from '../src/design/ui'
 import { useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
 import { PINS } from '../src/motion/pins'
@@ -14,7 +14,11 @@ import { HelloTicker } from '../src/motion/Hello'
 import { Cross } from '../src/motion/Cross'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
-import { useInstall } from '../src/platform/install'
+import { ANIMALS, animalOf, REGIONS } from '../src/core/animals'
+import { Creature, Portrait } from '../src/features/Creature'
+import { InstallButton } from '../src/features/Install'
+import { callOf } from '../src/platform/calls'
+import { TIERS } from '../src/core/ladder'
 import { useApp } from '../src/state'
 
 const TOOLS = [
@@ -33,8 +37,8 @@ export default function Landing() {
   const wide = width >= 880 || (short && width >= 560)
   const pad = width < 390 ? 14 : 24
   const page = Math.min(1180, width) - pad * 2
-  const { how, install } = useInstall()
-  const [showHow, setShowHow] = useState(false)
+  const [pet, setPet] = useState('myna')
+  const [call, setCall] = useState(0)
   const [tool, setTool] = useState(0)
   const [city, setCity] = useState(-1)
   const [area, setArea] = useState('')
@@ -51,11 +55,10 @@ export default function Landing() {
     <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 12 : 16, alignItems: wide ? 'center' : 'stretch' }}>
       <View style={{ flex: wide ? 1.22 : undefined, gap: 20 }}>
         <Reveal><T kind="hero" style={wide ? { fontSize: page * .071, lineHeight: page * .074, letterSpacing: -2 } : { fontSize: Math.min(page * .135, 65), lineHeight: Math.min(page * .148, 70) }}>The world speaks.{'\n'}<T kind="hero" color={c.accent} style={{ fontSize: wide ? page * .071 : Math.min(page * .135, 65), lineHeight: wide ? page * .074 : Math.min(page * .148, 70), letterSpacing: -2 }}>Now you can, too.</T></T></Reveal>
-        <Reveal index={1}><T color={c.muted} style={{ maxWidth: 450, fontSize: wide ? 20 : 17, lineHeight: wide ? 30 : 25 }}>Understand what you hear, read the signs around you and practise what to say back.</T></Reveal>
+        <Reveal index={1}><T color={c.muted} style={{ maxWidth: 450, fontSize: wide ? 20 : 17, lineHeight: wide ? 30 : 25 }}>Understand what you hear, read the signs around you and practice what to say back.</T></Reveal>
         <Reveal index={2} style={{ gap: 12 }}>
           <Row><Button kind="primary" icon="arrow-right" label="Open Eaves" onPress={open} />
-            <Button icon="download" label="Install Eaves" onPress={() => install ? install() : setShowHow(!showHow)} /></Row>
-          {showHow && <Note text={how} />}
+            <InstallButton /></Row>
           <T kind="small">Free, with no account.</T>
         </Reveal>
       </View>
@@ -70,6 +73,18 @@ export default function Landing() {
     </View>
     <HelloTicker />
     <Reveal><Preview width={page} /></Reveal>
+    <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 20 }}>
+      <View style={{ alignItems: 'center', flex: wide ? 1 : undefined }}><Creature id={pet} size={wide ? 380 : Math.min(290, page)} call={call} onPress={() => { callOf(animalOf(pet)!); setCall(call + 1) }} /><T kind="heading">{animalOf(pet)!.name}</T><T kind="small">{animalOf(pet)!.fact}</T></View>
+      <View style={{ flex: wide ? 1 : undefined, gap: 18 }}>
+        <T kind="title" style={wide ? { fontSize: 50, lineHeight: 54 } : undefined}>Learn with an animal that has a voice</T>
+        <T color={c.muted}>Pick one from your part of the world. Drag it to turn it, tap it to hear it.</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{REGIONS.map(r => { const a = ANIMALS.find(x => x.region === r && x.id !== 'koel')!; return <Pressable key={r} accessibilityRole="button" accessibilityLabel={`${a.name}, ${r}`} aria-pressed={pet === a.id} onPress={() => { setPet(a.id); callOf(a); setCall(call + 1) }} style={{ borderRadius: 38, padding: 3, borderWidth: 2, borderColor: pet === a.id ? c.action : 'transparent' }}><Portrait id={a.id} size={62} /></Pressable> })}</View>
+      </View>
+    </View>
+    <View style={{ gap: 18 }}>
+      <Row style={{ justifyContent: 'space-between' }}><T kind="title">Forty levels, three hearts</T><Button icon="zap" label="Play level 1" onPress={() => router.push('/app/challenges')} /></Row>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{TIERS.map((t, i) => <View key={t.name} style={{ flexGrow: 1, flexBasis: wide ? 0 : '46%', minHeight: 130, borderRadius: 18, padding: 18, justifyContent: 'space-between', backgroundColor: ['#57CC99', '#38A3A5', '#22577A', '#123B5D'][i] }}><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>Levels {i * 10 + 1} to {i * 10 + 10}</T><View><T kind="heading" color={i ? '#fff' : '#06281C'}>{t.name}</T><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>{t.about}</T></View></View>)}</View>
+    </View>
     <View>
       {TOOLS.map(([name, text], i) => <Reveal key={name} index={i} style={{ borderTopWidth: 1, borderColor: c.line }}>
         <Pressable accessibilityRole="button" accessibilityLabel={name} aria-expanded={tool === i} accessibilityState={{ expanded: tool === i }} onPress={() => setTool(tool === i ? -1 : i)}

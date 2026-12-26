@@ -1,6 +1,9 @@
+import { isGender, isVoice, type Gender } from './voices'
 import type { Term } from '../providers/sarvam'
 import type { Said, Scene } from '../content/phrases'
 import type { Beta, Hearing } from './learn'
+import { isAnimal } from './animals'
+import type { Climb } from './ladder'
 import { isLang, PLACES, type Lang } from './places'
 
 export type Mode = 'recognise' | 'produce'
@@ -21,6 +24,12 @@ export interface Profile {
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
   /** A small photo kept on this device. */
   avatar?: string
+  /** The animal shown when there is no photo. Shared with posts and scores. */
+  animal?: string
+  /** Only sorts the list of voices. Never sent anywhere. */
+  gender?: Gender
+  /** The Sarvam voice that reads aloud. */
+  voice?: string
   /** Random secret that proves a public handle is yours. Made only when you first share. */
   account?: string
 }
@@ -44,11 +53,13 @@ export interface Data {
   spots: Spot[]
   /** Sign letters the camera check has accepted. */
   signs: string[]
+  /** Challenge levels, points and stars, by language. */
+  ladder: Record<string, Climb>
 }
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
-  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [],
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [], ladder: {},
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -81,6 +92,9 @@ export function parseData(json: string | null): Data | null {
   const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter(isLang) : []
   profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
   if (profile.avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar)) delete profile.avatar
+  if (profile.animal && !isAnimal(profile.animal)) delete profile.animal
+  if (!isGender(profile.gender)) delete profile.gender
+  if (!isVoice(profile.voice)) delete profile.voice
   if (profile.account && !/^[a-f0-9]{48}$/.test(profile.account)) delete profile.account
   if (typeof profile.native !== 'string') profile.native = ''
   profile.also = Array.isArray(profile.also) ? [...new Set(profile.also.filter(k => typeof k === 'string' && k !== profile.native))] : []
@@ -100,6 +114,7 @@ export function parseData(json: string | null): Data | null {
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
     signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$/.test(s)))],
+    ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, 40) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),
   }
 }

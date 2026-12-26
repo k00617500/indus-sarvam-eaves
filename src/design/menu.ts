@@ -8,9 +8,9 @@ export interface Group { name: string; icon: Icon; places: Place[] }
 export const GROUPS: Group[] = [
   { name: 'Discover', icon: 'compass', places: [
     { path: '/app', label: 'Home', icon: 'home' }, { path: '/app/listen', label: 'Listen', icon: 'mic' },
-    { path: '/app/scan', label: 'Scan', icon: 'camera' }, { path: '/app/translate', label: 'Translate', icon: 'repeat' }] },
+    { path: '/app/scan', label: 'Scan', icon: 'camera' }, { path: '/app/translate', label: 'Translate', icon: 'repeat' }, { path: '/app/assistant', label: 'Assistant', icon: 'message-square' }] },
   { name: 'Learn', icon: 'book-open', places: [
-    { path: '/app/learn', label: 'Practise', icon: 'book-open' }, { path: '/app/phrasebook', label: 'Phrasebook', icon: 'bookmark' },
+    { path: '/app/learn', label: 'Practice', icon: 'book-open' }, { path: '/app/phrasebook', label: 'Phrasebook', icon: 'bookmark' },
     { path: '/app/signs', label: 'Signs', icon: 'thumbs-up' },
     { path: '/app/progress', label: 'Progress', icon: 'bar-chart-2' }] },
   { name: 'Maps', icon: 'map', places: [

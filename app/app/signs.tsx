@@ -67,7 +67,7 @@ export default function Signs() {
             {done ? <Button icon="rotate-ccw" label="Spell it again" onPress={() => { setAt(0); fresh() }} /> : signCamera && <Button kind="primary" icon="camera" label="Check with the camera" onPress={() => setLive(true)} />}
           </View>}
         {live && !done && <View accessibilityLiveRegion="polite" style={{ minHeight: 52 }}>
-          {moves ? <T>{letter} is drawn in the air. The camera check reads still hands only, so practise this one yourself.</T>
+          {moves ? <T>{letter} is drawn in the air. The camera check reads still hands only, so practice this one yourself.</T>
             : right ? <T kind="strong" color={c.accent}>That reads as {letter}.</T>
               : seen ? <T>{seen.share >= SURE ? `Reads as ${seen.letter}, ${Math.round(seen.share * 100)}% sure.` : 'Not clear yet.'} {seen.tip && (seen.tip.endsWith('…') ? seen.tip : `Check your ${seen.tip}.`)}</T>
                 : <T color={c.muted}>Show one hand to the camera.</T>}

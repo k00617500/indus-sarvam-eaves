@@ -6,6 +6,7 @@ import { LANGUAGES } from '../../src/core/places'
 import { Glyph, type Icon } from '../../src/design/Glyph'
 import { GROUPS, groupOf, toggleMenu } from '../../src/design/menu'
 import { sans, useTheme } from '../../src/design/theme'
+import { AssistantButton } from '../../src/features/AssistantButton'
 import { Mark, T, useLayout } from '../../src/design/ui'
 import { PlayerBar } from '../../src/features/Player'
 import { Avatar } from '../../src/features/Avatar'
@@ -106,7 +107,7 @@ export default function Shell() {
       {!side && <T kind="label" color={on ? c.ink : c.muted} style={{ fontSize: 11, lineHeight: 15 }}>{g.name}</T>}
     </Pressable>
   })
-  const { avatar, handle, name } = app.data.profile
+  const { avatar, animal, handle, name } = app.data.profile
   return (
     <View style={{ flex: 1, flexDirection: side ? 'row' : 'column', gap: side ? 12 : 0, padding: side ? 12 : 0, backgroundColor: side ? c.page : c.bg }}>
       {side && <View style={{ width: 68, backgroundColor: c.panel, borderRadius: 24, paddingVertical: 10, justifyContent: 'space-between', alignItems: 'stretch' }}>
@@ -116,13 +117,14 @@ export default function Shell() {
         </View>
         {roomy && <View style={{ alignItems: 'center', gap: 8 }}>
           {!full && <Pressable accessibilityRole="button" accessibilityLabel="Show the page list" onPress={toggleMenu} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Glyph name="sidebar" size={18} color={c.muted} /></Pressable>}
-          <Pressable accessibilityRole="link" accessibilityLabel="Your profile" onPress={() => router.navigate('/app/settings')} style={{ padding: 2 }}><Avatar uri={avatar} name={handle || name || 'You'} size={42} /></Pressable>
+          <Pressable accessibilityRole="link" accessibilityLabel="Your profile" onPress={() => router.navigate('/app/settings')} style={{ padding: 2 }}><Avatar uri={avatar} animal={animal} name={handle || name || 'You'} size={42} /></Pressable>
         </View>}
       </View>}
       {full && <Pages path={path} />}
       <View style={{ flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: side ? 24 : 0, backgroundColor: side ? c.panel : c.bg }}>
         {app.storageError ? <T kind="small" color={c.danger} center>{app.storageError}</T> : null}
         <Page key={path} from={before.current.from}><Slot /></Page>
+        {path !== '/app/assistant' && <AssistantButton />}
         <PlayerBar />
       </View>
       {!side && <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingVertical: 4 }}>

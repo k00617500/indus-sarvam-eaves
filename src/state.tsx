@@ -5,6 +5,7 @@ import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core
 import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from './core/learn'
 import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
+import { setVoice } from './core/voices'
 import { sampleData } from './core/sample'
 import { forgetOwn } from './features/myVoice'
 import { player } from './features/tracks'
@@ -38,6 +39,7 @@ function useStore() {
   }, [])
   useEffect(() => { if (data && canSave) void saveData(JSON.stringify(data)).catch(() => setStorageError('Could not save your progress.')) }, [data, canSave])
 
+  setVoice(data?.profile.voice)
   useEffect(() => { if (data) setSound(data.sound) }, [data?.sound])
 
   const belief = useMemo(() => data ? believe(PLACES[data.profile.place] ?? {}, LANGS, data.heard) : [], [data?.profile.place, data?.heard])
@@ -76,7 +78,7 @@ function useStore() {
     dueCount: PHRASES.filter(p => due(p.id)).length,
     streak: streak([...new Set(data.attempts.map(a => dayKey(a.at)))], dayKey(Date.now())),
     /** An answer given after a reveal is recorded but never counts as remembering it. */
-    practise(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false, picked?: string) {
+    practice(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false, picked?: string) {
       update(d => {
         const k = `${lang}:${id}:${mode}`, at = Date.now()
         const was = d.skills[k] ?? { p: BKT.start, tries: 0, last: 0, v: BKT.version }

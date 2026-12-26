@@ -83,12 +83,16 @@ export interface Reports {
   sarvam?: { transcript: string; code: string; sure: number } | null
   /** Gemini, which hears many more languages. */
   gemini?: { transcript: string; languages: { code: string; confidence: number }[] } | null
+  /** Sarvam Prism: a probability for each Indian language and English, judged from the words. Asked only in close cases. */
+  prism?: Record<string, number> | null
+  /** Sarvam's own language check on the words. */
+  check?: string
 }
 const SAARAS = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN', 'od-IN', 'en', 'as-IN', 'ur-IN', 'ne-IN', 'kok-IN', 'ks-IN', 'sd-IN', 'sa-IN', 'sat-IN', 'mni-IN', 'brx-IN', 'mai-IN', 'doi-IN'])
 export const heardBySarvam = (code: string) => SAARAS.has(code)
 
 /** Weighs every opinion. The shares add up to 1, and two that disagree leave a low share for the winner. */
-export async function decideLanguage({ sarvam, gemini }: Reports): Promise<Guess[]> {
+export async function decideLanguage({ sarvam, gemini, prism, check }: Reports): Promise<Guess[]> {
   const votes = new Map<string, number>()
   const vote = (code: string, weight: number) => { if (code && weight > 0) votes.set(code, (votes.get(code) ?? 0) + weight) }
   const words = gemini?.transcript || sarvam?.transcript || ''
@@ -103,6 +107,12 @@ export async function decideLanguage({ sarvam, gemini }: Reports): Promise<Guess
     const own = first && !gemini ? read.find(g => g.code === code)?.share ?? 0 : 1
     const other = gemini?.languages[0] && !SAARAS.has(sameCode(gemini.languages[0].code))
     vote(code, sarvam.sure * (other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
+  }
+  // These two know Indian languages and English only, so they speak up only when the answer is already one of those.
+  const best = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
+  if (SAARAS.has(best)) {
+    for (const [code, p] of Object.entries(prism ?? {})) vote(sameCode(code), .8 * Math.max(0, Math.min(1, p)))
+    if (check) vote(sameCode(check), .5)
   }
   const sum = [...votes.values()].reduce((a, b) => a + b, 0)
   return [...votes].map(([code, v]) => ({ code, share: v / sum })).sort((a, b) => b.share - a.share).slice(0, 5)

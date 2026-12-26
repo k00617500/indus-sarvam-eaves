@@ -15,6 +15,8 @@ import { LanguagePicker } from '../../src/features/LanguagePicker'
 import { Player } from '../../src/features/Player'
 import { errorText, say, speechOf } from '../../src/features/useSay'
 import { OCR_PACKS, ocrSupported, readText } from '../../src/platform/ocr'
+import { SAMPLES } from '../../src/core/samples'
+import { drawSample } from '../../src/platform/samples'
 import { copyText } from '../../src/platform/share'
 import { scanPage, see, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
@@ -48,6 +50,7 @@ export default function Scan() {
   const [progress, setProgress] = useState<number | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
   const [width, setWidth] = useState(0)
   const job = useRef<AbortController>(undefined)
   useEffect(() => () => job.current?.abort(), [])
@@ -65,23 +68,23 @@ export default function Scan() {
       use({ uri: a.uri, width: a.width, height: a.height })
     } catch { setError('Could not open that picture.') }
   }
-  const use = (shot: Shot) => { reset(); setLive(false); setPhoto(shot); void read(shot) }
+  const use = (shot: Shot) => { setNote(''); reset(); setLive(false); setPhoto(shot); void read(shot) }
   async function turnPhoto() {
     reset()
     const out = await (await ImageManipulator.manipulate(photo!.uri).rotate(90).renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: .92 })
     setPhoto({ uri: out.uri, width: out.width, height: out.height })
   }
-  async function read(shot = photo) {
+  async function read(shot = photo, how = mode, pack = script) {
     if (!shot) return
     reset()
     const stop = job.current = new AbortController(), gone = () => stop.signal.aborted
     setBusy('Finding text…')
     try {
       let found: Block[], source: string, scene = ''
-      if (mode === 'offline') {
+      if (how === 'offline') {
         setProgress(0)
-        const rows = await readText(shot.uri, script, p => { if (!gone()) setProgress(p) }, stop.signal)
-        found = rows.map(r => ({ box: r.box, text: r.text, code: script.code || 'und', sure: null, clear: r.confidence >= .8, translation: '' })); source = script.model ? 'Read on this device by PaddleOCR' : 'Read on this device by Tesseract'
+        const rows = await readText(shot.uri, pack, p => { if (!gone()) setProgress(p) }, stop.signal)
+        found = rows.map(r => ({ box: r.box, text: r.text, code: pack.code || 'und', sure: null, clear: r.confidence >= .8, translation: '' })); source = pack.model ? 'Read on this device by PaddleOCR' : 'Read on this device by Tesseract'
       } else {
         const ctx = ImageManipulator.manipulate(shot.uri)
         if (Math.max(shot.width, shot.height) > 1600) ctx.resize(shot.width > shot.height ? { width: 1600 } : { height: 1600 })
@@ -91,7 +94,7 @@ export default function Scan() {
         if (!jpeg.base64 || jpeg.base64.length > 1_890_000) throw new Error('This photo is too detailed to send. Crop it around the words and try again.')
         if (gone()) return
         const data = 'data:image/jpeg;base64,' + jpeg.base64
-        if (mode === 'page') {
+        if (how === 'page') {
           const out = await scanPage(data)
           found = out.text.trim() ? [{ box: null, text: out.text, code: out.language, sure: null, clear: out.clear, translation: '' }] : []; source = 'Read by Sarvam Document AI'
         } else {
@@ -101,11 +104,17 @@ export default function Scan() {
         }
       }
       if (gone()) return
-      const likely = mode === 'offline' ? script.likely : undefined, checked = (await Promise.all(found.map(settle))).map(b => (likely && !nameOf(b.code) ? { ...b, code: likely, sure: null, unsure: true } : b))
+      const likely = how === 'offline' ? pack.likely : undefined, checked = (await Promise.all(found.map(settle))).map(b => (likely && !nameOf(b.code) ? { ...b, code: likely, sure: null, unsure: true } : b))
       if (gone()) return
       if (!checked.length) throw new Error('No readable text was found. Move closer, hold the camera straight and use good light.')
       setBlocks(checked); setAbout(scene); setBy(source)
-    } catch (e) { if (!gone()) setError(errorText(e)) } finally { if (job.current === stop) { setBusy(''); setProgress(null) } }
+    } catch (e) {
+      if (gone()) return
+      // With no service or no connection, the reader on this device takes over by itself.
+      const status = (e as { status?: number }).status
+      if (how === 'scene' && ocrSupported && (status === 503 || status === 0)) { setMode('offline'); setNote(`${errorText(e)} Reading on this device instead, as ${pack.label}. Change the writing below if that is wrong.`); return void read(shot, 'offline', pack) }
+      setError(errorText(e))
+    } finally { if (job.current === stop) { setBusy(''); setProgress(null) } }
   }
   const change = (i: number, part: Partial<Block>) => setBlocks(b => b?.map((x, k) => (k === i ? { ...x, ...part } : x)) ?? null)
   async function explain(i: number, code = blocks![i]!.code) {
@@ -120,6 +129,11 @@ export default function Scan() {
       if (fresh()) setBlocks(all => all?.map((x, k) => (k === i && x.text === b.text ? { ...x, code, translation } : x)) ?? null)
     } catch (e) { if (fresh()) setError(errorText(e)) } finally { if (fresh()) setBusy('') }
   }
+  async function sample(id: string, kind: string) {
+    const shot = await drawSample(id), pack = OCR_PACKS.find(p => p.id === kind) ?? OCR_PACKS[0]!
+    if (!shot) return
+    setNote(''); reset(); setLive(false); setPhoto(shot); setScript(pack); void read(shot, mode === 'page' ? 'scene' : mode, pack)
+  }
   const now = blocks?.[chosen]
   const height = photo && width ? Math.min(460, width * photo.height / photo.width) : 0, wide = photo && height ? height * photo.width / photo.height : 0
   return <Screen width={1080} title="Scan">
@@ -128,7 +142,6 @@ export default function Scan() {
         {!blocks || !now ? <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}><T kind="heading" color={c.muted}>{busy || 'What it says appears here'}</T><T kind="small">Each sign, label or paragraph gets its own box, language and translation.</T></View> : <>
           <Row style={{ justifyContent: 'space-between' }}><T kind="label">{blocks.length === 1 ? 'Text found' : `Text ${chosen + 1} of ${blocks.length}`}</T><T kind="small">{busy}</T></Row>
           <Row><T kind="heading">{nameOf(now.code) ?? 'Language unclear'}</T>{now.sure !== null && <T kind="small">{now.sure >= .95 ? 'very likely' : `${Math.round(now.sure * 100)}% likely`}</T>}</Row>
-          {(!now.clear || now.unsure || (now.sure !== null && now.sure < .6)) && <Note bad text={!now.clear ? 'Some letters are hard to read. Compare with the photo.' : 'The language is not certain. Change it below if it is wrong.'} />}
           <Field label="Exact words in the photo" value={now.text} multiline maxLength={1000} onChangeText={text => change(chosen, { text, translation: '' })} />
           {!!now.translation && now.code !== to && <><T kind="label">{nameOf(to)}</T><T style={{ fontSize: 20, lineHeight: 30 }}>{now.translation}</T><Player track={speechOf(now.translation, to)} /></>}
           <Row>
@@ -138,13 +151,13 @@ export default function Scan() {
             <Button icon="repeat" label="Open in Translate" onPress={() => { handOff(now.text.trim(), nameOf(now.code) ? now.code : 'unknown'); router.push('/app/translate') }} />
           </Row>
           {picking === 'fix' ? <LanguagePicker label="What language is this?" value={now.code} onPick={code => { setPicking(''); change(chosen, { code, sure: null, unsure: false }); void explain(chosen, code) }} onClose={() => setPicking('')} /> : <Button kind="plain" label="Wrong language" onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
-          <T kind="small">{by}. AI can misread. Check it against the photo.</T>
+          <T kind="small">{by}</T>
         </>}
       </Card>}>
       <Card style={{ flexGrow: 1, minHeight: 380, justifyContent: 'space-between' }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">{live ? 'Point at the words' : photo ? 'Your photo' : 'Photo reader'}</T>{mode !== 'offline' && <Button icon="chevron-down" label={`Into ${nameOf(to)}`} onPress={() => setPicking(picking === 'to' ? '' : 'to')} />}</Row>
         {picking === 'to' && <LanguagePicker label="Translate into" value={to} onPick={l => { turn.current++; if (blocks) setBusy(''); setTo(l); setPicking(''); setBlocks(b => b?.map(x => ({ ...x, translation: '' })) ?? null) }} onClose={() => setPicking('')} />}
-        {live ? <Camera onShot={use} onClose={() => setLive(false)} /> : photo ? <View key="photo" onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 120, alignItems: 'center' }}>
+        {live ? <Camera onShot={use} onClose={() => setLive(false)} onChoose={() => void pick(false)} /> : photo ? <View key="photo" onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 120, alignItems: 'center' }}>
           {!!height && <View {...{ dataSet: busy && !blocks ? { scan: 'on' } : {} }} style={{ width: wide, height, borderRadius: 10, overflow: 'hidden' }}>
             <Image source={{ uri: photo.uri }} accessibilityLabel="Your photo" style={{ width: wide, height }} />
             {blocks?.map((b, i) => b.box && <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${nameOf(b.code) ?? 'Unclear language'}: ${b.text.slice(0, 60)}`} accessibilityState={{ selected: i === chosen }} onPress={() => setChosen(i)}
@@ -152,7 +165,8 @@ export default function Scan() {
               <View style={{ position: 'absolute', left: -1, top: b.box[1]! * height > 24 ? -22 : 0, backgroundColor: COLORS[i % COLORS.length], paddingHorizontal: 5, borderRadius: 3 }}><T kind="label" lines={1} color="#0B0C10" style={{ fontSize: 12, lineHeight: 18 }}>{i + 1}{i === chosen || blocks.length < 4 ? ` ${nameOf(b.code) ?? '?'}${b.sure !== null && b.sure < .95 ? ` ${Math.round(b.sure * 100)}%` : ''}` : ''}</T></View>
             </Pressable>)}
           </View>}
-        </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><T center color={c.muted}>Signs, menus, labels, forms. Several languages in one photo are fine.</T></View>}
+        </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><View style={{ gap: 14, alignSelf: 'stretch' }}><T center color={c.muted}>Signs, menus, labels, forms. Several languages in one photo are fine.</T>
+          {ocrSupported && <><T kind="small" center>No sign nearby? Try one of these.</T><View style={{ flexDirection: 'row', gap: 8 }}>{SAMPLES.map(s => <Button key={s.id} label={`${s.title}, ${s.about}`} onPress={() => void sample(s.id, s.script)} style={{ flex: 1, minHeight: 64, paddingHorizontal: 8 }} />)}</View></>}</View></View>}
         {!live && <Row style={{ justifyContent: 'center' }}>
           <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setPhoto(undefined); setLive(true) } else void pick(true) }} />
           <Button icon="image" label="Choose photo" disabled={!!busy && !blocks} onPress={() => void pick(false)} />
@@ -160,14 +174,15 @@ export default function Scan() {
         </Row>}
         {photo && !blocks && !live && <Button kind="primary" label={busy || 'Read the photo'} disabled={!!busy} onPress={() => void read()} />}
         {progress !== null && <Bar value={progress} label="Reading progress" />}
+        <Note text={note} />
         <Note text={error} bad />
         <Row style={{ justifyContent: 'center' }}>
-          {([['scene', 'Signs and scenes'], ['page', 'Full page'], ...(ocrSupported ? [['offline', 'Offline']] : [])] as [typeof mode, string][]).map(([m, l]) => <Button key={m} label={l} selected={mode === m} disabled={!!busy} onPress={() => { reset(); setMode(m) }} />)}
+          {([['scene', 'Signs and scenes'], ['page', 'Full page'], ...(ocrSupported ? [['offline', 'Offline']] : [])] as [typeof mode, string][]).map(([m, l]) => <Button key={m} label={l} selected={mode === m} disabled={!!busy} onPress={() => { setNote(''); reset(); setMode(m) }} />)}
         </Row>
         {mode === 'offline' && picking !== 'script' && <Button icon="chevron-down" label={`Writing: ${script.label}`} disabled={!!busy} onPress={() => setPicking('script')} style={{ alignSelf: 'center' }} />}
         {mode === 'offline' && picking === 'script' && <Chips>{OCR_PACKS.map(p => <Button key={p.id} label={p.label} selected={script.id === p.id} disabled={!!busy} onPress={() => { reset(); setScript(p) }} />)}</Chips>}
         {mode === 'offline' && <Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} style={{ alignSelf: 'center' }} />}
-        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy. Google may use it to improve its products, so leave out private papers and faces.'}</T>
+        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy.'}</T>
       </Card>
     </Columns>
     {blocks && blocks.length > 1 && <Card>

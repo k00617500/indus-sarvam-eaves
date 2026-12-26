@@ -60,7 +60,7 @@ export function curve(attempts: Attempt[], span = 10) {
 }
 
 const HOUR = 3_600_000
-/** How recall holds up as the gap since the same phrase was last practised grows. */
+/** How recall holds up as the gap since the same phrase was last practiced grows. */
 export function forgetting(attempts: Attempt[]) {
   const steps: [string, number][] = [['Same hour', HOUR], ['Same day', 24 * HOUR], ['1 to 3 days', 72 * HOUR], ['4 to 7 days', 168 * HOUR], ['Over a week', Infinity]]
   const last = new Map<string, number>(), groups = steps.map(() => [] as Attempt[])

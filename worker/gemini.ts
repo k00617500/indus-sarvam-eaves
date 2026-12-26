@@ -10,7 +10,7 @@ const shape = (properties: object) => ({ type: 'OBJECT', properties, required: O
 export const hasGemini = () => !!process.env.GEMINI_KEY
 async function post(path: string, body: object, ms: number) {
   const r = await fetch(HOST + path, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ms), headers: { 'x-goog-api-key': process.env.GEMINI_KEY!, 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  if (!r.ok) throw new Error(r.status === 403 && /paid|tier|billing/i.test(await r.text().catch(() => '')) ? 'gemini plan' : 'gemini ' + r.status)
+  if (!r.ok) throw new Error('gemini ' + r.status)
   return r.json()
 }
 /** Asks for JSON in a fixed shape. The second model is tried when the first is busy or answers badly. */
@@ -56,10 +56,10 @@ export async function see(data: string, to: string): Promise<Seen> {
   }) }
 }
 
-/** Reads text aloud. `voice` is a built-in voice, or the key of the person's own enrolled voice. */
+/** Reads text aloud in a built-in voice. */
 export async function speak(text: string, to: string, voice = 'Kore'): Promise<string> {
   let last: unknown
-  for (const model of voice.startsWith('voicekey_') ? [VOICES[1]!] : VOICES) try {
+  for (const model of VOICES) try {
     const out = await post('interactions', { model, input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: `Natural, clear and friendly, spoken in ${nameOf(to)}` }] }] }],
       response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice }] } }, 40_000) as { steps?: { type: string; content?: { type: string; data?: string }[] }[] }
     const audio = (out.steps ?? []).filter(s => s.type === 'model_output').flatMap(s => s.content ?? []).find(c => c.type === 'audio')?.data
@@ -67,13 +67,4 @@ export async function speak(text: string, to: string, voice = 'Kore'): Promise<s
     return audio
   } catch (e) { last = e }
   throw last
-}
-
-/** Makes a key for the person's own voice. Google checks that the consent sentence is spoken by the same person, and nothing is stored there. */
-export async function enrol(sample: string, consent: string): Promise<string> {
-  const wav = (data: string) => ({ mime_type: 'audio/wav', data })
-  const out = await post('voices', { store: false, voice: { model: VOICES[1], type: 'replicated', replicated: { source_audio: wav(sample), consent_audio: wav(consent) } } }, 45_000) as { key?: string; voice?: { key?: string } }
-  const key = out.key ?? out.voice?.key
-  if (!key?.startsWith('voicekey_')) throw new Error('gemini voice')
-  return key
 }

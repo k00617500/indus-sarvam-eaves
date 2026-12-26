@@ -21,7 +21,7 @@ import { Recorder } from '../../src/features/Recorder'
 import { errorText, speechOf, useSay } from '../../src/features/useSay'
 import { copyText } from '../../src/platform/share'
 import { dropItem, saveItem } from '../../src/platform/storage'
-import { hear, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
+import { decide, hear, identifyOnline, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Result { native: string; roman: string; english: string; guesses: Guess[]; code: string; parts: Piece[]; at: number; by: string }
@@ -60,7 +60,14 @@ export default function Listen() {
       const heard = await hear(sound, told === 'auto' ? 'unknown' : told, stop.signal)
       if (!fresh()) return
       if (!(heard.gemini?.transcript || heard.sarvam?.transcript)?.trim()) throw new Error('No clear speech came through. Move closer and record again.')
-      const guesses = await decideLanguage(heard)
+      let guesses = await decideLanguage(heard)
+      const words = (heard.sarvam?.transcript || heard.gemini?.transcript || '').trim()
+      // A close call gets a second opinion from Sarvam Prism and Sarvam's language check.
+      if (told === 'auto' && guesses[0] && guesses[0].share < .8 && heardBySarvam(guesses[0].code) && words.split(/\s+/).length > 2) {
+        const [prism, check] = await Promise.all([decide(words).then(d => d.language.probabilities, () => null), identifyOnline(words).catch(() => '')])
+        if (!fresh()) return
+        guesses = await decideLanguage({ ...heard, prism, check })
+      }
       const code = told !== 'auto' ? told : guesses[0]?.code ?? 'en'
       // Sarvam writes Indian languages best. For the rest its spelling is only a guess, so Gemini's is used.
       const split = heard.gemini?.segments.map(s => ({ text: s.text, code: sameCode(s.code) })).filter(s => s.text.trim()) ?? []
@@ -118,7 +125,6 @@ export default function Listen() {
           <Row style={{ justifyContent: 'space-between' }}><T kind="label">{settled ? 'Language' : 'Likely language'}</T>{!!busy && <T kind="small">{busy}</T>}</Row>
           <T kind="title">{nameOf(result.code) ?? result.code}</T>
           {sure !== undefined && !settled && <Row><Bar value={sure} label="How far the checks agree" /><T kind="small">{Math.round(sure * 100)}% agreement</T></Row>}
-          {!settled && sure !== undefined && sure < SURE && <Note bad text="Not certain. Short, noisy or mixed speech is hard. Pick the right language below, or record a little longer." />}
           {!settled && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
           {result.parts.length ? <View style={{ gap: 6 }}>{result.parts.map((p, i) => <View key={i}><T kind="small">{nameOf(p.code) ?? p.code}</T><T kind="script" style={{ fontSize: 22, lineHeight: 32 }}>{p.text}</T></View>)}</View> : <T kind="script" style={{ fontSize: 24, lineHeight: 36 }}>{result.native}</T>}
           {!!result.roman && result.roman !== result.native && <T kind="small">{result.roman}</T>}
@@ -131,13 +137,13 @@ export default function Listen() {
           {!settled && <><T kind="small">Wrong language? Tap the right one and it is heard again.</T>
             <Row><Button icon="check" label="It is right" onPress={() => { setSettled(true); learn(result.code) }} />{others.map(l => <Button key={l} label={`${nameOf(l)}${result.guesses.some(g => g.code === l) ? ` ${Math.round(result.guesses.find(g => g.code === l)!.share * 100)}%` : ''}`} disabled={!!busy} onPress={() => correct(l)} />)}</Row></>}
           {picking === 'fix' ? <LanguagePicker label="What language was it?" value={result.code} onPick={correct} onClose={() => setPicking('')} /> : <Button kind="plain" label="Choose another language" disabled={!!busy} onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
-          {!!result.by && <T kind="small">Written by {result.by}. It can be wrong.</T>}
+          {!!result.by && <T kind="small">Written by {result.by}.</T>}
         </>}
       </Card>}>
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">Voice recorder</T><Button icon="chevron-down" label={hint === 'auto' ? 'Detect language' : nameOf(hint)!} onPress={() => setPicking(picking === 'hint' ? '' : 'hint')} /></Row>
         {picking === 'hint' && <LanguagePicker label="What will you record?" detect="Detect the language" value={hint} onPick={l => { setHint(l); setPicking('') }} onClose={() => setPicking('')} />}
-        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam and Google to write it down. Google may use it to improve its products, so keep private talk out. Eaves stores the recording only on this device.'} />
+        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam and Google to write it down.'} />
         {clip && !!error && <Button icon="refresh-cw" kind="primary" label="Retry" disabled={!!busy} onPress={() => void understand(clip, hint)} />}
         <Note text={error} bad />
       </Card>

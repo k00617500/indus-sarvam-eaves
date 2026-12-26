@@ -1,5 +1,6 @@
 import { nameOf } from '../core/languages'
-import { sarvamCode } from '../core/support'
+import { canVoice, sarvamCode } from '../core/support'
+import { chosenVoice, voiceName } from '../core/voices'
 import { tts } from '../providers/sarvam'
 import { canMine, ownMade, sayMine } from './myVoice'
 import { playTrack, type Loaded, type Track } from './tracks'
@@ -7,14 +8,14 @@ import { playTrack, type Loaded, type Track } from './tracks'
 const cache = new Map<string, Loaded>()
 const keep = (id: string, value: Loaded) => { cache.set(id, value); if (cache.size > 40) cache.delete(cache.keys().next().value!); return value }
 /** Text read aloud: the person's own voice when it is on, then a standard voice, then the device itself. It always says which. */
-export function speechOf(text: string, lang: string, standard = false): Track {
-  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' + ownMade() : 'std'}|${lang}|${text}`
+export function speechOf(text: string, lang: string, standard = false, voice = chosenVoice()): Track {
+  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' + ownMade() : 'std' + voice}|${lang}|${text}`
   return { id, title: text, load: async () => {
     const old = cache.get(id)
     if (old) return old
     let missed = ''
     if (mine) try { return keep(id, { sound: { base64: await sayMine(text, lang) }, note: 'Your voice, made by AI' }) } catch { missed = 'Your voice did not work this time. ' }
-    try { return keep(id, { sound: { base64: await tts(text, sarvamCode(lang)) }, note: missed + 'Standard AI voice' }) }
+    try { return keep(id, { sound: { base64: await tts(text, sarvamCode(lang), voice) }, note: missed + (voice && (lang === 'en-IN' || canVoice(lang)) ? voiceName(voice) + ', AI voice by Sarvam' : 'Standard AI voice') }) }
     catch (e) {
       // Offline, or over the daily limit: the device can still read many languages.
       return { device: { text, lang }, note: `${missed}Voice on this device. ${e instanceof Error ? e.message : ''}`.trim() }

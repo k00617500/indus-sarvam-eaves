@@ -105,7 +105,7 @@ function Recall({ scene }: { scene: Scene }) {
   const move = () => { cancelRec.current(); turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
   const answer = (correct: boolean, how: string) => {
     play(correct ? 'right' : 'wrong')
-    app.practise(phrase.id, 'produce', correct, scene, revealed || hinted)
+    app.practice(phrase.id, 'produce', correct, scene, revealed || hinted)
     setNote(`${how} ${correct ? (revealed || hinted ? 'Noted. It does not count as remembered because you peeked.' : 'Well done.') : 'It will come back.'} Answer: ${line.roman}`)
     move()
   }
@@ -164,7 +164,7 @@ function Choose({ scene }: { scene: Scene }) {
       <T kind="script">{line.native}</T>
       <T kind="small">{line.roman}</T>
       {q.options.map(o => <Button key={o.id} label={o.en} selected={!!picked && o.id === q.right.id} kind={picked === o.id && o.id !== q.right.id ? 'danger' : 'quiet'}
-        onPress={() => { if (picked) return; setPicked(o.id); play(o.id === q.right.id ? 'right' : 'wrong'); app.practise(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id) }} />)}
+        onPress={() => { if (picked) return; setPicked(o.id); play(o.id === q.right.id ? 'right' : 'wrong'); app.practice(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id) }} />)}
       {picked ? <><Note text={picked === q.right.id ? 'Correct.' : `Not quite. It means “${q.right.en}”.`} />
         <Button kind="primary" label="Next" onPress={next} /></> : null}
     </Card>
@@ -186,7 +186,7 @@ function Match({ scene }: { scene: Scene }) {
     if (!chosen) return
     if (id === chosen) {
       // The last pair is forced, so it is not recorded at all.
-      if (solved.length < board.left.length - 1) app.practise(id, 'recognise', !missed.includes(id), scene)
+      if (solved.length < board.left.length - 1) app.practice(id, 'recognise', !missed.includes(id), scene)
       play(solved.length === board.left.length - 1 ? 'done' : 'right')
       setSolved([...solved, id]); setNote('Matched.')
     } else { play('wrong'); setMissed([...missed, chosen]); setNote('Not that one.') }
@@ -229,7 +229,7 @@ function Cards({ scene }: { scene: Scene }) {
     last.current = Date.now()
     // A self-grade after seeing the meaning is practice, never recall.
     play(at + 1 === deck.length ? 'done' : knew ? 'right' : 'flip')
-    app.practise(card.id, 'recognise', knew, scene, seen)
+    app.practice(card.id, 'recognise', knew, scene, seen)
     setKnown(known + +knew); setAt(at + 1); setFlipped(false); setSeen(false)
   }
   return <>
@@ -279,7 +279,7 @@ function Test({ scene }: { scene: Scene }) {
     <T kind="script">{line.native}</T>
     <T kind="small">{line.roman}</T>
     {q.options.map(o => <Button key={o.id} label={o.en} onPress={() => {
-      app.practise(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id)
+      app.practice(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id)
       setPicks([...picks, o.id])
     }} />)}
   </Card>

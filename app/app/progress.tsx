@@ -26,7 +26,7 @@ export default function Progress() {
   const language = LANGUAGES[app.lang]
   const facts = {
     title: title.trim() || `I am learning ${language}`,
-    lines: [`${app.introduced} phrases practised`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
+    lines: [`${app.introduced} phrases practiced`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
   }
   /** `part` lights that share of the dots along the bottom. */
   const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number, sub: string) => <Card key={label} tone={tone} style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minWidth: 0, height: 172, padding: content < 420 ? 14 : 20, justifyContent: 'space-between' }}>
@@ -73,7 +73,6 @@ export default function Progress() {
             {untried.length > 0 && <T kind="small">Not tried yet: {untried.map(r => SCENES[r.s]).join(', ')}.</T>}
           </>
         })()}
-        <T kind="small">Estimates use Bayesian Knowledge Tracing with assumed settings. A phrase counts as solid at {MASTERED * 100}%.</T>
       </Card>
       {app.introduced > 0 && <Card>
         <T kind="heading">Share card</T>
@@ -123,7 +122,7 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
     <Card tone="soft">
       <T kind="heading">What to do next</T>
       <T>{due ? `${due} phrase${due === 1 ? ' is' : 's are'} waiting for review.` : 'Nothing is waiting for review.'}{hard[0] ? ` “${PHRASES.find(p => p.id === hard[0]!.id)?.en}” trips you up most.` : ''}{fades ? ` Your recall drops after ${fades.label.toLowerCase()}, so review sooner than that.` : ''}{best ? ` You answer best in the ${best.label.toLowerCase()}.` : ''}</T>
-      <Row><Button kind="primary" icon="play" label={due ? 'Review now' : 'Practise'} onPress={() => router.push('/app/learn')} /><Button icon="bookmark" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} /></Row>
+      <Row><Button kind="primary" icon="play" label={due ? 'Review now' : 'Practice'} onPress={() => router.push('/app/learn')} /><Button icon="bookmark" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} /></Row>
     </Card>
     <Grid each={320}>
     <Card>
@@ -145,8 +144,8 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
     </Card>
     <Card>
       <T kind="heading">How long you remember</T>
-      <Bars rows={gaps} empty="Appears once you practise the same phrase twice." />
-      <T kind="small">Share right by the time since you last practised that phrase.</T>
+      <Bars rows={gaps} empty="Appears once you practice the same phrase twice." />
+      <T kind="small">Share right by the time since you last practiced that phrase.</T>
     </Card>
     <Card>
       <T kind="heading">Best time of day</T>
@@ -161,7 +160,7 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
     <Card>
       <T kind="heading">Road to solid</T>
       <T kind="title">{ahead.days === null || !ahead.answers ? '–' : `${ahead.days} day${ahead.days === 1 ? '' : 's'}`}</T>
-      <T>{!estimates.length ? 'Practise a phrase to see how far it is from solid.' : !ahead.answers ? 'Everything you have tried is solid.' : `About ${ahead.answers} right answers left for the phrases you have started.`}</T>
+      <T>{!estimates.length ? 'Practice a phrase to see how far it is from solid.' : !ahead.answers ? 'Everything you have tried is solid.' : `About ${ahead.answers} right answers left for the phrases you have started.`}</T>
       <T kind="small">{ahead.days !== null && ahead.answers ? `At your pace of ${ahead.perDay.toFixed(1)} right answers a day, if each new answer is right. A rough guide.` : 'Uses your pace over the last 14 days.'}</T>
     </Card>
     <Card>

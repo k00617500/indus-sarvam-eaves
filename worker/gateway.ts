@@ -2,7 +2,9 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { nameOf } from '../src/core/languages'
 import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
-import { enrol, hasGemini, hear, see, speak } from './gemini'
+import { agreed } from '../src/core/consent'
+import { kindOf } from '../src/core/voices'
+import { hasGemini, hear, see, speak } from './gemini'
 import { requestFor } from './policy'
 import { cutWav } from './wav'
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
@@ -50,40 +52,49 @@ async function listen(clip: Clip, key: string | undefined, google: boolean) {
 }
 
 /**
- * A voice may be copied only by its owner. Google compares the spoken consent with the sample, and only then is a pass made for that exact sample.
- * It is signed with a server key, so it cannot be made or moved to another recording from outside.
+ * A voice may be copied only by its owner. The spoken permission is itself the sample, so the voice that agrees is the voice that is copied.
+ * Saaras writes the recording down, the words are compared with the sentence, and only then is a pass made for that exact recording.
+ * The pass is signed with a server key, so it cannot be made or moved to another recording from outside.
  */
 const PASS_DAYS = 7
-const sign = (sample: string, until: number) => createHmac('sha256', 'voice pass:' + process.env.GEMINI_KEY).update(until + ':' + createHash('sha256').update(sample).digest('hex')).digest('hex')
-export const passFor = (sample: string, voice: string, now = Date.now()) => { const until = now + PASS_DAYS * 86_400_000; return until + '.' + sign(sample + '|' + voice, until) }
-export function allowed(sample: string, voice: string, pass: string | undefined, now = Date.now()) {
+const secret = () => process.env.SARVAM_KEY || process.env.SARVAM_VOICE_KEY || process.env.SARVAM_API_KEY || ''
+const sign = (sample: string, until: number) => createHmac('sha256', 'voice pass 2:' + secret()).update(until + ':' + createHash('sha256').update(sample).digest('hex')).digest('hex')
+export const passFor = (sample: string, now = Date.now()) => { const until = now + PASS_DAYS * 86_400_000; return until + '.' + sign(sample, until) }
+export function allowed(sample: string, pass: string | undefined, now = Date.now()) {
   const [, until, mark] = /^(\d{13})\.([a-f0-9]{64})$/.exec(pass ?? '') ?? []
-  return !!process.env.GEMINI_KEY && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample + '|' + voice, +until)))
+  return !!secret() && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample, +until)))
 }
 /** One recording of up to 30 seconds with nothing added after the sound. */
 const plainWav = (b: Buffer) => cutWav(b, 30)?.length === 1 && b.readUInt32LE(40) === b.length - 44
 const WAV = /^UklGR[A-Za-z0-9+/]+=*$/
-/** Speech in the person's own voice. The sample comes from their device each time and is not kept here. */
-async function ownVoice(d: Record<string, string>, key: string | undefined) {
-  if (speaks(d.to!) || d.to === 'as-IN') {
-    if (!key) throw new Error('configuration')
-    const body = new FormData()
-    body.set('ref_audio', new Blob([Buffer.from(d.sample!, 'base64')], { type: 'audio/wav' }), 'voice.wav')
-    body.set('text', d.input!); body.set('language_code', d.to === 'en' ? 'en-IN' : d.to!); body.set('output_audio_codec', 'wav'); body.set('remove_background_noise', 'true')
-    const r = await fetch('https://api.sarvam.ai/voices/clone', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(50_000), headers: { 'api-subscription-key': key }, body })
-    if (!r.ok) throw new Error('voice ' + r.status)
-    const out = await r.json() as { audio_b64?: string; audio?: string }
-    if (!(out.audio_b64 ?? out.audio)) throw new Error('voice empty')
-    return { audio: out.audio_b64 ?? out.audio, by: 'sarvam' }
-  }
-  if (!d.voice?.startsWith('voicekey_')) throw new Error('no key')
-  return { audio: await speak(d.input!, d.to!, d.voice), by: 'gemini' }
+/** Speech in the person's own voice, by Sarvam voice cloning. The sample comes from their device each time and is not kept here. */
+async function ownVoice(d: Record<string, string>, key: string) {
+  const body = new FormData()
+  body.set('ref_audio', new Blob([Buffer.from(d.sample!, 'base64')], { type: 'audio/wav' }), 'voice.wav')
+  body.set('text', d.input!); body.set('language_code', d.to === 'en' ? 'en-IN' : d.to!); body.set('output_audio_codec', 'wav'); body.set('remove_background_noise', 'true')
+  const r = await fetch('https://api.sarvam.ai/voices/clone', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(50_000), headers: { 'api-subscription-key': key }, body })
+  if (!r.ok) throw new Error('voice ' + r.status)
+  const out = await r.json() as { audio_b64?: string; audio?: string }
+  if (!(out.audio_b64 ?? out.audio)) throw new Error('voice empty')
+  return { audio: out.audio_b64 ?? out.audio, by: 'sarvam' }
+}
+const CLONES = new Set(['as-IN', 'bn-IN', 'en-IN', 'gu-IN', 'hi-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', 'ta-IN', 'te-IN', 'en'])
+/** Sarvam Dictate: up to 30 seconds of speech as clean text, for the assistant and for writing posts. */
+async function dictate(clip: Clip, key: string) {
+  const body = new FormData()
+  body.set('file', new Blob([clip.bytes as BlobPart], { type: clip.type }), 'clip.' + clip.type.split('/')[1])
+  body.set('language_code', 'auto'); body.set('mode', 'transcribe')
+  const r = await fetch('https://api.sarvam.ai/v2/dictate', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(40_000), headers: { 'api-subscription-key': key }, body })
+  if (!r.ok) throw new Error('dictate ' + r.status)
+  const out = await r.json() as { text?: string; transcript?: string }
+  return { text: String(out.text || out.transcript || '').slice(0, 1000), by: 'sarvam' }
 }
 
 /** Each kind of work can have its own Sarvam key. Whatever is not set uses SARVAM_KEY. */
 const keyFor = (path: string) => (({
   '/scan': process.env.SARVAM_OCR_KEY, '/document': process.env.SARVAM_OCR_KEY,
-  '/see': process.env.SARVAM_OCR_KEY, '/hear': process.env.SARVAM_VOICE_KEY, '/my-voice': process.env.SARVAM_VOICE_KEY,
+  '/see': process.env.SARVAM_OCR_KEY, '/hear': process.env.SARVAM_VOICE_KEY, '/my-voice': process.env.SARVAM_VOICE_KEY, '/enrol': process.env.SARVAM_VOICE_KEY, '/dictate': process.env.SARVAM_VOICE_KEY,
+  '/assist': process.env.SARVAM_LLM_KEY,
   '/terms': process.env.SARVAM_LLM_KEY, '/world': process.env.SARVAM_LLM_KEY, '/decide': process.env.SARVAM_LLM_KEY,
   '/speech-to-text': process.env.SARVAM_VOICE_KEY, '/text-to-speech': process.env.SARVAM_VOICE_KEY,
 } as Record<string, string | undefined>)[path] || process.env.SARVAM_KEY || process.env.SARVAM_API_KEY)
@@ -93,7 +104,7 @@ async function answer(path: string, reply: Response) {
   if (!reply.ok) throw new Error('model ' + reply.status)
   const json = await reply.json() as { choices: { message: { content: string } }[] }
   const out = JSON.parse(json.choices[0]!.message.content.replace(/^\s*```(?:json)?|```\s*$/gi, ''))
-  const good = path === '/scan' ? typeof out?.text === 'string' : path === '/terms' ? Array.isArray(out?.terms) : typeof out?.translation === 'string'
+  const good = path === '/scan' ? typeof out?.text === 'string' : path === '/terms' ? Array.isArray(out?.terms) : path === '/assist' ? typeof out?.reply === 'string' && typeof out?.action === 'string' && typeof out?.value === 'string' : typeof out?.translation === 'string'
   if (!good) throw new Error('model shape')
   return out as Record<string, unknown>
 }
@@ -166,7 +177,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const key = keyFor(path)
   const google = googleFor(request)
   if (!key && !google) return fail(503, hasGemini() ? 'region' : 'configuration')
-  const audio = path === '/hear', voice = path === '/my-voice' || path === '/enrol'
+  const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
   if (!(length > 0 && length <= (audio || voice ? 4_200_000 : ['/scan', '/document', '/see'].includes(path) ? 1_910_000 : 16_000))) return fail(413, 'size')
   let task: { path: string; body: unknown } | undefined, clip: Clip | undefined, data: Record<string, string> = {}
@@ -174,10 +185,10 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (audio) clip = await clipOf(request)
     else {
       data = await request.json() as Record<string, string>
-      if (['input', 'from', 'to', 'sample', 'consent', 'voice', 'pass'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
+      if (['input', 'from', 'to', 'sample', 'pass', 'voice'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
       if (voice) {
-        const wavs = path === '/enrol' ? [data.sample, data.consent] : [data.sample]
-        if (wavs.every(w => w && w.length <= 2_000_000 && WAV.test(w) && plainWav(Buffer.from(w, 'base64'))) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && nameOf(data.to ?? '')))) task = { path, body: data }
+        const w = data.sample
+        if (w && w.length <= 2_000_000 && WAV.test(w) && plainWav(Buffer.from(w, 'base64')) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && CLONES.has(data.to ?? '')))) task = { path, body: data }
       } else if (path === '/text-to-speech' && data.to && !speaks(data.to) && nameOf(data.to)) {
         if (data.input?.trim() && data.input.length <= 1000) task = { path, body: data }
       } else {
@@ -189,26 +200,29 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
   } catch { return fail(400, 'input') }
   if (!task && !clip) return fail(400, 'input')
-  if (path === '/my-voice' && !allowed(data.sample!, data.voice ?? '', data.pass)) return fail(403, 'consent')
-  if (clip && !google && hasGemini() && !(key && sarvamHears(clip.lang))) return fail(503, 'region')
+  if (path === '/my-voice' && !allowed(data.sample!, data.pass)) return fail(403, 'consent')
+  if (path === '/dictate' && !key) return fail(503, 'configuration')
+  if (path === '/dictate' && clip && clip.parts.length > 1) return fail(413, 'size')
+  if (clip && path === '/hear' && !google && hasGemini() && !(key && sarvamHears(clip.lang))) return fail(503, 'region')
   const ip = request.headers.get('x-real-ip') ?? 'local'
   const visitor = createHash('sha256').update((process.env.SARVAM_KEY || process.env.SARVAM_API_KEY || key || 'eaves') + ':' + ip).digest('hex').slice(0, 32)
   try {
-    const quota = await take(visitor, clip ? (key && sarvamHears(clip.lang) ? clip.parts.length : 0) + Number(google) || 1 : 1)
+    const quota = await take(visitor, path === '/dictate' ? 1 : clip ? (key && sarvamHears(clip.lang) ? clip.parts.length : 0) + Number(google) || 1 : 1)
     if (quota !== 'ok') return fail(429, quota)
   } catch { return fail(503, 'counter') }
   try {
+    if (clip && path === '/dictate') return Response.json(await dictate(clip, key!), { headers })
     if (clip) return Response.json(await listen(clip, key, google), { headers })
     if (!task) return fail(400, 'input')
     if (path === '/enrol') {
-      if (!google) return fail(503, hasGemini() ? 'region' : 'configuration')
-      const voice = await enrol(data.sample!, data.consent!)
-      return Response.json({ voice, pass: passFor(data.sample!, voice) }, { headers })
+      if (!key) return fail(503, 'configuration')
+      const bytes = new Uint8Array(Buffer.from(data.sample!, 'base64'))
+      const { transcript } = await saaras({ bytes, type: 'audio/wav', lang: 'en', parts: [bytes] }, key)
+      return agreed(transcript) ? Response.json({ pass: passFor(data.sample!) }, { headers }) : fail(422, 'words')
     }
-    if (path === '/my-voice' && !google && !speaks(data.to!) && data.to !== 'as-IN') return fail(503, 'region')
-    if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
+    if (path === '/my-voice') return key ? Response.json(await ownVoice(data, key), { headers }) : fail(503, 'configuration')
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, google), { headers })
-    if (path === '/text-to-speech' && !speaks(data.to!)) return google ? Response.json({ audios: [await speak(data.input!, data.to!)], by: 'gemini' }, { headers }) : fail(503, hasGemini() ? 'region' : 'configuration')
+    if (path === '/text-to-speech' && !speaks(data.to!)) return google ? Response.json({ audios: [await speak(data.input!, data.to!, kindOf(data.voice) === 'man' ? 'Charon' : 'Kore')], by: 'gemini' }, { headers }) : fail(503, hasGemini() ? 'region' : 'configuration')
     if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, path === '/world' && !(sarvamHears(data.from!) && sarvamHears(data.to!)), google), { headers })
     if (!key) return fail(503, 'configuration')
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })
@@ -218,5 +232,5 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     })
     if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502, 'provider')
     return new Response(upstream.body, { headers: { ...headers, 'content-type': 'application/json' } })
-  } catch (e) { return (e as Error).message === 'gemini plan' && /^\/(enrol|my-voice)$/.test(path) ? fail(503, 'plan') : fail(502, 'provider') }
+  } catch { return fail(502, 'provider') }
 }

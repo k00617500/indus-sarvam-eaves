@@ -11,7 +11,9 @@ import { HelloTurn } from '../src/motion/Hello'
 import { Swipe } from '../src/motion/Swipe'
 import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
+import { ProfilePhoto } from '../src/features/ProfilePhoto'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../src/features/ProfileFields'
+import { GenderFields, VoicePicker } from '../src/features/VoicePicker'
 import { VoiceSetup } from '../src/features/VoiceSetup'
 import { PlayerBar } from '../src/features/Player'
 import { GlassPage } from '../src/design/GlassPage'
@@ -19,12 +21,14 @@ import { useApp } from '../src/state'
 
 const STEPS = [
   ['The world speaks. Now you can, too.', 'Eaves helps you hear, understand and speak the language around you.'],
-  ['What should we call you?', 'Optional. These labels never leave your device.'],
+  ['Make your profile', 'Pick an animal with a famous voice, or use your own photo. You can change it later.'],
+  ['How do you identify?', 'Optional. We use it only to sort the voices you can choose from.'],
+  ['Choose your voice', 'This voice reads translations and phrases aloud. Tap the badge to hear it, tap the name to choose it.'],
   ['Your languages', 'Select as many as you like. You can change these later.'],
   ['What brings you to Eaves?', 'Pick any. This changes which scenes come first.'],
   ['Where are you exploring?', 'This only suggests a language. People anywhere speak many.'],
   ['How do you like to learn?', 'You can change all of this later.'],
-  ['Speak other languages in your own voice', 'Optional. Record yourself once and translations are read in your voice. You can also do this later in Profile.'],
+  ['Speak other languages in your own voice', 'Optional. Read one sentence and Sarvam reads your translations in your voice. You can also do this later in Profile.'],
   ['Your first conversation starts here', 'A few minutes of practice can make the next hello easier.'],
 ] as const
 
@@ -57,15 +61,17 @@ export default function Onboarding() {
           {step === 0 && <HelloTurn />}
         </Reveal>
       </Swipe>
-      {step === 1 && <Reveal key="f1" index={2}><AboutFields /></Reveal>}
-      {step === 2 && <Reveal key="f2" index={2}><LanguageFields /></Reveal>}
-      {step === 3 && <Reveal key="f3" index={2}><PurposeFields /></Reveal>}
-      {step === 4 && <Reveal key="f4" index={2}><PlacePicker /></Reveal>}
-      {step === 5 && <Reveal key="f5" index={2}><PreferenceFields /></Reveal>}
-      {step === 6 && <Reveal key="f6" index={2}><VoiceSetup /></Reveal>}
-      {step === 7 && <Card tone="soft">
+      {step === 1 && <Reveal key="f1" index={2}><View style={{ gap: 20 }}><ProfilePhoto /><AboutFields /></View></Reveal>}
+      {step === 2 && <Reveal key="f2" index={2}><GenderFields /></Reveal>}
+      {step === 3 && <Reveal key="f3" index={2}><VoicePicker /></Reveal>}
+      {step === 4 && <Reveal key="f4" index={2}><LanguageFields /></Reveal>}
+      {step === 5 && <Reveal key="f5" index={2}><PurposeFields /></Reveal>}
+      {step === 6 && <Reveal key="f6" index={2}><PlacePicker /></Reveal>}
+      {step === 7 && <Reveal key="f7" index={2}><PreferenceFields /></Reveal>}
+      {step === 8 && <Reveal key="f8" index={2}><VoiceSetup /></Reveal>}
+      {step === 9 && <Card tone="soft">
         <T kind="heading">{p.name ? p.name + ', let’s' : 'Let’s'} speak {LANGUAGES[app.lang]} · {NATIVE_NAMES[app.lang]}</T>
-        <T>Start with {scene.scene === 'greet' ? 'a greeting you can use today' : SCENES[scene.scene].toLowerCase()}{p.place && p.place !== 'Worldwide' ? ' in ' + p.place : ''}. Listen to the phrase, say it aloud, then try it from memory.</T>
+        <T>Start with {scene.scene === 'greet' ? 'a greeting you can use today' : SCENES[scene.scene].toLowerCase()}{p.place && !/^(Worldwide|Somewhere)/.test(p.place) ? ' in ' + p.place : ''}. Listen to the phrase, say it aloud, then try it from memory.</T>
         {p.native && <T>You already speak {[p.native, ...p.also].join(', ')}. Use what you know to spot familiar words.</T>}
         {p.purposes.length > 0 && <T>We’ll focus on phrases for {p.purposes.map(x => PURPOSES[x]?.label.toLowerCase()).join(', ')}.</T>}
         <T kind="strong">Your first practice takes {p.minutes} minutes.</T>
@@ -74,8 +80,8 @@ export default function Onboarding() {
       <Row style={{ justifyContent: 'space-between' }}>
         {step > 0 ? <Button kind="plain" icon="arrow-left" label="Back" onPress={() => go(step - 1)} /> : <Button kind="plain" label="Explore without setup" onPress={finish} />}
         <Row>
-          {step > 0 && step < 7 && <Button kind="plain" label="Skip" onPress={() => go(step + 1)} />}
-          <Button kind="primary" label={step === 0 ? 'Get started' : step === 7 ? 'Start exploring' : 'Continue'} onPress={() => (step === 7 ? finish() : go(step + 1))} />
+          {step > 0 && step < 9 && <Button kind="plain" label="Skip" onPress={() => go(step + 1)} />}
+          <Button kind="primary" label={step === 0 ? 'Get started' : step === 9 ? 'Start exploring' : 'Continue'} onPress={() => (step === 9 ? finish() : go(step + 1))} />
         </Row>
       </Row>
     </GlassPage><PlayerBar /></View>)

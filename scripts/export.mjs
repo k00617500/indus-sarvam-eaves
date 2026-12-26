@@ -41,7 +41,8 @@ html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" con
 </head>`)
 writeFileSync(join(output, 'index.html'), html)
 writeFileSync(join(output, '404.html'), html) // GitHub Pages serves this for deep links
-writeFileSync(join(output, 'register.js'), `if (window.self === window.top && 'serviceWorker' in navigator) navigator.serviceWorker.register('${base}/sw.js', { scope: '${base}/' }).then(reg => {
+writeFileSync(join(output, 'register.js'), `window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.eavesInstall = e; window.dispatchEvent(new Event('eaves-install')) });
+if (window.self === window.top && 'serviceWorker' in navigator) navigator.serviceWorker.register('${base}/sw.js', { scope: '${base}/' }).then(reg => {
   if (!reg) return
   const offer = worker => {
     if (!worker || !navigator.serviceWorker.controller) return

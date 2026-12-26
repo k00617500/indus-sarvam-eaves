@@ -43,7 +43,7 @@ export default function Discover() {
         </View>
       </Glass>
     </Pressable>)
-  const quick: [Icon, string, Href][] = [['mic', 'Record', '/app/listen'], ['camera', 'Scan a sign', '/app/scan'], ['repeat', 'Translate', '/app/translate'], ['book-open', app.dueCount ? `Review ${app.dueCount}` : 'Practise', '/app/learn'],
+  const quick: [Icon, string, Href][] = [['mic', 'Record', '/app/listen'], ['camera', 'Scan a sign', '/app/scan'], ['repeat', 'Translate', '/app/translate'], ['book-open', app.dueCount ? `Review ${app.dueCount}` : 'Practice', '/app/learn'],
     ['map-pin', 'Map', '/app/maps'], ['life-buoy', 'New place', '/app/guide'], ['zap', 'Challenge', '/app/challenges'], ['edit-3', 'Post', '/app/community']]
   return (
     <Screen width={1080} title={name ? `Hello, ${name}` : 'Hello'}>

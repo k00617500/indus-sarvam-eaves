@@ -1,13 +1,14 @@
+import { isAnimal } from '../src/core/animals'
 /** Rules for the public feed and leaderboard. Pure, so they can be tested; storage is in api/social.ts. */
 export interface Reply { id: string; by: string; owner: string; text: string; at: number }
 export interface PublicPost { id: string; by: string; owner: string; text: string; language: string; phrase: string; at: number; likes: string[]; reposts: string[]; replies: Reply[]; reports: string[]; from?: string }
-export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; at: number }
+export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; /** Points from challenge levels, all languages together. */ xp?: number; level?: number; at: number }
 /** Five phrases one person answered and dares another to beat. `to` is empty when anyone may play. */
 export interface Duel { id: string; by: string; owner: string; to: string; toOwner: string; lang: string; ids: string[]; score: number; at: number; /** When it closes. Older ones have none and stay open a week. */ ends?: number; answers: { by: string; owner: string; score: number; at: number }[] }
-export interface Feed { duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
+export interface Feed { /** The animal each person chose, by owner. */ faces?: Record<string, string>; duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
 
-export interface Action { type: string; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; days?: number; score?: number; solid?: number; answers?: number; streak?: number }
+export interface Action { type: string; animal?: string; xp?: number; level?: number; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; days?: number; score?: number; solid?: number; answers?: number; streak?: number }
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim().slice(0, max) : '')
 const count = (n: unknown, max: number) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : null)
@@ -33,6 +34,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
     board: feed.board.filter(s => s.owner !== owner),
     duels: (feed.duels ?? []).filter(d => d.owner !== owner && d.toOwner !== owner).map(d => ({ ...d, answers: d.answers.filter(x => x.owner !== owner) })),
     names: Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner)),
+    faces: Object.fromEntries(Object.entries(feed.faces ?? {}).filter(([o]) => o !== owner)),
   }
   if (a.type === 'delete') {
     if (feed.posts.find(p => p.id === a.id)?.owner !== owner) return 'not-yours'
@@ -54,6 +56,8 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   const renamed = <T extends { owner: string; by: string }>(x: T): T => (x.owner === owner && x.by !== handle ? { ...x, by: handle } : x)
   const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts.map(p => renamed({ ...p, replies: p.replies.map(renamed) })), board: feed.board.map(renamed),
     duels: (feed.duels ?? []).map(d => renamed({ ...d, to: d.toOwner === owner ? handle : d.to, answers: d.answers.map(renamed) })), writes: [...writes, [now, visitor]] }
+  const face = typeof a.animal === 'string' && isAnimal(a.animal) ? a.animal : ''
+  next.faces = Object.fromEntries([...Object.entries(feed.faces ?? {}).filter(([o]) => o !== owner), ...(face ? [[owner, face]] : [])])
   if (Object.keys(next.names).length > 5000) return 'full'
   const change = (fn: (p: PublicPost) => PublicPost | null) => {
     if (!next.posts.some(p => p.id === a.id)) return 'gone'
@@ -76,10 +80,10 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   }
   if (a.type === 'report') return change(p => ({ ...p, reports: p.reports.includes(visitor) ? p.reports : [...p.reports, visitor] }))
   if (a.type === 'score') {
-    const solid = count(a.solid, 5000), answers = count(a.answers, 100_000), streak = count(a.streak, 3660)
-    if (solid === null || answers === null || streak === null) return 'score'
-    next.board = [...next.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, at: now }]
-      .sort((x, y) => y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
+    const solid = count(a.solid, 5000), answers = count(a.answers, 100_000), streak = count(a.streak, 3660), xp = count(a.xp ?? 0, 1_000_000), level = count(a.level ?? 0, 5000)
+    if (xp === null || level === null || solid === null || answers === null || streak === null) return 'score'
+    next.board = [...next.board.filter(s => s.owner !== owner), { owner, by: handle, solid, answers, streak, xp, level, at: now }]
+      .sort((x, y) => (y.xp ?? 0) - (x.xp ?? 0) || y.solid - x.solid || y.streak - x.streak || x.at - y.at).slice(0, 200)
     return next
   }
   if (a.type === 'challenge') {
@@ -108,19 +112,20 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
 
 /** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
 export function view(feed: Feed, owner: string, now = Date.now()) {
+  const face = (o: string) => feed.faces?.[o] ?? ''
   return {
     posts: feed.posts.filter(p => p.reports.length < 3).slice(0, 100).map(p => ({
-      id: p.id, by: p.by, text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
+      id: p.id, by: p.by, face: face(p.owner), text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
       likes: p.likes.length, liked: p.likes.includes(owner), reposts: p.reposts.length, reposted: p.reposts.includes(owner),
-      replies: p.replies.map(r => ({ id: r.id, by: r.by, text: r.text, at: r.at })),
+      replies: p.replies.map(r => ({ id: r.id, by: r.by, face: face(r.owner), text: r.text, at: r.at })),
     })),
     // The score to beat stays hidden until this person has played.
     duels: (feed.duels ?? []).filter(d => !d.toOwner || d.owner === owner || d.toOwner === owner).slice(0, 50).map(d => {
       const mine = d.owner === owner, played = d.answers.some(x => x.owner === owner)
-      return { id: d.id, by: d.by, to: d.to, lang: d.lang, ids: d.ids, at: d.at, ends: endOf(d), over: now > endOf(d), mine, forMe: d.toOwner === owner, played, score: mine || played || now > endOf(d) ? d.score : null,
+      return { id: d.id, by: d.by, face: face(d.owner), to: d.to, lang: d.lang, ids: d.ids, at: d.at, ends: endOf(d), over: now > endOf(d), mine, forMe: d.toOwner === owner, played, score: mine || played || now > endOf(d) ? d.score : null,
         answers: mine || played || now > endOf(d) ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
     }),
-    board: feed.board.slice(0, 50).map(s => ({ by: s.by, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
+    board: feed.board.slice(0, 50).map(s => ({ by: s.by, face: face(s.owner), xp: s.xp ?? 0, level: s.level ?? 0, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
   }
 }
 export type FeedView = ReturnType<typeof view>

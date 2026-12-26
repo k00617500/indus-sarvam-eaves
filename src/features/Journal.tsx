@@ -27,7 +27,7 @@ function Rich({ text, onTag }: { text: string; onTag?: (t: string) => void }) {
 function PostView({ item, onTag, avatar }: { item: Post; onTag?: (t: string) => void; avatar?: string }) {
   return <View style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <Avatar uri={avatar} name={item.by ?? 'You'} size={40} />
+      <Avatar uri={avatar} animal={useApp().data.profile.animal} name={item.by ?? 'You'} size={40} />
       <View style={{ flex: 1 }}>
         <T kind="strong">{item.by ?? 'You'}</T>
         <T kind="small">{new Date(item.at).toLocaleString()}{item.pin ? ' · ' + pinLabel(item.pin) : ''}</T>
@@ -115,7 +115,7 @@ export function Journal() {
   const [map, setMap] = useState(false)
   return <>
     <Card>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar uri={avatar} name={me || 'You'} size={40} /><T kind="strong">{me || 'You'}</T></View>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar uri={avatar} animal={app.data.profile.animal} name={me || 'You'} size={40} /><T kind="strong">{me || 'You'}</T></View>
       <Field label="What is new?" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today? Use #tags and @mentions" />
       {photo && <Image accessibilityLabel="Selected photo" source={{uri:photo}} style={{ width:'100%', height:200 }} resizeMode="contain" />}
       <Row>
@@ -145,7 +145,7 @@ export function Journal() {
       {item.reposted && <T kind="small">↻ You reposted this</T>}
       <PostView item={item} onTag={setQuery} avatar={item.by === (me || undefined) ? avatar : undefined} />
       {item.replies?.map(r => <View key={r.at} style={{ flexDirection: 'row', gap: 10, paddingLeft: 8 }}>
-        <Avatar uri={avatar} name={me || 'You'} size={28} /><View style={{ flex: 1 }}><Rich text={r.text} onTag={setQuery} /></View>
+        <Avatar uri={avatar} animal={app.data.profile.animal} name={me || 'You'} size={28} /><View style={{ flex: 1 }}><Rich text={r.text} onTag={setQuery} /></View>
       </View>)}
       <Row>
         <Button kind="plain" icon="heart" label={item.liked ? 'Liked' : 'Like'} selected={item.liked} disabled={busy} onPress={() => void change(item, { liked: !item.liked })} />

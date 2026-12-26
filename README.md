@@ -28,7 +28,7 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 ## The story
 
-You can look up how to ask a question. What happens when someone answers? Eaves helps you understand the reply, practise what to say next and remember the phrases that mattered. Keep a photo, a translation and an optional approximate pin in your timeline.
+You can look up how to ask a question. What happens when someone answers? Eaves helps you understand the reply, practice what to say next and remember the phrases that mattered. Keep a photo, a translation and an optional approximate pin in your timeline.
 
 ## Try it
 
@@ -137,7 +137,7 @@ flowchart LR
 | Can the noise be turned down? | Spectral gating over an FFT | [`denoise.ts`](src/core/denoise.ts) |
 | Which language is around me? | Bayes update of a place prior | [`learn.ts`](src/core/learn.ts) |
 | Do I know this phrase? | Bayesian Knowledge Tracing (assumed parameters) | [`learn.ts`](src/core/learn.ts) |
-| What should I practise next? | Thompson sampling with due, goal and variety nudges | [`learn.ts`](src/core/learn.ts) |
+| What should I practice next? | Thompson sampling with due, goal and variety nudges | [`learn.ts`](src/core/learn.ts) |
 | Did I say it right? | Edit distance | [`learn.ts`](src/core/learn.ts) |
 | What is said most here? | Word-frequency mining, on the device | [`learn.ts`](src/core/learn.ts) |
 | Where am I? | Foreground GPS and offline outlines | [`map.ts`](src/core/map.ts) |
@@ -165,7 +165,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 60 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 65 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [ ] Filipino, Cebuano and Ilocano speech with real keys

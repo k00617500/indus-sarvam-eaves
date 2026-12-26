@@ -53,6 +53,5 @@ export default function Guide() {
       <T kind="small">{numbers.length ? 'Confirm these numbers when you arrive.' : 'Ask for the local number when you arrive.'} On many mobile networks 112 also connects.</T>
     </Card>
     <Row><Button icon="camera" label="Read a sign" onPress={() => router.push('/app/scan')} /><Button icon="mic" label="Listen to someone" onPress={() => router.push('/app/listen')} /><Button icon="map-pin" label="Open the map" onPress={() => router.push('/app/maps')} /></Row>
-    <T kind="small">Phrases and signs were written for this app and have not been checked by native speakers.</T>
   </Screen>
 }

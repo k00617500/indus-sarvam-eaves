@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { EMERGENCY, EXTRA, SIGNS, SITUATIONS } from '../src/content/guide'
 import { PHRASES } from '../src/content/phrases'
+import { agreed, CONSENT } from '../src/core/consent'
 import { rank } from '../src/platform/places'
 import { handle, passFor } from '../worker/gateway'
 import { cutWav } from '../worker/wav'
@@ -39,30 +40,26 @@ it('asks both services at once, counts every part, and survives one failing', as
   vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
   expect((await hear(2)).status).toBe(502)
 })
-it('never says a voice was enrolled unless the provider returned a key', async () => {
-  vi.stubEnv('GEMINI_KEY', 'g')
-  const b64 = Buffer.from(wav(3)).toString('base64'), body = JSON.stringify({ sample: b64, consent: b64 })
-  vi.stubGlobal('fetch', async () => Response.json({}))
-  const out = await handle(new Request('https://eaves.test/api/gateway?path=enrol', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => 'ok')
-  expect(out.status).toBe(502)
-})
-it('copies a voice only after Google accepted the consent for that same recording', async () => {
-  vi.stubEnv('GEMINI_KEY', 'g'); vi.stubEnv('SARVAM_KEY', 's')
+it('copies a voice only after that same recording said the permission sentence', async () => {
+  vi.stubEnv('SARVAM_KEY', 's'); vi.stubEnv('GEMINI_KEY', '')
   const mine = Buffer.from(wav(3)).toString('base64'), other = Buffer.from(wav(4)).toString('base64')
-  let cloned = 0, spent = 0
-  vi.stubGlobal('fetch', async (url: string) => { if (url.includes('sarvam')) { cloned++; return Response.json({ audio_b64: 'UklGR' }) } return Response.json({ key: 'voicekey_1' }) })
+  let cloned = 0, spent = 0, said = 'Hello, what a nice day this is.'
+  vi.stubGlobal('fetch', async (url: string) => { if (url.includes('clone')) { cloned++; return Response.json({ audio_b64: 'UklGR' }) } return Response.json({ transcript: said, language_code: 'en-IN' }) })
   const call = (path: string, data: object) => { const body = JSON.stringify(data); return handle(new Request('https://eaves.test/api/gateway?path=' + path, { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => { spent++; return 'ok' }) }
-  const ask = (sample: string, pass?: string, voice = '') => call('my-voice', { input: 'Hi', to: 'en-IN', sample, voice, ...(pass === undefined ? {} : { pass }) })
-  for (const pass of [undefined, '', 'x', `${Date.now() + 1e9}.${'0'.repeat(64)}`, passFor(other, ''), passFor(mine, 'voicekey_1'), passFor(mine, '', Date.now() - 8 * 86_400_000)]) expect((await ask(mine, pass)).status).toBe(403)
-  expect((await call('my-voice', { input: 'Hi', to: 'tl', sample: mine, voice: 'voicekey_1' })).status).toBe(403)
+  const ask = (sample: string, pass?: string, to = 'en-IN') => call('my-voice', { input: 'Hi', to, sample, ...(pass === undefined ? {} : { pass }) })
+  for (const pass of [undefined, '', 'x', `${Date.now() + 1e9}.${'0'.repeat(64)}`, passFor(other), passFor(mine, Date.now() - 8 * 86_400_000)]) expect((await ask(mine, pass)).status).toBe(403)
   expect([cloned, spent]).toEqual([0, 0])
-  const { pass } = await (await call('enrol', { sample: mine, consent: mine })).json() as { pass: string }
-  expect((await ask(mine, pass, 'voicekey_1')).status).toBe(200)
-  expect((await ask(other, pass, 'voicekey_1')).status).toBe(403)
-  vi.stubGlobal('fetch', async () => new Response('', { status: 400 }))
-  expect(await (await call('enrol', { sample: mine, consent: other })).json()).not.toHaveProperty('pass')
-  vi.stubGlobal('fetch', async () => new Response('requires Paid Quota Tier 1', { status: 403 }))
-  expect(await (await call('enrol', { sample: mine, consent: mine })).json()).toEqual({ reason: 'plan' })
+  expect(await (await call('enrol', { sample: mine })).json()).toEqual({ reason: 'words' })
+  said = CONSENT
+  const { pass } = await (await call('enrol', { sample: mine })).json() as { pass: string }
+  expect((await ask(mine, pass)).status).toBe(200)
+  expect((await ask(other, pass)).status).toBe(403)
+  expect((await ask(mine, pass, 'tl')).status).toBe(400)
+})
+it('needs most of the permission sentence, in order', () => {
+  expect(agreed(CONSENT)).toBe(true)
+  expect(agreed('I am the owner of this voice and I agree that leaves may make an AI copy of it I will use it to hear my own translation and I can delete it whenever I want')).toBe(true)
+  for (const x of ['', 'I agree', 'I do not know this voice', CONSENT.split(' ').reverse().join(' ')]) expect(agreed(x)).toBe(false)
 })
 it('has only real phrase ids and complete signs in the offline guide', () => {
   const ids = new Set(PHRASES.map(p => p.id))

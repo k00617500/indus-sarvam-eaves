@@ -4,10 +4,10 @@ import { useWindowDimensions, View } from 'react-native'
 import { countryAt, pinLabel, type Point } from '../core/map'
 import { useTheme } from '../design/theme'
 import { Glyph, type Icon } from '../design/Glyph'
-import { Note, T } from '../design/ui'
+import { Button, Note, Row, T } from '../design/ui'
 import { isDemo } from '../platform/demo'
 import { loadEngine, loadStreets, offlineStyle } from '../platform/mapStyle'
-import { watchGps } from '../platform/gps'
+import { gpsState, watchGps } from '../platform/gps'
 import type { MapPlace, MapProps } from './PinMap'
 
 const SPOT = { home: '⌂', work: '▣', study: '✎', star: '★' }
@@ -17,6 +17,7 @@ function bubble(p: MapPlace, count: number, chosen: boolean, me = false) {
   el.type = 'button'; el.className = 'eaves-pin'
   el.dataset.kind = me ? 'me' : count > 1 ? 'many' : p.kind ?? 'city'
   if (chosen) el.dataset.chosen = ''
+  if (me) for (let i = 0; i < 4; i++) { const ring = document.createElement('i'); ring.className = 'wave'; ring.style.animationDelay = `${i * .8}s`; el.append(ring) }
   el.setAttribute('aria-label', count > 1 ? `${count} places near ${p.label}` : `${p.label}${p.lang ? ', ' + p.lang : ''}`)
   const face = document.createElement('span'); face.className = 'face'
   if (count > 1) face.textContent = String(count)
@@ -40,7 +41,8 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
   const [ready, setReady] = useState(false)
   const [streets, setStreets] = useState<'loading' | 'on' | 'off'>('loading')
   const [live, setLive] = useState(false)
-  const [fix, setFix] = useState<Point>()
+  const [fix, setFix] = useState<Point & { metres: number }>()
+  const [ask, setAsk] = useState(false)
   const [error, setError] = useState('')
   const now = useRef({ places, onPlace, onPin, onHold, pin }); now.current = { places, onPlace, onPin, onHold, pin }
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -110,18 +112,27 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
     const m = map.current, L = lib.current
     if (!ready || !m || !L) return
     if (!fix) { mine.current?.remove(); mine.current = undefined; return }
-    mine.current ??= new L.Marker({ element: bubble({ ...fix, label: 'You', photo: me?.photo, hello: me?.name.slice(0, 1).toUpperCase() || undefined }, 1, false, true), anchor: 'bottom', offset: [0, 8] }).setLngLat([fix.lon, fix.lat]).addTo(m)
+    mine.current?.remove()
+    mine.current = new L.Marker({ element: bubble({ ...fix, label: 'You', photo: me?.photo, hello: me?.name.slice(0, 1).toUpperCase() || undefined }, 1, false, true), anchor: 'center' }).setLngLat([fix.lon, fix.lat]).addTo(m)
     mine.current.setLngLat([fix.lon, fix.lat])
-  }, [ready, fix])
+  }, [ready, fix, me?.photo])
   useEffect(() => {
     if (!live) return
     let active = true, cancel: (() => void) | undefined, first = true
     const fail = () => { if (active) { setLive(false); setError('Your location is not available. Allow it in your browser, or tap the map to choose a place.') } }
-    void watchGps(p => { if (!active) return; setFix(p); if (first) { first = false; fly(p, 15.5) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
-    const stop = () => { if (document.hidden) { setLive(false); setFix(undefined) } }
-    document.addEventListener('visibilitychange', stop)
-    return () => { active = false; cancel?.(); document.removeEventListener('visibilitychange', stop) }
+    void watchGps((p, metres) => { if (!active) return; setFix({ ...p, metres }); if (first) { first = false; fly(p, 15.5) } }, fail).then(fn => { if (active) cancel = fn; else fn() }, fail)
+    return () => { active = false; cancel?.() }
   }, [live])
+  // Asked once. After that the map finds the person by itself, and stops when the page is left or hidden.
+  useEffect(() => {
+    if (!tall || isDemo) return
+    let here = true
+    const start = () => void gpsState().then(s => { if (!here || document.hidden || localStorage.getItem('eaves-location') === 'no') return; if (s === 'granted') setLive(true); else if (s === 'ask') setAsk(true) })
+    const seen = () => { if (document.hidden) setLive(false); else start() }
+    start(); document.addEventListener('visibilitychange', seen)
+    return () => { here = false; document.removeEventListener('visibilitychange', seen) }
+  }, [])
+  const answer = (yes: boolean) => { setAsk(false); localStorage.setItem('eaves-location', yes ? 'yes' : 'no'); if (yes) { setError(''); setLive(true) } }
 
   const tool = (icon: Icon, label: string, run: () => void, on = false) => <button key={label} type="button" title={label} aria-label={label} aria-pressed={on || undefined} onClick={run}
     style={{ width: 46, height: 46, display: 'grid', placeItems: 'center', border: 0, borderRadius: 23, background: on ? c.action : '#0E0F13F2', boxShadow: '0 2px 10px #0006', cursor: 'pointer' }}><Glyph name={icon} size={19} color={on ? '#12160A' : c.ink} /></button>
@@ -131,14 +142,19 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
       <div ref={box} role="application" aria-label="Map. Drag to move, tap to choose a place, plus and minus to zoom." style={{ position: 'absolute', inset: 0 }} />
       {top && <div style={{ ...over, left: 14, top: 14, width: wide ? 330 : 'calc(100% - 88px)' }}>{top}</div>}
       <div style={{ ...over, right: 14, top: 14, display: 'grid', gap: 10 }}>
-        {tool('navigation', live ? 'Stop using my location' : 'Use my location', () => { setError(''); setFix(undefined); setLive(!live) }, live)}
+        {tool('navigation', live ? 'Go to where I am' : 'Use my location', () => { setError(''); setAsk(false); if (live && fix) fly(fix, 16); else { localStorage.setItem('eaves-location', 'yes'); setLive(true) } }, live)}
+        {live && tool('eye-off', 'Stop using my location', () => { setLive(false); setFix(undefined); localStorage.setItem('eaves-location', 'no') })}
         {tool('plus', 'Zoom in', () => map.current?.zoomIn())}{tool('minus', 'Zoom out', () => map.current?.zoomOut())}
         {tool('globe', 'Show the whole world', () => map.current?.easeTo({ center: [60, 18], zoom: 1.2, padding: { left: 0, top: 0, right: 0, bottom: 0 } }))}
       </div>
       {card && <div style={{ ...over, left: wide ? 14 : 8, right: wide ? undefined : 8, bottom: wide ? 14 : 8, width: wide ? 330 : undefined, maxHeight: height - (wide ? 100 : 190), overflow: 'auto', borderRadius: 16 }}>{card}</div>}
+      {ask && !card && <div role="dialog" aria-label="Use your location?" style={{ ...over, left: 14, right: 14, bottom: 34, maxWidth: 380, margin: '0 auto', background: '#0E0F13F5', border: '1px solid #FFFFFF2E', borderRadius: 18, padding: 18, display: 'grid', gap: 10 }}>
+        <T kind="heading">Show where you are?</T><T kind="small">Your position stays on this device. Allow it once and the map finds you each time you open it.</T>
+        <Row><Button kind="primary" icon="navigation" label="Allow" onPress={() => answer(true)} /><Button label="Not now" onPress={() => answer(false)} /></Row></div>}
       {streets === 'loading' && <div role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
     </div>
     {streets === 'off' && !isDemo && <T kind="small">Street detail needs a connection. This is the map stored in the app.</T>}
+    {live && fix && <T kind="small">You are here, to within about {fix.metres < 1000 ? `${Math.max(5, Math.round(fix.metres / 5) * 5)} metres` : `${Math.round(fix.metres / 1000)} km`}.</T>}
     {live && !fix && <T kind="small">Finding your location…</T>}
     {pin && !card && <T kind="small">Pinned in {countryAt(pin) ?? 'open water'} · {pinLabel(pin)}</T>}
     <Note text={error} bad />

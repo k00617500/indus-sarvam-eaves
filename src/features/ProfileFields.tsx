@@ -17,7 +17,7 @@ export function AboutFields() {
   const [p, set] = useProfile()
   return <View style={{ gap: 12 }}>
     <Field label="Name or nickname (optional)" value={p.name} maxLength={40} onChangeText={name => set({ name })} />
-    <Field label="Display name (optional, stays on this device)" value={p.handle} maxLength={30} autoCapitalize="none" onChangeText={handle => set({ handle })} />
+    <Field label="Handle (optional, shown only if you post or join the leaderboard)" value={p.handle} maxLength={30} autoCapitalize="none" onChangeText={handle => set({ handle })} />
   </View>
 }
 

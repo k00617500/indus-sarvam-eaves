@@ -27,8 +27,8 @@ export function landPixels(step: number): [number, number][] {
   return out
 }
 
-const STOPS = [[223, 250, 86], [79, 227, 208], [77, 141, 255], [160, 107, 255], [255, 111, 181], [255, 255, 255]] as const
-/** Lime at the middle, through blue and pink, to plain white at the edge. */
+const STOPS = [[222, 244, 232], [128, 237, 153], [87, 204, 153], [56, 163, 165], [44, 112, 150], [150, 190, 214], [255, 255, 255]] as const
+/** Mint at the middle, through green and teal to sea blue, then plain white at the edge. */
 export const RAMP = Array.from({ length: 61 }, (_, i) => {
   const at = i / 60 * (STOPS.length - 1), a = STOPS[Math.floor(at)]!, b = STOPS[Math.min(STOPS.length - 1, Math.floor(at) + 1)]!, k = at % 1
   return `rgb(${a.map((v, j) => Math.round(v + (b[j]! - v) * k)).join()})`

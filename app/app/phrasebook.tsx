@@ -28,7 +28,6 @@ export default function Phrasebook() {
         <Button label="All" selected={!onlySaved} onPress={() => setOnlySaved(false)} />
         <Button label={`Saved (${saved.length})`} selected={onlySaved} onPress={() => setOnlySaved(true)} />
       </Row>
-      <Note text="Built-in phrases are polite forms and have not yet been checked by native speakers." />
       <Note text={error} bad />
       {removed && !has(removed.native) ? <Row><T kind="small">Removed from saved.</T><Button icon="corner-up-left" label="Undo" onPress={() => { toggle(removed.native, removed.roman, removed.meaning); setRemoved(null) }} /></Row> : null}
       {onlySaved ? (saved.length ? <Card>{saved.filter(s => match(s.meaning)).map(s => <PhraseRow key={s.native} {...s} saved onSave={() => flip(s.native, s.roman, s.meaning)} onHear={() => say(s.native, lang)} />)}</Card>

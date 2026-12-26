@@ -6,17 +6,17 @@ import { act } from '../../src/providers/social'
 import { Button, Card, Chips, Columns, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
-import { useInstall } from '../../src/platform/install'
+import { GenderFields, VoicePicker } from '../../src/features/VoicePicker'
+import { InstallButton } from '../../src/features/Install'
 import { saveFile } from '../../src/platform/share'
 import { useApp } from '../../src/state'
 
-const SECTIONS = ['You', 'Languages', 'Purposes', 'Place', 'Preferences'] as const
+const SECTIONS = ['You', 'Voice', 'Languages', 'Purposes', 'Place', 'Preferences'] as const
 
 export default function Settings() {
   const [eraseError, setEraseError] = useState('')
   const app = useApp()
   const router = useRouter()
-  const { how, install } = useInstall()
   const [open, setOpen] = useState<(typeof SECTIONS)[number] | ''>('')
   const [backup, setBackup] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -57,18 +57,18 @@ export default function Settings() {
       <Card style={{ flexGrow: 1 }}>
         <T kind="heading">This device</T>
         <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map, New to this place and the sign alphabet. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
-        <T kind="small">{how}</T>
         <Row>
-          {install && <Button icon="download" label="Install Eaves" onPress={install} />}
+          <InstallButton />
           <Button label="Privacy and help" onPress={() => router.push('/privacy')} />
           <Button label="Run setup again" onPress={() => router.push('/onboarding')} />
         </Row>
       </Card>
       </>}>
-      <ProfilePhoto />
+      <Card><ProfilePhoto big={200} /></Card>
       <Chips>{SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(open === s ? '' : s)} />)}</Chips>
       {open ? <Card>
         {open === 'You' && <AboutFields />}
+        {open === 'Voice' && <><GenderFields /><VoicePicker /></>}
         {open === 'Languages' && <LanguageFields />}
         {open === 'Purposes' && <PurposeFields />}
         {open === 'Place' && <PlacePicker />}

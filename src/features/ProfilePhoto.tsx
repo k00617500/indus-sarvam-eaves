@@ -1,43 +1,57 @@
 import * as Picker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
-import { useState } from 'react'
-import { Button, Card, Note, Row, T } from '../design/ui'
+import { useEffect, useState } from 'react'
+import { Image, Pressable, View } from 'react-native'
+import { animalOf, ANIMALS, regionOf, REGIONS } from '../core/animals'
+import { useTheme } from '../design/theme'
+import { Button, Chips, Note, Row, T } from '../design/ui'
+import { callOf } from '../platform/calls'
 import { useApp } from '../state'
-import { Avatar } from './Avatar'
+import { Creature, Portrait } from './Creature'
 
-/** A square photo, shrunk before it is kept on this device. */
-export function ProfilePhoto() {
+const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '' } catch { return '' } }
+
+/** A photo, or a 3D animal from the person's part of the world. Choosing an animal plays its call. */
+export function ProfilePhoto({ big = 230 }: { big?: number }) {
   const app = useApp()
-  const { name, handle, avatar } = app.data.profile
+  const c = useTheme()
+  const { avatar, animal, place } = app.data.profile
+  const [region, setRegion] = useState(() => animalOf(animal)?.region ?? regionOf(place, zone()))
   const [error, setError] = useState('')
-  const set = (value: string | undefined) => app.update(d => ({ profile: { ...d.profile, avatar: value } }))
+  const [call, setCall] = useState(0)
+  const set = (patch: { avatar?: string; animal?: string }) => app.update(d => ({ profile: { ...d.profile, ...patch } }))
+  const here = ANIMALS.filter(a => a.region === region), now = animalOf(animal) ?? here[0]!
+  // Nobody starts with a blank face. The first animal of the region is theirs until they choose.
+  useEffect(() => { if (!animal && !avatar) set({ animal: here[0]!.id }) }, [])
+  const speak = (a = now) => { callOf(a); setCall(n => n + 1) }
   async function choose() {
     setError('')
     try {
       const result = await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], exif: false, allowsEditing: true, aspect: [1, 1] })
       if (result.canceled) return
-      const a = result.assets[0]!
-      const side = Math.min(a.width, a.height)
-      const context = ImageManipulator.manipulate(a.uri)
+      const a = result.assets[0]!, side = Math.min(a.width, a.height), context = ImageManipulator.manipulate(a.uri)
       context.crop({ originX: (a.width - side) / 2, originY: (a.height - side) / 2, width: side, height: side }).resize({ width: 256 })
       const out = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true })
       if (!out.base64) throw Error()
-      set('data:image/jpeg;base64,' + out.base64)
+      set({ avatar: 'data:image/jpeg;base64,' + out.base64 })
     } catch { setError('Could not use that photo. Try another one.') }
   }
-  return <Card tone="violet">
-    <Row style={{ gap: 16 }}>
-      <Avatar uri={avatar} name={name || handle || 'You'} size={88} />
-      <Row style={{ flex: 1 }}>
-        <T kind="heading">{name || 'Your profile'}</T>
-        {!!handle && <T kind="small">@{handle.replace(/^@/, '')}</T>}
+  return <View style={{ gap: 14 }}>
+    <View style={{ alignItems: 'center', gap: 6 }}>
+      {avatar ? <Image source={{ uri: avatar }} accessibilityLabel="Your photo" style={{ width: big * .8, height: big * .8, borderRadius: big * .4, margin: big * .1 }} /> : <Creature id={now.id} size={big} call={call} onPress={() => speak()} />}
+      <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}><T kind="heading">{avatar ? 'Your photo' : now.name}</T><T kind="small" center>{avatar ? 'It stays on this device.' : now.fact}</T></View>
+      <Row style={{ justifyContent: 'center' }}>
+        {!avatar && <Button icon="volume-2" label="Hear its call" onPress={() => speak()} />}
+        <Button icon="image" label={avatar ? 'Change photo' : 'Use my photo'} onPress={() => void choose()} />
+        {avatar && <Button label="Use an animal" onPress={() => set({ avatar: undefined })} />}
       </Row>
-    </Row>
-    <Row>
-      <Button icon="image" label={avatar ? 'Change photo' : 'Add photo'} onPress={() => void choose()} />
-      {avatar && <Button label="Remove photo" onPress={() => set(undefined)} />}
-    </Row>
-    <T kind="small">Your photo stays on this device. The community page shows only your handle.</T>
+    </View>
+    {!avatar && <>
+      <Chips>{REGIONS.map(r => <Button key={r} label={r} selected={r === region} onPress={() => { setRegion(r); set({ animal: ANIMALS.find(a => a.region === r)!.id }) }} />)}</Chips>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>{here.map(a => { const on = a.id === now.id; return <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={a.name} accessibilityState={{ selected: on }} aria-pressed={on} onPress={() => { set({ animal: a.id }); speak(a) }}
+        style={{ width: '23%', minWidth: 78, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? c.action : c.rim, backgroundColor: on ? c.tint : c.pane }}>
+        <Portrait id={a.id} size={66} /><T kind="small" center lines={2} color={on ? c.ink : c.muted} style={{ fontSize: 13, lineHeight: 17, minHeight: 34 }}>{a.name}</T></Pressable> })}</View>
+    </>}
     <Note text={error} bad />
-  </Card>
+  </View>
 }

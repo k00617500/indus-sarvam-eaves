@@ -29,11 +29,11 @@ export function ChallengeRail({ feed }: { feed?: FeedView }) {
       {open.slice(0, 3).map(d => row(d, true))}
       {feed && !open.length && <T>No open challenges right now. Start one and dare someone to beat your score.</T>}
       {going.length > 0 && <><T kind="label" style={{ marginTop: 6 }}>In progress</T>{going.slice(0, 3).map(d => row(d))}</>}
-      <Button kind="primary" icon="zap" label="Start a challenge" onPress={() => router.push('/app/challenges')} />
+      <Button kind="primary" icon="zap" label="Play the next level" onPress={() => router.push('/app/challenges')} />
     </Card>
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><T kind="heading">Leaderboard</T><Button kind="plain" label="Join" onPress={() => router.push('/app/leaderboard')} /></View>
-      {(feed?.board ?? []).slice(0, 5).map((s, i) => <View key={s.by} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 40 }}><T kind="small" style={{ width: 18 }}>{i + 1}</T><Avatar uri={s.mine ? app.data.profile.avatar : undefined} name={s.by} size={28} /><T style={{ flex: 1 }} lines={1}>@{s.by}</T><T kind="strong">{s.solid}</T></View>)}
+      {(feed?.board ?? []).slice(0, 5).map((s, i) => <View key={s.by} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 40 }}><T kind="small" style={{ width: 18 }}>{i + 1}</T><Avatar uri={s.mine ? app.data.profile.avatar : undefined} animal={s.face} name={s.by} size={28} /><T style={{ flex: 1 }} lines={1}>@{s.by}</T><T kind="strong">{s.xp}</T></View>)}
       {feed && !feed.board.length && <T kind="small">No scores yet. Be the first.</T>}
     </Card>
   </>

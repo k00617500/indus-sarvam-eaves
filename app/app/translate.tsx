@@ -1,3 +1,4 @@
+import { sameCode } from '../../src/core/identify'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, TextInput, View } from 'react-native'
@@ -19,7 +20,7 @@ import { Recent } from '../../src/features/Recent'
 import { Recorder } from '../../src/features/Recorder'
 import { errorText, speechOf } from '../../src/features/useSay'
 import { copyText } from '../../src/platform/share'
-import { hear, romanise, translate } from '../../src/providers/sarvam'
+import { hear, romanise, identifyOnline, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Out { native: string; roman: string; builtIn: boolean; lang: string; from: string; source: string }
@@ -65,8 +66,14 @@ export default function Translate() {
     const timer = setTimeout(() => void (async () => {
       let source = from
       if (from === 'auto') {
-        const best = (await identify(input))[0]
+        let best = (await identify(input))[0]
         if (!fresh()) return
+        // Hindi or Tamil typed in Latin letters looks like nothing the small model knows, so Sarvam is asked in close cases.
+        if (best && best.share < .85 && input.split(/\s+/).length > 2 && /^[\p{Script=Latin}\p{N}\p{P}\s]+$/u.test(input)) {
+          const online = sameCode(await identifyOnline(input).catch(() => ''))
+          if (!fresh()) return
+          if (online && online !== 'en') best = { code: online, share: .9 }
+        }
         // Two or three letters could be anything, so a short start keeps the last answer.
         source = best && (best.share > .5 || !found) ? best.code : found || 'en'
         setFound(source)
@@ -162,8 +169,7 @@ export default function Translate() {
         <Row style={{ justifyContent: 'space-between', minHeight: 44 }}><T kind="label">{nameOf(to)}</T><T kind="small">{busy}</T></Row>
         <View accessibilityLiveRegion="polite" style={{ flex: 1, minHeight: 110, gap: 6, opacity: out && (busy || !fresh) ? .5 : 1 }}>
           {out ? <><T style={{ ...words, lineHeight: 38 }}>{out.native}</T>
-            {out.roman ? <T color={c.muted}>{out.roman}</T> : null}
-            <T kind="small">{out.builtIn ? 'Built-in phrase, works offline. Not yet checked by a native speaker.' : 'Machine translation. It can be wrong.'}</T></>
+            {out.roman ? <T color={c.muted}>{out.roman}</T> : null}</>
             : <T color={c.muted} style={words}>{error || note ? '' : 'Translation'}</T>}
           <Note text={error} bad /><Note text={note} />
         </View>
@@ -180,7 +186,6 @@ export default function Translate() {
           </Row></>}
       </Card>
     </View>
-    <T kind="small">Your words go to Sarvam or Google each time you pause, unless a built-in phrase matches. The language is worked out on this device.</T>
     <Recent onOpen={h => { turn.current++; setClip(null); setTalk(false); setBusy(''); if (h.seconds !== undefined) { setFrom(h.lang); setTo(h.lang === 'en' ? app.lang : 'en'); setText(h.native.slice(0, 1000)); return }
       const source = h.from ?? 'en'
       known.current.set([source, h.lang, h.source.trim()].join('|'), { native: h.native, roman: h.roman, builtIn: false, lang: h.lang, from: source, source: h.source.trim() })
