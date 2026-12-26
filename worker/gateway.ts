@@ -49,9 +49,12 @@ async function listen(clip: Clip, key: string) {
   const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 1800, reasoning_effort: null, messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 1500), listener_said: sarvam.code, listener_sure: sarvam.sure, person_said: told ? nameOf(told) : '' }) }],
     response_format: { type: 'json_schema', json_schema: { name: 'restored', strict: true, schema: { type: 'object', additionalProperties: false, required: ['language', 'confidence', 'transcript', 'roman', 'english'], properties: { language: { type: 'string' }, confidence: { type: 'number' }, transcript: { type: 'string' }, roman: { type: 'string' }, english: { type: 'string' } } } } } }
   try {
-    const r = await answer('/restore', await chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': key }, body, 25_000)) as unknown as Restored
+    const once = async () => await answer('/restore', await chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': keyFor('/assist') ?? key }, body, 10_000)) as unknown as Restored
+    // Now and then an answer comes back cut short or badly formed, so it is asked up to three times.
+    const again = (e: unknown) => { console.error('restore', (e as Error).name, String((e as Error).message).slice(0, 40)); return once() }
+    const r = await once().catch(again).catch(again)
     return { sarvam, second: { transcript: r.transcript, roman: r.roman, english: r.english, languages: [{ code: told || r.language, confidence: Math.max(0, Math.min(1, r.confidence)) }], segments: [] } }
-  } catch { return { sarvam, second: null } }
+  } catch (e) { console.error('restore gave up', (e as Error).name); return { sarvam, second: null } }
 }
 const RESTORE = `A speech listener that only knows Indian languages and English wrote down a recording. If the person spoke another language, such as Tagalog, Cebuano, Spanish or Indonesian, it wrote the sounds as if they were one of its own, often in an Indian script. Read the words aloud in your mind and work out what was really said.
 language: ISO 639-1 code of the language really spoken, or ISO 639-3 when there is none. confidence: 0 to 1. transcript: the same words in the normal spelling and script of that language, with nothing added. roman: those words in Latin letters, or empty if they already are. english: what the restored words mean, as a person who speaks that language would put it in English. Do not trust the listener's guess of English when the words are clearly something else.
@@ -110,7 +113,8 @@ async function answer(path: string, reply: Response) {
   if (!reply.ok) throw new Error('model ' + reply.status)
   const json = await reply.json() as { choices: { message: { content: string } }[] }
   const out = JSON.parse(json.choices[0]!.message.content.replace(/^\s*```(?:json)?|```\s*$/gi, ''))
-  const good = path === '/see' ? Array.isArray(out?.regions) : path === '/scan' ? typeof out?.text === 'string' : path === '/terms' ? Array.isArray(out?.terms) : path === '/restore' ? typeof out?.transcript === 'string' && !!out.transcript.trim() && typeof out?.language === 'string' && typeof out?.confidence === 'number' && typeof out?.english === 'string' && typeof out?.roman === 'string' : path === '/assist' ? typeof out?.reply === 'string' && !/^\W*(none)?\W*$/i.test(out.reply) && typeof out?.action === 'string' && typeof out?.value === 'string' : typeof out?.translation === 'string'
+  if (path === '/restore' && out) { out.roman ??= ''; out.confidence = Number(out.confidence); if (out.confidence > 1) out.confidence /= 100 }
+  const good = path === '/see' ? Array.isArray(out?.regions) : path === '/scan' ? typeof out?.text === 'string' : path === '/terms' ? Array.isArray(out?.terms) : path === '/restore' ? typeof out?.transcript === 'string' && !!out.transcript.trim() && typeof out?.language === 'string' && Number.isFinite(out?.confidence) && typeof out?.english === 'string' && typeof out?.roman === 'string' : path === '/assist' ? typeof out?.reply === 'string' && !/^\W*(none)?\W*$/i.test(out.reply) && typeof out?.action === 'string' && typeof out?.value === 'string' : typeof out?.translation === 'string'
   if (!good) throw new Error('model shape')
   return out as Record<string, unknown>
 }
