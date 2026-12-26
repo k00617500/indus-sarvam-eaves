@@ -25,7 +25,7 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
       quiet(); ended = false
       let uri = 'uri' in sound ? sound.uri : ''
       if ('base64' in sound) {
-        const file = new File(Paths.cache, 'playing.wav')
+        const file = new File(Paths.cache, sound.base64.startsWith('UklGR') ? 'playing.wav' : 'playing.mp3')
         file.create({ overwrite: true }); file.write(sound.base64, { encoding: 'base64' }); uri = file.uri
       }
       await setAudioModeAsync({ playsInSilentMode: true })

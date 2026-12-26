@@ -7,7 +7,7 @@ import { voicePitch } from '../core/pitch'
 export const forget = (uri: string) => { try { const f = new File(uri); if (f.exists) f.delete() } catch { /* the cache is cleared by the system anyway */ } }
 
 /** Phone recorder: raw sound from the microphone, cleaned by the same code as the web. */
-export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) => void, limit = LIMIT_SECONDS) {
+export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) => void, limit = LIMIT_SECONDS, _asIs = false) {
   const [state, setState] = useState<'idle' | 'on' | 'paused'>('idle')
   const [levels, setLevels] = useState<number[]>([])
   const [seconds, setSeconds] = useState(0)

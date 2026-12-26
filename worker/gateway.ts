@@ -99,7 +99,8 @@ const WAV = /^UklGR[A-Za-z0-9+/]+=*$/
 async function ownVoice(d: Record<string, string>, key: string) {
   const body = new FormData()
   body.set('ref_audio', new Blob([Buffer.from(d.sample!, 'base64')], { type: 'audio/wav' }), 'voice.wav')
-  body.set('text', d.input!); body.set('language_code', d.to === 'en' ? 'en-IN' : d.to!); body.set('output_audio_codec', 'wav'); body.set('remove_background_noise', 'true')
+  body.set('text', d.input!); body.set('language_code', d.to === 'en' ? 'en-IN' : d.to!); body.set('output_audio_codec', 'wav'); // Noise removal also changes the voice, so the recording is copied as it is.
+  body.set('remove_background_noise', 'false')
   const r = await fetch('https://api.sarvam.ai/voices/clone', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(50_000), headers: { 'api-subscription-key': key }, body })
   if (!r.ok) throw new Error('voice ' + r.status)
   const out = await r.json() as { audio_b64?: string; audio?: string }

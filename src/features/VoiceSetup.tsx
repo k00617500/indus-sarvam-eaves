@@ -26,7 +26,7 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
   if (own && !redo) return <Card>
     <T kind="label">Your voice</T>
     <T kind="heading">Ready to read for you</T>
-    <T>It reads English and 11 Indian languages. Other languages use a standard voice.</T>
+    <T>It reads English and 11 Indian languages. Other languages use a standard voice. It is an AI copy, so it sounds close to you but not identical. Replace the recording to make it closer.</T>
     <Player track={{ id: 'own-sample', title: 'Your own recording', seconds: own.seconds, load: async () => ({ sound: { base64: own.sample }, note: 'Your own recording' }) }} />
     {own.on && <><T kind="small">And your AI voice, saying something new</T><Player track={speechOf('Hello! This is my voice, speaking through eaves.', 'en')} /></>}
     <Check label="Read translations in my voice" checked={own.on} onPress={() => void useMine(!own.on)} />
@@ -55,9 +55,9 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
     </Card>
     {yes && <Card>
       <T kind="heading">2. Say that you agree</T>
-      <T kind="small">Read this out loud in your normal voice. This one recording is both your permission and your voice sample.</T>
+      <T kind="small">Read this out loud the way you really talk: same tone, pitch, accent and loudness. Your AI voice copies this recording, so pick a quiet room. It is both your permission and your sample.</T>
       <T style={{ fontSize: 22, lineHeight: 33 }}>{CONSENT}</T>
-      <Recorder small clip={sample} onClip={setSample} limit={MOST} busy={busy} />
+      <Recorder small asIs clip={sample} onClip={setSample} limit={MOST} busy={busy} />
       {short && <Note bad text="That was a bit short. Record again and read the whole sentence." />}
     </Card>}
     {sample && !short && <Button kind="primary" icon="check" label={busy ? 'Making your voice…' : 'Make my voice'} disabled={busy} onPress={() => void make()} />}

@@ -3,6 +3,7 @@ import { canVoice, sarvamCode } from '../core/support'
 import { chosenVoice, voiceName } from '../core/voices'
 import { tts } from '../providers/sarvam'
 import { canMine, ownMade, sayMine } from './myVoice'
+import { kept, store } from './speechStore'
 import { playTrack, type Loaded, type Track } from './tracks'
 
 const cache = new Map<string, Loaded>()
@@ -15,7 +16,12 @@ export function speechOf(text: string, lang: string, standard = false, voice = c
     if (old) return old
     let missed = ''
     if (mine) try { return keep(id, { sound: { base64: await sayMine(text, lang) }, note: 'Your voice, made by AI' }) } catch { missed = 'Your voice did not work this time. ' }
-    try { return keep(id, { sound: { base64: await tts(text, sarvamCode(lang), voice) }, note: missed + (voice && (lang === 'en-IN' || canVoice(lang)) ? voiceName(voice) + ', AI voice by Sarvam' : 'Standard AI voice') }) }
+    try {
+      const note = missed + (voice && (lang === 'en-IN' || canVoice(lang)) ? voiceName(voice) + ', AI voice by Sarvam' : 'Standard AI voice')
+      const saved = await kept(id), base64 = saved || await tts(text, sarvamCode(lang), voice)
+      if (!saved) store(id, base64)
+      return keep(id, { sound: { base64 }, note })
+    }
     catch (e) {
       // Offline, or over the daily limit: the device can still read many languages.
       return { device: { text, lang }, why: e instanceof Error ? e.message : '', note: `${missed}Voice on this device` }

@@ -33,7 +33,7 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
       let src = 'uri' in sound ? sound.uri : ''
       if ('base64' in sound) {
         const bytes = Uint8Array.from(atob(sound.base64), c => c.charCodeAt(0))
-        src = blob = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
+        src = blob = URL.createObjectURL(new Blob([bytes], { type: sound.base64.startsWith('UklGR') ? 'audio/wav' : 'audio/mpeg' }))
       }
       audio.src = src; audio.playbackRate = rate; audio.loop = loop
     },

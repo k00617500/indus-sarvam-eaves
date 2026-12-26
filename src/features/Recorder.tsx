@@ -20,12 +20,12 @@ function Live({ levels, quiet }: { levels: number[]; quiet: boolean }) {
 }
 
 /** One recording from start to playback. The clip stays on the page until it is deleted or replaced. */
-export function Recorder({ clip, onClip, busy, status, limit, note, small }: {
-  clip: Clip | null; onClip: (clip: Clip | null) => void; busy?: boolean; /** What is happening to the clip now. */ status?: string; limit?: number; note?: string; small?: boolean
+export function Recorder({ clip, onClip, busy, status, limit, note, small, asIs }: {
+  clip: Clip | null; onClip: (clip: Clip | null) => void; busy?: boolean; /** What is happening to the clip now. */ status?: string; limit?: number; note?: string; small?: boolean; /** Record the voice unfiltered. */ asIs?: boolean
 }) {
   const c = useTheme()
   const [error, setError] = useState('')
-  const rec = useRecording(onClip, setError, limit)
+  const rec = useRecording(onClip, setError, limit, asIs)
   const [id] = useState(() => 'clip-' + Math.random().toString(36).slice(2))
   const old = useRef(clip)
   // Free the old sound once a new one takes its place.

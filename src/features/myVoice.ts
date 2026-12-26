@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { matchLevel } from '../core/loudness'
 import { sarvamCode } from '../core/support'
 import { dropItem, loadItem, saveItem } from '../platform/storage'
 import { enrolVoice, myVoice } from '../providers/sarvam'
@@ -41,14 +42,14 @@ export async function sayMine(text: string, lang: string): Promise<string> {
   const mine = round
   // The permission is checked again each week.
   if (Date.now() - v.keyAt > WEEK) { const { pass } = await enrolVoice(v.sample); v = { ...own ?? v, pass, keyAt: Date.now() }; await keep(v, mine) }
-  return (await myVoice(text, sarvamCode(lang), v.sample, v.pass)).audio
+  return matchLevel((await myVoice(text, sarvamCode(lang), v.sample, v.pass)).audio, v.sample)
 }
 /** The recording must say the permission sentence. The voice counts as made only once Sarvam has really spoken with it. */
 export async function makeOwn(sample: string, seconds: number, line: string): Promise<string> {
   const mine = ++round
   const { pass } = await enrolVoice(sample), keyAt = Date.now()
   if (mine !== round) throw new Error('Your voice was deleted.')
-  const { audio } = await myVoice(line, 'en-IN', sample, pass)
+  const audio = matchLevel((await myVoice(line, 'en-IN', sample, pass)).audio, sample)
   await keep({ sample, seconds, at: keyAt, on: true, pass, keyAt }, mine)
   return audio
 }

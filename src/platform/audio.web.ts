@@ -4,17 +4,18 @@ import { voicePitch } from '../core/pitch'
 
 export const base64Of = (blob: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = () => no(r.error); r.readAsDataURL(blob) })
 
-async function toClip(raw: Blob, limit: number): Promise<Clip> {
+/** `asIs` keeps the voice as it was said, for copying it: its loudness, tone and room are part of it. */
+async function toClip(raw: Blob, limit: number, asIs = false): Promise<Clip> {
   const ctx = new OfflineAudioContext(1, 1, RATE)
   // Decoding here also brings every microphone to one sample rate.
   const heard = (await ctx.decodeAudioData(await raw.arrayBuffer())).getChannelData(0).slice(0, RATE * limit)
   if (silent(heard)) throw new Error('No sound came through. Check that the right microphone is on.')
-  const { samples, cleaned } = isolate(heard, RATE)
+  const { samples, cleaned } = asIs ? { samples: heard, cleaned: undefined } : isolate(heard, RATE)
   const file = new Blob([wavOf(samples)], { type: 'audio/wav' })
   return { cleaned, file, uri: URL.createObjectURL(file), seconds: samples.length / RATE, peaks: peaksOf(samples), base64: () => base64Of(file) }
 }
 
-export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) => void, limit = LIMIT_SECONDS) {
+export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) => void, limit = LIMIT_SECONDS, asIs = false) {
   const [state, setState] = useState<'idle' | 'on' | 'paused' | 'cleaning'>('idle')
   const [pitch, setPitch] = useState(0)
   const [levels, setLevels] = useState<number[]>([])
@@ -36,7 +37,8 @@ export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) =
     const id = ++session.current
     let release = () => {}
     try {
-      const wants = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true } as MediaTrackConstraints
+      // The browser's filters would level the loudness and change the tone, so a voice sample is recorded without them.
+      const wants = { echoCancellation: !asIs, noiseSuppression: !asIs, autoGainControl: !asIs, voiceIsolation: !asIs } as MediaTrackConstraints
       const stream = await navigator.mediaDevices.getUserMedia({ audio: wants })
       release = () => stream.getTracks().forEach(t => t.stop())
       if (id !== session.current) return release()
@@ -68,7 +70,7 @@ export function useRecorder(onClip: (clip: Clip) => void, onError: (m: string) =
       recorder.onstop = () => {
         if (id !== session.current) return
         if (spent < 500) { setState('idle'); return onError('That was too short to hear.') }
-        void toClip(new Blob(parts, { type: recorder.mimeType }), limit).then(clip => {
+        void toClip(new Blob(parts, { type: recorder.mimeType }), limit, asIs).then(clip => {
           if (id === session.current) { setState('idle'); done.current(clip) } else URL.revokeObjectURL(clip.uri)
         }, e => { if (id === session.current) { setState('idle'); onError(/No sound/.test(String(e)) ? (e as Error).message : 'That recording could not be opened. Try again.') } })
       }

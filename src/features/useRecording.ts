@@ -6,8 +6,8 @@ import { useRecorder } from '../platform/audio'
 import { player } from './tracks'
 
 /** A recorder that stops by itself if you switch away, so it never listens unseen. What was said so far is kept. */
-export function useRecording(onClip: (clip: Clip) => void, onError: (m: string) => void, limit?: number) {
-  const rec = useRecorder(onClip, onError, limit)
+export function useRecording(onClip: (clip: Clip) => void, onError: (m: string) => void, limit?: number, asIs?: boolean) {
+  const rec = useRecorder(onClip, onError, limit, asIs)
   const stop = useRef(rec.stop)
   stop.current = rec.stop
   const starting = useRef(false)
