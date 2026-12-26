@@ -1,14 +1,7 @@
 /** XAMPP development only. Node 24 runs the same request handler as Vercel. */
 import { createServer } from 'node:http'
-import { registerHooks } from 'node:module'
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
-registerHooks({
-  resolve(specifier,ctx,next) {
-    if (specifier.startsWith('.') && !/\.(ts|json)$/.test(specifier) && ctx.parentURL?.endsWith('.ts'))
-      return next(specifier+'.ts',ctx)
-    return next(specifier,ctx)
-  }
-})
+import './ts-hooks.mjs'
 const {handle}=await import('../worker/gateway.ts')
 const {reserve}=await import('../worker/policy.ts')
 mkdirSync('.expo',{recursive:true})

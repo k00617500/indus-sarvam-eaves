@@ -175,7 +175,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 67 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 68 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign

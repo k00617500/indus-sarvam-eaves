@@ -15,6 +15,9 @@ const SCRIPTS: [RegExp, string | string[]][] = [
 let models: Promise<Record<string, Model>> | undefined
 const load = () => (models ??= import('../content/identify.json').then(m => ((m as { default?: unknown }).default ?? m) as Record<string, Model>))
 
+/** The server hands the model over itself, because Node loads JSON differently from the app's bundler. */
+export const useModels = (from: Promise<unknown>) => { models = from as Promise<Record<string, Model>>; models.catch(() => {}) }
+
 /** Must stay identical to clean() in training/train_identify.py. */
 const clean = (text: string) => ' ' + text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\s]/gu, ' ').split(/\s+/u).filter(Boolean).join(' ') + ' '
 function grams(text: string) {

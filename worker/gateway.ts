@@ -3,9 +3,10 @@ import { nameOf } from '../src/core/languages'
 import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
 import { agreed, CONSENT_SECONDS } from '../src/core/consent'
-import { identify, sameCode } from '../src/core/identify'
+import { identify, sameCode, useModels } from '../src/core/identify'
 import { requestFor } from './policy'
 import { cutWav } from './wav'
+useModels(import('../src/content/identify.json', { with: { type: 'json' } }).then(m => (m as { default?: unknown }).default ?? m))
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 
 /** One recording, up to two minutes. Sarvam takes 30 seconds at a time, so longer WAV clips are cut here. */
@@ -43,7 +44,7 @@ interface Restored { language: string; confidence: number; transcript: string; r
 async function listen(clip: Clip, key: string) {
   const sarvam = await saaras(clip, key), words = sarvam.transcript
   if (!words) return { sarvam, second: null }
-  const told = clip.lang === 'unknown' ? '' : clip.lang, seen = (await identify(words))[0]?.code ?? '', named = sameCode(sarvam.code)
+  const told = clip.lang === 'unknown' ? '' : clip.lang, seen = (await identify(words).catch(e => { console.error('identify', (e as Error).name); return [] }))[0]?.code ?? '', named = sameCode(sarvam.code)
   if (told ? sarvamHears(told) : sarvam.sure >= .9 && seen === named) return { sarvam, second: null }
   const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 1800, reasoning_effort: null, messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 1500), listener_said: sarvam.code, listener_sure: sarvam.sure, person_said: told ? nameOf(told) : '' }) }],
     response_format: { type: 'json_schema', json_schema: { name: 'restored', strict: true, schema: { type: 'object', additionalProperties: false, required: ['language', 'confidence', 'transcript', 'roman', 'english'], properties: { language: { type: 'string' }, confidence: { type: 'number' }, transcript: { type: 'string' }, roman: { type: 'string' }, english: { type: 'string' } } } } } }
@@ -232,5 +233,5 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     })
     if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502, 'provider')
     return new Response(upstream.body, { headers: { ...headers, 'content-type': 'application/json' } })
-  } catch { return fail(502, 'provider') }
+  } catch (e) { console.error(path, (e as Error).name, /^[\w ]{1,40}$/.test((e as Error).message) ? (e as Error).message : ''); return fail(502, 'provider') }
 }
