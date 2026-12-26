@@ -41,7 +41,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   if (!res.ok) {
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
     if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
-    if (reason === 'region') throw new SarvamError('This part uses Google’s free service, which is not offered in your country. Indian languages and English still work.', 503)
+    if (reason === 'region') throw new SarvamError('This part uses Google’s free service, which is not offered in your country.', 503)
     if (reason === 'plan') throw new SarvamError('Own voice is not available yet. Google offers it on its paid plan only, and Eaves is on the free one. Nothing was wrong with your recordings.', 503)
     if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
     if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)

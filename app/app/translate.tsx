@@ -88,6 +88,9 @@ export default function Translate() {
     return () => clearTimeout(timer)
   }, [text, from, to, again])
 
+  const fresh = !!out && out.source === text.trim()
+  const matches = fresh && out.lang === to && out.from === spoken
+
   /** Kept in Recent once the person does something with it, so half-typed words are not. */
   const remember = () => {
     if (!out || app.data.history.some(h => h.native === out.native && h.source === out.source)) return
@@ -115,11 +118,19 @@ export default function Translate() {
       if (words === text) setAgain(n => n + 1)
     } catch (e) { if (turn.current === mine) setError(errorText(e)) } finally { if (turn.current === mine) setBusy('') }
   }
+  /** A swap asked for before the translation is ready happens when it arrives, so words never end up under the wrong language. */
+  const waiting = useRef(false)
+  useEffect(() => { waiting.current = false }, [text, from, to])
+  useEffect(() => {
+    if (!waiting.current) return
+    if (matches) swap(); else if (error) waiting.current = false
+  }, [out, error])
   const swap = () => {
-    const was = out?.native
+    if (text.trim().length > 1 && !matches) { waiting.current = true; if (!busy) setAgain(n => n + 1); return }
+    waiting.current = false
+    const was = matches ? out!.native : ''
     setFrom(to); setTo(spoken); setClip(null); setOut(null)
-    // Words changed since the translation was made do not belong to it.
-    if (was && fresh && out.lang === to && out.from === spoken) known.current.set([to, spoken, was].join('|'), { native: text.trim(), roman: '', builtIn: false, lang: spoken, from: to, source: was })
+    if (was) known.current.set([to, spoken, was].join('|'), { native: text.trim(), roman: '', builtIn: false, lang: spoken, from: to, source: was })
     if (was) setText(was)
   }
   const pick = (code: string) => {
@@ -127,7 +138,6 @@ export default function Translate() {
     setPicking('')
   }
   const isSaved = !!out && app.data.saved.some(s => s.native === out.native && s.lang === out.lang)
-  const fresh = !!out && out.source === text.trim()
   const half = { flex: two ? 1 : undefined, minWidth: 0, minHeight: 360 } as const
   const words = { fontFamily: sans, fontSize: 24, lineHeight: 34 } as const
   return <Screen title="Translate" width={1080}>

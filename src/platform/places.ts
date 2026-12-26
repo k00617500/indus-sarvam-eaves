@@ -20,11 +20,12 @@ const read = (r: Row): Found => {
   return { lat: +r.lat, lon: +r.lon, name: r.name || name, address: rest.join(', ') || name, span: box.length === 4 ? Math.max(box[1]! - box[0]!, box[3]! - box[2]!) : .01 }
 }
 const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const words = (t: string) => plain(t).split(' ').map(w => (w === 'parque' ? 'park' : w)).sort().join(' ')
 /** A place whose whole name was typed comes first, then towns, parks and sights before shops inside them, then the best known. */
 export function rank(text: string, rows: Row[]) {
-  const want = plain(text.split(',')[0]!).split(' ').sort().join(' ')
+  const want = words(text.split(',')[0]!)
   const points = (r: Row) => {
-    const names = [r.name ?? '', (r.display_name ?? '').split(',')[0]!].map(n => plain(n).split(' ').map(w => (w === 'parque' ? 'park' : w)).sort().join(' '))
+    const names = [r.name ?? '', (r.display_name ?? '').split(',')[0]!].map(words)
     return Number(names.includes(want)) * 2 + Number(['place', 'boundary', 'leisure', 'historic', 'natural', 'railway', 'aeroway'].includes(r.category ?? '')) + (r.importance ?? 0)
   }
   return [...rows].sort((a, b) => points(b) - points(a))

@@ -8,7 +8,7 @@ import { cutWav } from './wav'
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 
 /** Google's free plan may not serve people in the European Economic Area, Switzerland or the United Kingdom. GEMINI_PAID=1 says the key is on a paid plan. */
-const EUROPE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH GB'.split(' '))
+const EUROPE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH GB GP MQ GF RE YT MF AX'.split(' '))
 const googleFor = (request: Request) => hasGemini() && (process.env.GEMINI_PAID === '1' || !EUROPE.has(request.headers.get('x-vercel-ip-country') ?? ''))
 
 /** One recording, up to two minutes. Sarvam takes 30 seconds at a time, so longer WAV clips are cut here. */
@@ -60,6 +60,8 @@ export function allowed(sample: string, voice: string, pass: string | undefined,
   const [, until, mark] = /^(\d{13})\.([a-f0-9]{64})$/.exec(pass ?? '') ?? []
   return !!process.env.GEMINI_KEY && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample + '|' + voice, +until)))
 }
+/** One recording of up to 30 seconds with nothing added after the sound. */
+const plainWav = (b: Buffer) => cutWav(b, 30)?.length === 1 && b.readUInt32LE(40) === b.length - 44
 const WAV = /^UklGR[A-Za-z0-9+/]+=*$/
 /** Speech in the person's own voice. The sample comes from their device each time and is not kept here. */
 async function ownVoice(d: Record<string, string>, key: string | undefined) {
@@ -175,7 +177,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
       if (['input', 'from', 'to', 'sample', 'consent', 'voice', 'pass'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
       if (voice) {
         const wavs = path === '/enrol' ? [data.sample, data.consent] : [data.sample]
-        if (wavs.every(w => w && w.length <= 2_000_000 && WAV.test(w) && cutWav(Buffer.from(w, 'base64'), 30)?.length === 1) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && nameOf(data.to ?? '')))) task = { path, body: data }
+        if (wavs.every(w => w && w.length <= 2_000_000 && WAV.test(w) && plainWav(Buffer.from(w, 'base64'))) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && nameOf(data.to ?? '')))) task = { path, body: data }
       } else if (path === '/text-to-speech' && data.to && !speaks(data.to) && nameOf(data.to)) {
         if (data.input?.trim() && data.input.length <= 1000) task = { path, body: data }
       } else {
@@ -195,6 +197,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (quota !== 'ok') return fail(429, quota)
   } catch { return fail(503, 'counter') }
   try {
+    if (clip && !google && hasGemini() && !(key && sarvamHears(clip.lang))) return fail(503, 'region')
     if (clip) return Response.json(await listen(clip, key, google), { headers })
     if (!task) return fail(400, 'input')
     if (path === '/enrol') {
@@ -215,5 +218,5 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     })
     if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502, 'provider')
     return new Response(upstream.body, { headers: { ...headers, 'content-type': 'application/json' } })
-  } catch (e) { return (e as Error).message === 'gemini plan' ? fail(503, 'plan') : fail(502, 'provider') }
+  } catch (e) { return (e as Error).message === 'gemini plan' && /^\/(enrol|my-voice)$/.test(path) ? fail(503, 'plan') : fail(502, 'provider') }
 }

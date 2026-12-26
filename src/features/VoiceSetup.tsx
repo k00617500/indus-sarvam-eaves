@@ -52,7 +52,7 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
       setRedo(false)
       void playTrack({ id: 'own-first', title: 'Your voice', load: async () => ({ sound: { base64: made.audio }, note: 'Your voice, made by AI' }) })
       onDone?.()
-    } catch (e) { setError(`Your voice was not made. ${errorText(e)} Your recordings are still here, so you can try again.`) } finally { setBusy(false) }
+    } catch (e) { setError(`Your voice was not made. ${errorText(e)}${(e as { status?: number }).status === 503 ? '' : ' Your recordings are still here, so you can try again.'}`) } finally { setBusy(false) }
   }
   return <View style={{ gap: 16 }}>
     <Row style={{ flexWrap: 'nowrap' }}><Bar value={step / 3} label="Voice setup" /><T kind="small">{Math.min(step + 1, 3)} of 3</T></Row>

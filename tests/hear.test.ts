@@ -82,5 +82,6 @@ it('leaves Google out in Europe unless the key is on a paid plan', async () => {
 it('lists the park people mean before a hotel named after it', () => {
   const row = (name: string, category: string, importance: number) => ({ lat: '0', lon: '0', name, display_name: name + ', Manila', category, importance })
   const rows = [row('Rizal Park Hotel', 'tourism', .233), row('Flag Pole', 'man_made', .229), row('Rizal Park', 'leisure', .08006), row('Parque Rizal', 'leisure', .08008), row('Dancing Fountain', 'amenity', .107)]
+  expect(rank('Parque Rizal, Manila', rows)[0]!.category).toBe('leisure')
   expect(rank('Rizal Park, Manila', rows).map(r => r.name).slice(0, 2)).toEqual(['Parque Rizal', 'Rizal Park'])
 })
