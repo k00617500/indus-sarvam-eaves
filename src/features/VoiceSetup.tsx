@@ -5,7 +5,7 @@ import { useTheme } from '../design/theme'
 import { Bar, Button, Card, Check, Note, Row, T } from '../design/ui'
 import { dropOwn, makeOwn, useMine, useOwn } from './myVoice'
 import { Player } from './Player'
-import { playTrack } from './player'
+import { playTrack } from './tracks'
 import { Recorder } from './Recorder'
 import { errorText, speechOf } from './useSay'
 

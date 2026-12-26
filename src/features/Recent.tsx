@@ -10,7 +10,7 @@ import { dropItem, loadItem } from '../platform/storage'
 import { copyText } from '../platform/share'
 import { useApp } from '../state'
 import { Hold } from './Hold'
-import { player, playTrack } from './player'
+import { player, playTrack } from './tracks'
 import { say } from './useSay'
 
 const PER = 3

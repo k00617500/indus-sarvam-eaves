@@ -3,7 +3,7 @@ import { AppState } from 'react-native'
 import { play } from '../platform/sound'
 import type { Clip } from '../core/clip'
 import { useRecorder } from '../platform/audio'
-import { player } from './player'
+import { player } from './tracks'
 
 /** A recorder that stops by itself if you switch away, so it never listens unseen. What was said so far is kept. */
 export function useRecording(onClip: (clip: Clip) => void, onError: (m: string) => void, limit?: number) {

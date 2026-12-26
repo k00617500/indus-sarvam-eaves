@@ -4,7 +4,7 @@ import { clock } from '../core/clip'
 import { Glyph, type Icon } from '../design/Glyph'
 import { useTheme } from '../design/theme'
 import { Button, T } from '../design/ui'
-import { isShown, player, RATES, usePlayer, useShown, type Track } from './player'
+import { isShown, player, RATES, usePlayer, useShown, type Track } from './tracks'
 
 const Small = ({ icon, label, on, onPress, disabled }: { icon: Icon; label: string; on?: boolean; onPress: () => void; disabled?: boolean }) => {
   const c = useTheme()

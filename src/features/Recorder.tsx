@@ -6,7 +6,7 @@ import { useTheme } from '../design/theme'
 import { Button, IconButton, Note, Row, T } from '../design/ui'
 import { forget } from '../platform/audio'
 import { Player } from './Player'
-import { player } from './player'
+import { player } from './tracks'
 import { useRecording } from './useRecording'
 
 const BARS = 48

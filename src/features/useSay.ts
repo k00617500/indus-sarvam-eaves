@@ -2,7 +2,7 @@ import { nameOf } from '../core/languages'
 import { sarvamCode } from '../core/support'
 import { tts } from '../providers/sarvam'
 import { canMine, sayMine } from './myVoice'
-import { playTrack, type Loaded, type Track } from './player'
+import { playTrack, type Loaded, type Track } from './tracks'
 
 const cache = new Map<string, Loaded>()
 const keep = (id: string, value: Loaded) => { cache.set(id, value); if (cache.size > 40) cache.delete(cache.keys().next().value!); return value }
