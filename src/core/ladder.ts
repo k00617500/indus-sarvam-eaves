@@ -1,20 +1,21 @@
 import { PACKS, PHRASES, type Phrase, type Said } from '../content/phrases'
 import type { Lang } from './places'
 
-/** Challenge levels: forty for each language. Every ten levels ask for more, with less time. */
+/** Challenge levels: fifty for each language. Every ten levels ask for more, with less time. */
 export type Kind = 'meaning' | 'reverse' | 'listen' | 'build' | 'type'
 export interface Question { kind: Kind; phrase: Phrase; native: string; roman: string; options: string[]; answer: string }
 export interface Climb { /** The next level to play. */ level: number; xp: number; stars: Record<string, number> }
-export const LEVELS = 40, HEARTS = 3
+export const LEVELS = 50, HEARTS = 3
 export const START: Climb = { level: 1, xp: 0, stars: {} }
 export const TIERS = [
-  { name: 'First words', about: 'Read it and choose the meaning.', kinds: ['meaning', 'meaning', 'reverse'] },
-  { name: 'Sharp ears', about: 'Hear it without seeing it.', kinds: ['listen', 'reverse', 'meaning'] },
-  { name: 'Sentence builder', about: 'Put the words in order.', kinds: ['build', 'listen', 'reverse'] },
-  { name: 'From memory', about: 'Type it with no hints.', kinds: ['type', 'build', 'listen'] },
+  { name: 'Easy', about: 'Read it and choose the meaning.', kinds: ['meaning', 'meaning', 'reverse'] },
+  { name: 'Intermediate', about: 'Hear it without seeing it.', kinds: ['listen', 'reverse', 'meaning'] },
+  { name: 'Average', about: 'Put the words in order.', kinds: ['build', 'listen', 'reverse'] },
+  { name: 'Difficult', about: 'Type it with no hints.', kinds: ['type', 'build', 'listen'] },
+  { name: 'Extreme', about: 'Type and listen, with far less time.', kinds: ['type', 'listen', 'type'] },
 ] as const satisfies readonly { name: string; about: string; kinds: readonly Kind[] }[]
 export const tierOf = (level: number) => Math.min(TIERS.length - 1, Math.floor((level - 1) / 10))
-export const secondsFor = (level: number, kind: Kind) => Math.round((kind === 'type' ? 32 : kind === 'build' ? 26 : 18) - ((level - 1) % 10) * .8)
+export const secondsFor = (level: number, kind: Kind) => Math.round((kind === 'type' ? 32 : kind === 'build' ? 26 : 18) - ((level - 1) % 10) * .8 - (tierOf(level) === 4 ? 6 : 0))
 export const questionsIn = (level: number) => 8 + Math.floor(((level - 1) % 10) / 4)
 
 /** Right answers earn more on higher tiers, with a bonus for speed and for answers in a row. */

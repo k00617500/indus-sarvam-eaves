@@ -13,6 +13,7 @@ import { useReducedMotion } from '../motion/useReducedMotion'
 import { play } from '../platform/sound'
 import { useApp } from '../state'
 import { Creature } from './Creature'
+import { Stage } from './Stage'
 import { say } from './useSay'
 
 const Hearts = ({ left }: { left: number }) => { const c = useTheme(); return <View accessibilityLabel={`${left} of ${HEARTS} hearts left`} style={{ flexDirection: 'row', gap: 4 }}>{Array.from({ length: HEARTS }, (_, i) => <Glyph key={i} name="heart" size={19} color={i < left ? '#FF6B8A' : c.line} />)}</View> }
@@ -88,7 +89,7 @@ function Beat({ children, on }: { children: React.ReactNode; on: boolean }) {
 }
 
 const HEX = 'M36 3Q40 .8 44 3L74 20Q78 22.3 78 27V63Q78 67.7 74 70L44 87Q40 89.2 36 87L6 70Q2 67.7 2 63V27Q2 22.3 6 20Z'
-const HUES = [['#7B5CFF', '#C9B6FF'], ['#2F6BFF', '#A9CCFF'], ['#0FA3A3', '#A5F0DC'], ['#E0528F', '#FFC2D9']] as const
+const HUES = [['#7B5CFF', '#C9B6FF'], ['#2F6BFF', '#A9CCFF'], ['#0FA3A3', '#A5F0DC'], ['#E0528F', '#FFC2D9'], ['#E0662F', '#FFD0A8']] as const
 const ART: Record<Question['kind'], Icon> = { meaning: 'message-circle', reverse: 'repeat', listen: 'headphones', build: 'layers', type: 'edit-3' }
 const W = 92, H = 104, DOWN = 92
 /** The way up, in two columns of tiles joined by light, with the name of each step beside it. */
@@ -135,8 +136,8 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
     app.update(d => ({ ladder: { ...d.ladder, [app.lang]: { level: next.level, xp: next.xp, stars: next.stars } }, days: next.gained ? earn(d.days, dayKey(Date.now()), next.gained) : d.days }))
     setEnd({ ...r, level, gained: next.gained, open: next.level > climb.level }); setLevel(0); setTier(tierOf(next.level)); setCall(n => n + 1)
   }
-  if (level && enough) return <Play key={`${level}-${app.lang}`} lang={app.lang} level={level} onEnd={finish} onQuit={() => setLevel(0)} />
-  if (end) return <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
+  if (level && enough) return <Stage onClose={() => setLevel(0)}><Play key={`${level}-${app.lang}`} lang={app.lang} level={level} onEnd={finish} onQuit={() => setLevel(0)} /></Stage>
+  if (end) return <Stage onClose={() => setEnd(undefined)}><Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
     {app.data.profile.animal && <Creature id={app.data.profile.animal} size={180} call={call} />}
     <T kind="title" center>{end.hearts > 0 ? `Level ${end.level} complete` : 'Out of hearts'}</T>
     <Stars n={Math.max(0, end.hearts)} size={30} />
@@ -146,7 +147,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
       {end.gained > 0 && <Button icon="award" label={sharing ? 'Sending…' : 'Put it on the leaderboard'} disabled={sharing} onPress={onShare} />}
       <Button label="All levels" onPress={() => setEnd(undefined)} />
     </Row>
-  </Card>
+  </Card></Stage>
   const from = tier * 10 + 1
   return <>
     <Card style={{ gap: 14 }}>
@@ -155,7 +156,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
       {enough ? <Button kind="primary" icon="play" label={climb.level === 1 && !climb.xp ? 'Start level 1' : `Play level ${climb.level}`} onPress={() => setLevel(climb.level)} /> : <Button kind="primary" icon="book-open" label={`Get your first ${LANGUAGES[app.lang]} lesson`} onPress={() => router.push('/app/learn')} />}
       <Button kind="plain" icon={how ? 'chevron-up' : 'help-circle'} label="How scoring works" onPress={() => setHow(!how)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
       {how && <View style={{ gap: 8 }}>{[
-        ['A right answer', 'Tier 1 gives 10, tier 2 gives 20, tier 3 gives 30 and tier 4 gives 40.'], ['Speed', 'Up to 5 more. The sooner you answer, the more you get.'], ['In a row', '2 more for each right answer in a row, up to 10.'],
+        ['A right answer', 'Easy gives 10, Intermediate 20, Average 30, Difficult 40 and Extreme 50.'], ['Speed', 'Up to 5 more. The sooner you answer, the more you get.'], ['In a row', '2 more for each right answer in a row, up to 10.'],
         ['Hearts and stars', 'You have three hearts. A wrong or late answer costs one. Hearts left at the end become stars.'], ['Playing again', 'You earn points again only when you beat your old stars, so nobody climbs by repeating level 1.'], ['Leaderboard', 'Your points from every language, sent only when you tap.'],
       ].map(([a, b]) => <View key={a} style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 8 }}><T kind="label">{a}</T><T kind="small">{b}</T></View>)}</View>}
     </Card>

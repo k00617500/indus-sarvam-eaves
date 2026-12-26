@@ -7,6 +7,7 @@ import { Bar, Button, Card, Field, Note, Row, T } from '../design/ui'
 import { play } from '../platform/sound'
 import type { FeedView } from '../providers/social'
 import { useApp } from '../state'
+import { Stage } from './Stage'
 import type { Action } from '../../worker/social'
 
 type Duel = FeedView['duels'][number]
@@ -50,10 +51,10 @@ export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolea
   const [ready, setReady] = useState<{ action: Omit<Action, 'handle'>; score: number }>()
   const pack = PHRASES.filter(p => PACKS[app.lang]?.[p.id])
   const start = () => setRound({ lang: app.lang, ids: shuffle(pack).slice(0, 5).map(p => p.id) })
-  if (round) return <Round key={round.ids.join()} lang={round.lang} ids={round.ids} onDone={score => {
+  if (round) return <Stage onClose={() => setRound(undefined)}><Button kind="plain" icon="x" label="Leave this round" onPress={() => setRound(undefined)} style={{ alignSelf: 'flex-start' }} /><Round key={round.ids.join()} lang={round.lang} ids={round.ids} onDone={score => {
     setReady({ score, action: round.duel ? { type: 'answer', id: round.duel.id, score } : { type: 'challenge', to: rival.trim(), lang: round.lang, ids: round.ids, score } })
     setRound(undefined)
-  }} />
+  }} /></Stage>
   return <>
     {ready ? <Card>
       <T kind="title">{ready.score} of 5</T>

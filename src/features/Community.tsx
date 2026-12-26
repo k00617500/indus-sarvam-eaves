@@ -22,6 +22,7 @@ import { daysLeft, weekOf } from '../core/daily'
 import { dayKey } from '../core/data'
 import { Hold } from './Hold'
 import { handOff } from './handoff'
+import { Tabs } from '../design/Tabs'
 import { copyText } from '../platform/share'
 import { nameOf } from '../core/languages'
 import { LANGUAGES } from '../core/places'
@@ -92,8 +93,9 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const { content } = useLayout()
   const wide = content >= 880
   const score = useScore()
-  const { play, daily: asked } = useLocalSearchParams<{ play?: string; daily?: string }>()
+  const { play, daily: asked, tab: want } = useLocalSearchParams<{ play?: string; daily?: string; tab?: string }>()
   const [daily, setDaily] = useState(asked === '1')
+  const [part, setPart] = useState<'today' | 'levels' | 'friends'>(play === '1' || want === 'levels' ? 'levels' : want === 'friends' ? 'friends' : 'today')
   const [span, setSpan] = useState<'week' | 'all'>('week')
   const share = () => { if (!sent) void send({ type: 'score', ...score }, 'Your score is on the board.').then(ok => { if (ok) setSent('score') }) }
   const face = (x: { by: string; face: string; mine?: boolean }, size: number) => <Avatar uri={x.mine ? avatar : undefined} animal={x.mine ? animal ?? x.face : x.face} name={x.by} size={size} />
@@ -105,12 +107,13 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const count = (icon: Icon, n: number, label: string, on: boolean, run: () => void, tint = c.action) => <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${n}`} aria-pressed={on} disabled={busy} onPress={run} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 58, minHeight: 44, transform: [{ scale: pressed ? .9 : 1 }] })}>
     <Feather name={icon} size={18} color={on ? tint : c.muted} /><T kind="small" color={on ? tint : c.muted}>{n || ''}</T></Pressable>
   if (tab === 'duels') return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
-    {!daily && <Today onDaily={() => setDaily(true)} />}
-    <Daily start={daily} onStart={() => setDaily(true)} onEnd={() => setDaily(false)} onShare={share} sharing={busy} />
-    {!daily && <Ladder onShare={share} sharing={busy} start={play === '1'} />}
-    {(!handle || naming) && <Card>{me}</Card>}
+    <Tabs label="challenge sections" tabs={[['today', 'Today'], ['levels', 'Levels'], ['friends', `Against others${feed?.duels?.some(d => d.forMe && !d.played && !d.over) ? ' •' : ''}`]] as const} open={part} onOpen={setPart} />
+    {part === 'today' && <><Today onDaily={() => setDaily(true)} />
+      <Daily start={daily} onStart={() => setDaily(true)} onEnd={() => setDaily(false)} onShare={share} sharing={busy} /></>}
+    {part === 'levels' && <Ladder onShare={share} sharing={busy} start={play === '1'} />}
+    {part === 'friends' && <>{(!handle || naming) && <Card>{me}</Card>}
+      <Challenges duels={feed?.duels} busy={busy} send={send} /></>}
     <Note text={note} />
-    <Challenges duels={feed?.duels} busy={busy} send={send} />
   </View>
   if (tab === 'board') {
     const rows = (span === 'week' ? feed?.week?.filter(s => s.week === weekOf(dayKey(Date.now()))).map(s => ({ ...s, xp: s.points, level: 0 })) : feed?.board)?.filter(s => !app.data.hidden.includes(s.by.toLowerCase())) ?? []
@@ -123,7 +126,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
         <View style={{ alignSelf: 'stretch', height: [120, 88, 64][i], borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: ['#57CC99', '#38A3A5', '#22577A'][i], alignItems: 'center', justifyContent: 'center' }}><T kind="title" color={i ? '#fff' : '#06281C'}>{i + 1}</T></View></View> })}</View>}
       <Card>{me}
         <Row style={{ justifyContent: 'space-between' }}><T>{span === 'week' ? `${score.points} points this week` : `${score.xp} points · ${score.level} levels`} · {score.streak} day streak</T><Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label={span === 'week' ? 'Enter the tournament' : 'Put my score on the board'} disabled={busy} onPress={share} /></Row>
-        {!score.xp && <Button icon="zap" label="Play a level to earn points" onPress={() => router.push('/app/challenges')} />}
+        {!score.xp && <Button icon="zap" label="Play a level to earn points" onPress={() => router.push('/app/challenges?tab=levels')} />}
         <T kind="small">Shares your handle, animal, points, levels, answers and streak. Sent only when you tap.</T><Note text={note} /></Card>
       {feed && !rows.length && <T kind="small" center>No scores yet. Be the first.</T>}
       <View>{rows.map((s, i) => <View key={s.by} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 64, borderBottomWidth: 1, borderColor: c.line, paddingHorizontal: 10, backgroundColor: s.mine ? c.tint : 'transparent', borderRadius: s.mine ? 12 : 0 }}>

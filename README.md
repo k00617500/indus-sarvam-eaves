@@ -113,7 +113,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
 | **Signs** | Animated ASL practice for 26 letters and 40 signs, with a web camera guide. Recognition is an estimate and cannot confirm every movement or expression. | |
-| **Challenges** | Daily five and 40 levels in four tiers | Friend challenges, a public leaderboard and a weekly tournament |
+| **Challenges** | Daily five and 50 levels from Easy to Extreme | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
 | **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |
 | **Learn** | Four kinds of practice in 25 languages, opened by a coach that learns what works for you | Lessons for any language in the world list, voices, spoken answers |

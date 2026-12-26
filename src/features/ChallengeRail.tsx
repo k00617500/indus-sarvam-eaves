@@ -20,7 +20,7 @@ export function ChallengeRail({ feed }: { feed?: FeedView }) {
   const row = (d: FeedView['duels'][number], action?: boolean) => <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderColor: c.line }}>
     <View style={{ flex: 1, minWidth: 0 }}><T kind="strong" lines={1}>{d.mine ? 'Your challenge' : d.forMe ? `@${d.by} challenged you` : `@${d.by} asks everyone`}</T>
       <T kind="small">{nameOf(d.lang) ?? d.lang} · {d.count} played · {timeLeft(d.ends)}</T></View>
-    {action ? <Button kind={d.forMe ? 'primary' : 'quiet'} label="Play" onPress={() => router.push('/app/challenges')} /> : d.score !== null && <T kind="strong">{d.mine ? `${d.score} of 5` : `${d.answers.find(a => a.mine)?.score ?? 0} to ${d.score}`}</T>}
+    {action ? <Button kind={d.forMe ? 'primary' : 'quiet'} label="Play" onPress={() => router.push('/app/challenges?tab=friends')} /> : d.score !== null && <T kind="strong">{d.mine ? `${d.score} of 5` : `${d.answers.find(a => a.mine)?.score ?? 0} to ${d.score}`}</T>}
   </View>
   return <>
     <Card>
@@ -29,7 +29,7 @@ export function ChallengeRail({ feed }: { feed?: FeedView }) {
       {open.slice(0, 3).map(d => row(d, true))}
       {feed && !open.length && <T>No open challenges right now. Start one and dare someone to beat your score.</T>}
       {going.length > 0 && <><T kind="label" style={{ marginTop: 6 }}>In progress</T>{going.slice(0, 3).map(d => row(d))}</>}
-      <Button kind="primary" icon="zap" label="Play the next level" onPress={() => router.push('/app/challenges')} />
+      <Button kind="primary" icon="zap" label="Play the next level" onPress={() => router.push('/app/challenges?play=1')} />
     </Card>
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><T kind="heading">Leaderboard</T><Button kind="plain" label="Join" onPress={() => router.push('/app/leaderboard')} /></View>
