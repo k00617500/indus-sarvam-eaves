@@ -64,3 +64,15 @@ it('keeps clear Tagalog when the language model says Cebuano', async () => {
   const words = 'Magandang umaga po, saan po ang sakayan ng jeep papuntang palengke?'
   expect((await decideLanguage({ sarvam: { transcript: words, code: 'en-IN', sure: .99 }, second: { transcript: words, languages: [{ code: 'ceb', confidence: .99 }] } }))[0]!.code).toBe('tl')
 })
+it('keeps short Tagalog when both listeners say Odia, and correct Cebuano as Cebuano', async () => {
+  for (const words of ['Saan ka pupunta?', 'Nasaan ang banyo?', 'Salamat po.', 'Kumain ka na ba kanina?', 'Magkano po ito?', 'Anong oras na?', 'Ano ang pangalan mo?'])
+    for (const confidence of [.3, .9])
+      expect([words, (await decideLanguage({ sarvam: { transcript: words, code: 'od-IN', sure: .95 }, second: { transcript: words, languages: [{ code: 'od', confidence }] } }))[0]!.code]).toEqual([words, 'tl'])
+  for (const words of ['Nanay, gutom na ang mga bata.', 'Diri lang sa kanto, manong.', 'Asa ka paingon?'])
+    expect([words, (await decideLanguage({ sarvam: { transcript: words, code: 'en-IN', sure: .9 }, second: { transcript: words, languages: [{ code: 'ceb', confidence: .95 }] } }))[0]!.code]).toEqual([words, 'ceb'])
+})
+it('keeps short Hindi and Tamil in Latin letters when both listeners agree', async () => {
+  for (const [words, code] of [['mera naam rahul hai', 'hi-IN'], ['aap kaise hain', 'hi-IN'], ['tum kahan ho', 'hi-IN'], ['kya haal hai', 'hi-IN'], ['en peyar kumar', 'ta-IN'], ['mera naam rahul hai aur main dilli mein rehta hoon', 'hi-IN']] as const)
+    for (const confidence of [.5, .9])
+      expect([words, (await decideLanguage({ sarvam: { transcript: words, code, sure: .95 }, second: { transcript: words, languages: [{ code, confidence }] } }))[0]!.code]).toEqual([words, code])
+})

@@ -99,6 +99,8 @@ const OWN_SCRIPT = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN'
 /** False when words are written in Latin letters although the language has its own. */
 export const fits = (code: string, words: string) => !OWN_SCRIPT.has(code) || /[^\p{Script=Latin}\P{L}]/u.test(words)
 
+/** Philippine languages the device tells well from Indian ones in Latin letters. Romanised Tamil can look like Ilocano, so that is left out. */
+const CLEAR = new Set(['tl', 'ceb', 'hil'])
 const PHILIPPINE = new Set(['tl', 'ceb', 'ilo', 'hil', 'war', 'pam', 'bcl', 'pag'])
 
 /** Weighs every opinion. The shares add up to 1, and two that disagree leave a low share for the winner. */
@@ -107,12 +109,13 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
   const vote = (code: string, weight: number) => { if (code && weight > 0) votes.set(code, (votes.get(code) ?? 0) + weight) }
   const words = second?.transcript || sarvam?.transcript || ''
   const read = await identify(words), first = read[0]
-  const filipino = !!first && first.share > .9 && ['tl', 'ceb'].includes(first.code)
+  const filipino = !!first && first.share >= .5 && CLEAR.has(first.code)
   const count = words.trim().split(/\s+/).length
+  const named = [sarvam?.code ?? '', ...(second?.languages ?? []).map(l => l.code)].filter(Boolean).map(sameCode)
   // A word or two says little; a sentence says a lot.
-  for (const g of read) vote(g.code, g.share * Math.min(1, count / 6))
-  // Philippine languages share many words. The device has counted real sentences of each, so there its clear reading weighs more.
-  const close = (code: string) => !!first && first.share > .8 && code !== first.code && PHILIPPINE.has(code) && PHILIPPINE.has(first.code)
+  for (const g of read) vote(g.code, g.share * (filipino && g === first && named.some(c => !fits(c, words)) ? 1 : Math.min(1, count / 6)))
+  // Philippine languages share many words. The device has counted real sentences of each, so there a very clear Tagalog or Cebuano reading weighs more.
+  const close = (code: string) => !!first && first.share > .9 && first.code !== 'hil' && CLEAR.has(first.code) && code !== first.code && PHILIPPINE.has(code)
   for (const l of second?.languages.slice(0, 5) ?? []) vote(sameCode(l.code), (close(sameCode(l.code)) ? .5 : 1.4) * Math.max(0, Math.min(1, l.confidence)))
   if (sarvam?.code) {
     const code = sameCode(sarvam.code)
@@ -125,9 +128,10 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
     vote(code, sarvam.sure * (backed ? 1 : other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
   }
   // Hindi in Latin letters is still Hindi when a confident second opinion says so, unless the words are plainly Tagalog or Cebuano.
-  const agreedBy = new Set(filipino ? [] : [...(second?.languages ?? []).filter(l => l.confidence >= .6).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
+  const agreedBy = new Set(filipino ? [] : [...(second?.languages ?? []).filter(l => l.confidence >= .6 || sameCode(l.code) === sameCode(sarvam?.code ?? '')).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
   // Words the device reads clearly as Tagalog, say, cannot be Odia only because one listener has no name for Tagalog.
-  if (first && first.share > .7 && count > 2 && !SAARAS.has(first.code)) for (const [code, v] of votes) if (!fits(code, words) && !agreedBy.has(code)) votes.set(code, v * .25)
+  if (filipino) { for (const [code, v] of votes) if (!fits(code, words)) votes.set(code, v * .1) }
+  else if (first && first.share > .7 && count > 2 && !SAARAS.has(first.code)) for (const [code, v] of votes) if (!fits(code, words) && !agreedBy.has(code)) votes.set(code, v * .25)
   // These two know Indian languages and English only, so they speak up only when the answer is already one of those.
   const best = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
   if (SAARAS.has(best)) {

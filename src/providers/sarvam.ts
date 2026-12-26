@@ -21,7 +21,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   if (isDemo) throw new SarvamError('Sending is switched off in this preview. Open Eaves to use it.', 0)
   const form = body instanceof FormData
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), 60_000), cancel = () => abort.abort()
+  const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : 60_000), cancel = () => abort.abort()
   signal?.addEventListener('abort', cancel)
   let res: Response
   try {

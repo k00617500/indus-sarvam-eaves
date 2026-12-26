@@ -139,7 +139,7 @@ Return only a JSON object {"about": string, "regions": [{"box_2d": [ymin, xmin, 
 box_2d: a tight box, from 0 to 1000. text: the exact words in their original script, not translated, corrected or completed. clear: false if any letter is doubtful. code: ISO 639-1, or ISO 639-3 when there is none, or und. confidence: 0 to 1 for that language. translation: the meaning in ${nameOf(to) ?? 'English'}, or empty if the text is already in it. about: one short sentence in English on what the photo shows. If there is no text, regions is empty.`
 interface Block { box_2d: number[]; text: string; code: string; confidence: number; clear: boolean; translation: string }
 /** Token Factory finds each block of text, its place, language and meaning. If that answer is unusable, it reads the main sign only. */
-async function look(data: Record<string, string>, sign: Record<string, unknown>, key: string) {
+async function look(data: Record<string, string>, sign: Record<string, unknown>, key: string, retry: Retry) {
   const ask = (body: unknown, ms: number) => chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': key }, body, ms)
   try {
     const out = await answer('/see', await ask({ model: 'gemma4', temperature: 0, max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'text', text: LOOK(data.to || 'en') }, { type: 'image_url', image_url: { url: data.input } }] }] }, 30_000)) as unknown as { about?: string; regions: Block[] }
@@ -148,7 +148,9 @@ async function look(data: Record<string, string>, sign: Record<string, unknown>,
       return { box: b && [Math.min(b[1], b[3]), Math.min(b[0], b[2]), Math.max(b[1], b[3]), Math.max(b[0], b[2])], text: r.text.slice(0, 1000), code: typeof r.code === 'string' ? r.code : 'und', confidence: Number.isFinite(r.confidence) ? Math.max(0, Math.min(1, r.confidence)) : null, clear: r.clear === true, translation: String(r.translation ?? '').slice(0, 1500) }
     })
     if (regions.length) return { about: String(out.about ?? '').slice(0, 300), by: 'sarvam', regions }
-  } catch { /* The simpler question below still finds the main sign. */ }
+    await retry(new Error('empty'))
+  } catch (e) { if ((e as Error).message === 'empty') throw e; await retry(e) }
+  // The simpler question still finds the main sign.
   const one = await answer('/scan', await ask(sign, 24_000)) as { text: string; language?: string; clear?: boolean; box?: number[] }
   const box = Array.isArray(one.box) && one.box.length === 4 && one.box.every(v => Number.isFinite(v) && v >= 0 && v <= 1) ? one.box : null
   return { about: '', by: 'sarvam', regions: one.text.trim() ? [{ box, text: one.text.slice(0, 1000), code: one.language ?? 'und', confidence: null, clear: one.clear === true, translation: '' }] : [] }
@@ -226,7 +228,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (quota !== 'ok') return fail(429, quota)
   } catch { return fail(503, 'counter') }
   // A refused request stays refused, so only slow, broken or badly formed answers are asked again.
-  const retry: Retry = async e => { if (/^model 4/.test((e as Error).message) || await take(visitor, 1) !== 'ok') throw e }
+  const retry: Retry = async e => { if (/^model (401|402|403|429)/.test((e as Error).message) || await take(visitor, 1) !== 'ok') throw e }
   try {
     if (clip && path === '/dictate') return Response.json(await dictate(clip, key), { headers })
     if (clip) return Response.json(await listen(clip, key, retry), { headers })
@@ -237,7 +239,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
       return agreed(transcript) ? Response.json({ pass: passFor(data.sample!) }, { headers }) : fail(422, 'words')
     }
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
-    if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key), { headers })
+    if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
     if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })
     const upstream = await fetch('https://api.sarvam.ai' + task.path, {
