@@ -112,7 +112,7 @@ export default function Scan() {
       if (gone()) return
       // With no service or no connection, the reader on this device takes over by itself.
       const status = (e as { status?: number }).status
-      if (how === 'scene' && ocrSupported && (status === 503 || status === 0)) { setMode('offline'); setNote(`${errorText(e)} Reading on this device instead, as ${pack.label}. Change the writing below if that is wrong.`); return void read(shot, 'offline', pack) }
+      if (how === 'scene' && ocrSupported && (status === 503 || status === 0)) { setMode('offline'); setNote(`Read on this device as ${pack.label}.`); return void read(shot, 'offline', pack) }
       setError(errorText(e))
     } finally { if (job.current === stop) { setBusy(''); setProgress(null) } }
   }

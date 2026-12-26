@@ -22,9 +22,11 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 ## Tour
 
-![Translate a phrase](docs/media/translate-web.png)
-
-[Street map](docs/media/manila-web.png) · [Progress](docs/media/progress-web.png)
+| | |
+|---|---|
+| ![Landing page with a globe made of particles](docs/media/landing.png) | ![Challenge levels](docs/media/challenges.png) |
+| ![Choosing one of 49 animals](docs/media/animals.png) | ![Choosing a Sarvam voice](docs/media/voices.png) |
+| ![Reading a sample menu](docs/media/scan.png) | ![Your place on the map](docs/media/maps.png) |
 
 ## The story
 
@@ -68,7 +70,7 @@ Open the [Android APK workflow](https://github.com/k00617500/indus-sarvam-eaves/
 <details>
 <summary><b>Install the web app</b></summary>
 
-Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Share**, then **Add to Home Screen**.
+Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Chrome and Edge install it straight away. Other browsers show the exact steps for that device.
 
 </details>
 
@@ -79,14 +81,17 @@ Once hosted: in Chrome or Edge choose **Install app**. On iPhone, Safari, **Shar
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
 | **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
 | **Translate** | 42 built-in phrases, language detection as you type | More than 100 languages, typed or spoken |
-| **Your voice** | Samples stay here | Hear translations in your own voice (Sarvam and Google, both beta) |
+| **Voice** | Your answer about gender and your recording stay here | Choose one of 37 Sarvam voices, or hear translations in your own |
+| **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
 | **Signs** | American Sign Language alphabet: spell your name, check your hand with the camera (web) | |
+| **Challenges** | 40 levels in 4 tiers, three hearts, a clock, stars and points | Matches against other people and a shared leaderboard |
+| **Profile** | A photo, or one of 49 moving 3D animals from 7 regions, each with its own call | |
 | **Learn** | Say it, understand it, match, in 25 languages | AI voices, spoken answers |
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - 41 featured language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
-- Maps shows streets from OpenFreeMap, with picture pins, address search and saved places, and falls back to a country map stored in the app. Live location is optional. The private journal stores photos, text and rounded pins. Community supports public threads, five-question challenges and self-reported scores.
+- Maps shows streets from OpenFreeMap, with picture pins, address search and saved places, and falls back to a country map stored in the app. Location is asked for once, then a radio wave marks where you are. The private journal stores photos, text and rounded pins. Community supports public threads, five-question challenges and self-reported scores.
 
 ## Built with Sarvam
 
@@ -95,16 +100,21 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 | Sarvam product | What it does in eaves | Code |
 |---|---|---|
 | **Saaras** v4 | Turns a clip into text, names the language, and gives the English meaning | [`gateway.ts`](worker/gateway.ts) |
-| **Sarvam 105B** | Picks the words worth learning, and translates pairs the translation models do not cover | [`policy.ts`](worker/policy.ts) |
+| **Sarvam 105B** | Runs the assistant, picks the words worth learning, and translates pairs the translation models do not cover | [`policy.ts`](worker/policy.ts) |
 | **Mayura and Sarvam Translate** | Translation and Latin-letter spelling | [`translate.tsx`](app/app/translate.tsx) |
-| **Voice clone** (beta) | Reads a translation in the person's own voice, for 11 Indian languages and English | [`gateway.ts`](worker/gateway.ts) |
-| **Bulbul** v4 | Says phrases aloud | [`useSay.ts`](src/features/useSay.ts) |
+| **Prism** | A second opinion with a probability for each language when a recording is a close call | [`policy.ts`](worker/policy.ts) |
+| **Language check** (`text-lid`) | Tells Hindi or Tamil typed in Latin letters from English | [`translate.tsx`](app/app/translate.tsx) |
+| **Bulbul** v3 and v4 | Says phrases aloud, in the voice the person picked | [`voices.ts`](src/core/voices.ts) |
+| **Voice cloning** | Reads a translation in the person's own voice, after it hears them say the permission sentence | [`gateway.ts`](worker/gateway.ts) |
+| **Dictate** | Turns speech into tidy text for the assistant and for posts | [`assistant.tsx`](app/app/assistant.tsx) |
 | **Token Factory** (Gemma 4) | Reads a sign from a photo | [`scan.tsx`](app/app/scan.tsx) |
 | **Document AI** | Reads a menu, form or full page in reading order | [`gateway.ts`](worker/gateway.ts) |
 
+**Not connected:** Voice Agents need an agent made in Sarvam's dashboard first, and we found no public API for Cowork. Dubbing for video does not fit a phrase app.
+
 **Google Gemini** covers what Sarvam does not: it listens beside Saaras for languages outside India, marks each block of text in a photo, and translates and speaks non-Indian languages. If one service fails, the other is tried where it can do the job.
 
-**Language detection** combines three answers: Saaras, Gemini and a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
+**Language detection** weighs Saaras, Gemini and, in close calls, Prism and Sarvam's language check, together with a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
 
 **Sign letters** are read by a small neural network on 21 hand points, found on the device by MediaPipe. It read 97% of 1,874 volunteer hands correctly in a five-part test. The data does not name its volunteers, so the same person can be in training and test, and a new hand will score lower. No Deaf signer has reviewed the page. Indian Sign Language is not included yet.
 
@@ -168,7 +178,8 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 - [x] 65 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
-- [ ] Filipino, Cebuano and Ilocano speech with real keys
+- [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign
+- [ ] Cebuano and Ilocano speech with real keys
 - [ ] Own-voice speech with real keys
 - [ ] Document AI with a real key
 - [ ] A test with a real microphone and camera

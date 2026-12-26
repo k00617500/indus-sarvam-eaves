@@ -22,7 +22,7 @@ function Badge({ name, on }: { name: string; on: boolean }) {
   const color = COLORS[[...name].reduce((n, x) => n + x.charCodeAt(0), 0) % COLORS.length]!
   return <View style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
     {[[46, 26], [26, 46], [37, 37]].map(([width, height]) => <View key={width} style={{ position: 'absolute', width, height, backgroundColor: color, borderRadius: 3 }} />)}
-    <Glyph name={on ? 'pause' : 'play'} size={18} color="#fff" /></View>
+    <View style={{ zIndex: 1 }}><Glyph name={on ? 'pause' : 'play'} size={18} color="#fff" /></View></View>
 }
 
 export function VoicePicker() {

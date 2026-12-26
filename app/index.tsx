@@ -14,7 +14,7 @@ import { HelloTicker } from '../src/motion/Hello'
 import { Cross } from '../src/motion/Cross'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
-import { ANIMALS, animalOf, REGIONS } from '../src/core/animals'
+import { animalOf } from '../src/core/animals'
 import { Creature, Portrait } from '../src/features/Creature'
 import { InstallButton } from '../src/features/Install'
 import { callOf } from '../src/platform/calls'
@@ -28,6 +28,9 @@ const TOOLS = [
   ['Learn', 'Short practice that brings back what you miss and picks the next scene for you.'],
 ] as const
 
+/** One animal from each region. */
+const SHOWN = ['elephant-asia', 'lion', 'fox', 'owl', 'macaw', 'dolphin-oceania', 'emperor-penguin']
+
 export default function Landing() {
   const router = useRouter()
   const app = useApp()
@@ -37,7 +40,7 @@ export default function Landing() {
   const wide = width >= 880 || (short && width >= 560)
   const pad = width < 390 ? 14 : 24
   const page = Math.min(1180, width) - pad * 2
-  const [pet, setPet] = useState('myna')
+  const [pet, setPet] = useState('fox')
   const [call, setCall] = useState(0)
   const [tool, setTool] = useState(0)
   const [city, setCity] = useState(-1)
@@ -78,7 +81,7 @@ export default function Landing() {
       <View style={{ flex: wide ? 1 : undefined, gap: 18 }}>
         <T kind="title" style={wide ? { fontSize: 50, lineHeight: 54 } : undefined}>Learn with an animal that has a voice</T>
         <T color={c.muted}>Pick one from your part of the world. Drag it to turn it, tap it to hear it.</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{REGIONS.map(r => { const a = ANIMALS.find(x => x.region === r && x.id !== 'koel')!; return <Pressable key={r} accessibilityRole="button" accessibilityLabel={`${a.name}, ${r}`} aria-pressed={pet === a.id} onPress={() => { setPet(a.id); callOf(a); setCall(call + 1) }} style={{ borderRadius: 38, padding: 3, borderWidth: 2, borderColor: pet === a.id ? c.action : 'transparent' }}><Portrait id={a.id} size={62} /></Pressable> })}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{SHOWN.map(id => { const a = animalOf(id)!, r = a.region; return <Pressable key={r} accessibilityRole="button" accessibilityLabel={`${a.name}, ${r}`} aria-pressed={pet === a.id} onPress={() => { setPet(a.id); callOf(a); setCall(call + 1) }} style={{ borderRadius: 38, padding: 3, borderWidth: 2, borderColor: pet === a.id ? c.action : 'transparent' }}><Portrait id={a.id} size={62} /></Pressable> })}</View>
       </View>
     </View>
     <View style={{ gap: 18 }}>

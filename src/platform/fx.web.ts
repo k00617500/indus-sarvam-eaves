@@ -9,7 +9,7 @@ const CSS = `
 :focus-visible, input:focus, textarea:focus { outline: 2px solid #57CC99 !important; outline-offset: 2px }
 input, textarea { transition: border-color .2s ease }
 input:hover, textarea:hover { border-color: #38A3A5 !important }
-@media (hover:hover) { [role=link]:hover { background-color: #22577A66 } [data-fx=card]:hover, [data-fx=tilt]:hover { border-color: #38A3A5B3 !important } [role=button][aria-pressed=true]:hover { background-color: #DEF4E8 !important } }
+@media (hover:hover) { [role=link]:hover { background-color: #22577A66 } [data-fx=card]:hover, [data-fx=tilt]:hover { border-color: #38A3A5B3 !important } [role=button][aria-pressed=true]:not(:has(canvas,img)):hover { background-color: #DEF4E8 !important } }
 [data-fx=card] { transition: border-color .25s ease }
 [data-fx=card]::after, [data-fx=tilt]::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(56,163,165,.34), rgba(34,87,122,.16) 55%, transparent) }
 [data-fx=tilt] { transition: transform .35s cubic-bezier(.2,.8,.2,1) }
