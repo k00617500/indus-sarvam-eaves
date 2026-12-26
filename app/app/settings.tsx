@@ -96,7 +96,7 @@ export default function Settings() {
       <Card tone="blue" style={{ flexGrow: 1 }}>
         <T kind="heading">Sarvam AI</T>
         <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
-        <T kind="small">Recordings, text and photos you submit for AI processing go through the Eaves gateway to Sarvam. For missing lessons, Gemini receives only preset phrases and the target language.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through the Eaves gateway to Sarvam. When Sarvam does not know a language, Google Gemini gets the same item, and ElevenLabs may read it aloud.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
       </Columns>

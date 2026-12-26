@@ -8,8 +8,10 @@ import { identify, type Guess } from '../../src/core/identify'
 import { evaluate } from '../../src/core/insights'
 import { nameOf } from '../../src/core/languages'
 import { BKT, drawScenes, similarity, trace, type Draw } from '../../src/core/learn'
+import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Field, Grid, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Field, Grid, Row, Screen, T, Tabs } from '../../src/design/ui'
+import { Learned } from '../../src/features/Learned'
 import { MASTERED, useApp } from '../../src/state'
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`)
@@ -29,7 +31,7 @@ function Detector() {
     <T kind="small">Naive Bayes over groups of 1 to 4 letters and whole words, trained on {metrics.language.languages} languages. It runs here as you type.</T>
     <Field label="Type anything" value={text} onChangeText={setText} />
     <Row>{TRY.map(t => <Button key={t} label={t.split(/\s+/).slice(0, 2).join(' ')} selected={t === text} onPress={() => setText(t)} />)}</Row>
-    <View style={{ gap: 6, minHeight: 130 }}>{out.slice(0, 4).map(g => <Line1 key={g.code} label={nameOf(g.code) ?? g.code} value={g.share} figure={pct(g.share)} />)}{!out.length && <T kind="small">No letters yet.</T>}</View>
+    <View style={{ gap: 6, minHeight: 60 }}>{out.slice(0, 4).map(g => <Line1 key={g.code} label={nameOf(g.code) ?? g.code} value={g.share} figure={pct(g.share)} />)}{!out.length && <T kind="small">No letters yet.</T>}</View>
     <T kind="small">{out.length ? `Answered in ${Math.max(1, Math.round(ms))} ms, without the internet.` : ''}</T>
   </Card>
 }
@@ -84,22 +86,28 @@ function Speech() {
   </Card>
 }
 
+const TABS = [['you', 'Learns from you', 'cpu'], ['hear', 'Languages', 'globe'], ['recall', 'Memory', 'zap'], ['signs', 'Signs', 'thumbs-up'], ['speech', 'Speech', 'mic']] as const
+type Tab = (typeof TABS)[number][0]
+const STAGES = [['mic', 'Saaras', 'writes down the speech and names a language', '#7B5CFF'], ['cpu', 'Naive Bayes', 'checks the words on this device', '#2F6BFF'], ['headphones', 'A second listener', 'steps in when they disagree or the language is not Indian', '#0FA3A3'], ['help-circle', 'Prism and text check', 'vote in close calls', '#E0528F'], ['check', 'Weighted vote', 'adds it up, with your own corrections, and shows how sure it is', '#C5E72E']] as const
+
 export default function Algorithms() {
   const app = useApp(), router = useRouter(), c = useTheme()
   const m = useMemo(() => evaluate(app.data.attempts), [app.data.attempts])
   const weakest = Object.entries(metrics.language.recall).sort((a, b) => a[1] - b[1]).slice(0, 5)
-  const [tab,choose]=useState('Language')
+  const [tab, choose] = useState<Tab>('you')
   const board = [['Language from text', one(metrics.language.accuracy), `${metrics.language.pieces.toLocaleString('en')} unseen pieces of 8 words`], ['Hand signs', one(metrics.signs.models['small neural network'].accuracy), `${metrics.signs.hands.toLocaleString('en')} hands, 5-part test`],
     ['Your recall model', pct(m.accuracy), m.n ? `${m.n} of your answers` : 'after your first answers'], ['Brier score', m.brier === null ? '–' : m.brier.toFixed(2), '0 is perfect']] as const
-  return <Screen width={1080} title="Algorithms" lead="Try a model and see how its answer changes">
-    <Row>{['Language','Recall','Lessons','Speech'].map(x=><Button key={x} label={x} selected={tab===x} onPress={()=>choose(x)}/>)}</Row>
-    {tab==='Language'?<Detector/>:tab==='Recall'?<Tracing/>:tab==='Lessons'?<Sampling/>:<Speech/>}
-    <T kind="heading">Model results</T>
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{board.map(([name,value,about],i)=><Card key={name} style={{flexGrow:1,flexBasis:190,minHeight:148,justifyContent:'space-between'}}>
-      <T kind="label">{name}</T><T kind="title" color={i<2?c.accent:c.blue}>{value}</T>
-      {i<2 && <Bar label={name} value={i?metrics.signs.models['small neural network'].accuracy:metrics.language.accuracy}/>}
-      <T kind="small">{about}</T></Card>)}</View>
-    <Grid each={360}>
+  const figure = (n: number) => { const [name, value, about] = board[n]!; return <Card key={name} style={{ flexGrow: 1, flexBasis: 220, justifyContent: 'space-between' }}><T kind="label">{name}</T><T kind="title" color={c.accent}>{value}</T><T kind="small">{about}</T></Card> }
+  return <Screen width={1080} title="Algorithms" lead="What runs behind Eaves, and how well it does">
+    <Tabs label="Kinds of algorithm" options={TABS} value={tab} onChange={choose} />
+    {tab === 'you' && <><Learned /><Sampling /></>}
+    {tab === 'hear' && <><Detector /><Grid each={360}>
+      <Card>
+        <T kind="heading">How a recording is understood</T>
+        <View style={{ marginTop: 6 }}>{STAGES.map(([icon, name, what, tone], i) => <View key={name} style={{ flexDirection: 'row', gap: 16 }}>
+          <View style={{ alignItems: 'center' }}><View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}><Glyph name={icon} size={20} color={i === 4 ? '#12160A' : '#fff'} /></View>{i < 4 && <View style={{ width: 2, flexGrow: 1, minHeight: 18, backgroundColor: tone, opacity: .45 }} />}</View>
+          <View style={{ flex: 1, paddingBottom: 18, justifyContent: 'center' }}><T kind="strong">{name}</T><T kind="small">{what}</T></View></View>)}</View>
+      </Card>
       <Card>
         <T kind="heading">Where language detection slips</T>
         <T kind="small">Share found, for the five hardest of {metrics.language.languages} languages.</T>
@@ -108,20 +116,20 @@ export default function Algorithms() {
         {metrics.language.mixed.slice(0, 4).map(([pair, n]) => { const [a, b] = String(pair).split(' as '); return <T key={String(pair)} kind="small" color={c.ink}>{nameOf(a!) ?? a} read as {nameOf(b!) ?? b}, {n} times</T> })}
       </Card>
       <Card>
+        <T kind="heading">Where am I likely to hear what?</T>
+        <T kind="small">Bayes. Your place gives the starting belief, and each recording updates it.</T>
+        {app.belief.slice(0, 6).map(b => <Line1 key={b.lang} label={nameOf(b.lang) ?? b.lang} value={b.p} figure={pct(b.p)} />)}
+      </Card>
+    </Grid><Row style={{ alignItems: 'stretch' }}>{figure(0)}</Row></>}
+    {tab === 'recall' && <><Tracing /><Row style={{ alignItems: 'stretch', gap: 12 }}>{figure(2)}{figure(3)}</Row></>}
+    {tab === 'signs' && <>
+      <Card>
         <T kind="heading">Three models for hand signs</T>
         <T kind="small">Each was tested on the same hands. The best one ships in Signs. One person's hand can be in both training and test, so a new hand may score lower.</T>
         {Object.entries(metrics.signs.models).sort((a, b) => b[1].accuracy - a[1].accuracy).map(([name, r]) => <Line1 key={name} wide={150} label={name[0]!.toUpperCase() + name.slice(1)} value={r.accuracy} figure={one(r.accuracy)} />)}
         <Row><Button icon="thumbs-up" label="Try Signs" onPress={() => router.push('/app/signs')} /><Button icon="activity" label="Your analytics" onPress={() => router.push('/app/progress')} /></Row>
       </Card>
-      <Card>
-        <T kind="heading">How a recording is understood</T>
-        {[['Saaras', 'writes down the speech and names a language'], ['Naive Bayes', 'checks the words on this device'], ['Sarvam 105B', 'steps in when they disagree or the language is not Indian'], ['Prism and text check', 'vote in close calls'], ['Weighted vote', 'adds it up and shows how sure it is']].map(([a, b], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 40 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#22577A', alignItems: 'center', justifyContent: 'center' }}><T kind="label">{i + 1}</T></View><T style={{ flex: 1 }}><T kind="strong">{a}</T> {b}.</T></View>)}
-      </Card>
-      <Card>
-        <T kind="heading">Where am I likely to hear what?</T>
-        <T kind="small">Bayes. Your place gives the starting belief, and each recording updates it.</T>
-        {app.belief.slice(0, 6).map(b => <Line1 key={b.lang} label={nameOf(b.lang) ?? b.lang} value={b.p} figure={pct(b.p)} />)}
-      </Card>
-    </Grid>
+    <Row style={{ alignItems: 'stretch' }}>{figure(1)}</Row></>}
+    {tab === 'speech' && <Speech />}
   </Screen>
 }

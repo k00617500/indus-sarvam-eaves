@@ -10,6 +10,7 @@ import { Recorder } from './Recorder'
 import { act, loadFeed, newSecret, type FeedView } from '../providers/social'
 import type { Action } from '../../worker/social'
 import { useApp } from '../state'
+import { handleFrom } from './ProfileFields'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Avatar } from './Avatar'
 import { ChallengeRail } from './ChallengeRail'
@@ -42,7 +43,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const [sent, setSent] = useState('')
   useEffect(() => { if (!sent) return; const t = setTimeout(() => setSent(''), 1800); return () => clearTimeout(t) }, [sent])
   const [busy, setBusy] = useState(false)
-  const [name, setName] = useState(handle)
+  const [name, setName] = useState(handle || handleFrom(app.data.profile.name))
   const [naming, setNaming] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const c = useTheme()

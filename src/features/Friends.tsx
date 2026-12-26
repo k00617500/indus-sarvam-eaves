@@ -13,6 +13,7 @@ import { play } from '../platform/sound'
 import { act, newSecret } from '../providers/social'
 import { talk, type TalkView } from '../providers/talk'
 import { useApp } from '../state'
+import { handleFrom } from './ProfileFields'
 import { Avatar } from './Avatar'
 import { Creature } from './Creature'
 import { translateLine } from './translateLine'
@@ -30,7 +31,7 @@ export function Friends() {
   const [note, setNote] = useState('')
   const [good, setGood] = useState('')
   const [busy, setBusy] = useState(false)
-  const [name, setName] = useState(handle)
+  const [name, setName] = useState(handle || handleFrom(app.data.profile.name))
   const [old, setOld] = useState(false)
   const [find, setFind] = useState(add ?? '')
   const [open, setOpen] = useState('')

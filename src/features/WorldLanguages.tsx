@@ -1,45 +1,44 @@
+import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
+import { adopt, isSigned } from '../core/adopt'
+import { heardBySarvam } from '../core/identify'
 import { nameOf } from '../core/languages'
-import { canVoice } from '../core/support'
-import { AREAS, countryName, HEARD, searchWorld, WORLD } from '../core/world'
+import { codeFor } from '../core/registry'
+import { AREAS, countryName, searchWorld, WORLD } from '../core/world'
 import { useTheme } from '../design/theme'
-import { Button, Card, Row, T } from '../design/ui'
+import { Button, Card, Chips, Row, T, useLayout } from '../design/ui'
+import { useApp } from '../state'
 import { SearchBar } from './SearchBar'
 
-function support(iso: string) {
-  const code = HEARD[iso]
-  if (!code) return 'Listed only. eaves cannot hear or translate it yet.'
-  return canVoice(code) || code === 'en-IN' ? 'Listen, translate and speak' : 'Listen and translate'
-}
-
+/** Every language in the world list. Each one can be learned and translated; signed ones are practised with hands. */
 export function WorldLanguages() {
-  const c = useTheme()
-  const [query, setQuery] = useState('')
-  const [area, setArea] = useState('')
-  const [shown, setShown] = useState(12)
+  const c = useTheme(), app = useApp(), router = useRouter(), { two } = useLayout()
+  const [query, setQuery] = useState(''), [area, setArea] = useState(''), [shown, setShown] = useState(12)
   const found = useMemo(() => searchWorld(query, area, shown), [query, area, shown])
   const pick = (a: string) => { setArea(a); setShown(12) }
+  const learn = (code: string) => { if (!adopt(code)) return; app.update(d => ({ profile: { ...d.profile, target: code, targets: [...new Set([code, ...d.profile.targets])] } })); router.push('/app/learn') }
   return (
     <Card>
-      <T kind="eyebrow">World directory</T>
-      <T kind="heading">{WORLD.length.toLocaleString('en')} languages</T>
-      <T kind="small">Search by country or region offline. With Sarvam, Eaves can listen to and translate {Object.keys(HEARD).length} of them today, and says so beside each one.</T>
-      <SearchBar label="Search by language, country or ISO code" value={query} onChange={t => { setQuery(t); setShown(12) }} placeholder="Cebuano, Kenya, tgl…" />
-      <Row>
-        <Button label="All regions" selected={!area} onPress={() => pick('')} />
-        {AREAS.map(a => <Button key={a} label={a} selected={area === a} onPress={() => pick(a)} />)}
-      </Row>
+      <T kind="heading">{WORLD.length.toLocaleString('en')} languages, all open</T>
+      <T kind="small">Pick one to get a lesson or translate into it. Sarvam leads for India. Gemini steps in for the rest, and you can fix any line it gets wrong.</T>
+      <SearchBar label="Search by language, country or code" value={query} onChange={t => { setQuery(t); setShown(12) }} placeholder="Cebuano, Kenya, Zulu…" />
+      <Chips>{['', ...AREAS].map(a => <Button key={a} label={a || 'Everywhere'} selected={area === a} onPress={() => pick(a)} style={{ borderRadius: 22 }} />)}</Chips>
       <T kind="small">{found.total.toLocaleString('en')} match{found.total === 1 ? '' : 'es'}</T>
-      {found.rows.map(l => {
-        const code = HEARD[l.iso]
-        return <View key={l.iso} style={{ paddingVertical: 10, borderTopWidth: 1, borderColor: c.line, gap: 2 }}>
-          <T kind="strong">{(code && nameOf(code)) || l.name}</T>
-          <T kind="small">{[l.area.replaceAll(';', ', '), l.countries.slice(0, 4).map(countryName).join(', ') + (l.countries.length > 4 ? ` +${l.countries.length - 4}` : ''), l.iso].filter(Boolean).join(' · ')}</T>
-          <T kind="small" color={code ? c.accent : c.muted}>{support(l.iso)}</T>
+      <View>{found.rows.map(l => {
+        const code = codeFor(l.iso), signed = isSigned(l.name), name = signed ? l.name : nameOf(code) ?? l.name
+        return <View key={l.iso} style={{ paddingVertical: 14, borderTopWidth: 1, borderColor: c.line, gap: 10, flexDirection: two ? 'row' : 'column', alignItems: two ? 'center' : 'stretch' }}>
+          <View style={{ flex: two ? 1 : undefined, minWidth: 0, gap: 2 }}>
+            <T kind="strong">{name}</T>
+            <T kind="small">{l.countries.slice(0, 4).map(countryName).join(', ') + (l.countries.length > 4 ? ` +${l.countries.length - 4}` : '') || l.area.replaceAll(';', ', ')}{!signed && heardBySarvam(code) ? ' · Sarvam' : ''}</T>
+          </View>
+          <Row>{signed ? <Button icon="thumbs-up" label="Practice hand signs" onPress={() => router.push('/app/signs')} /> : <>
+            {code !== 'en' && <Button icon="book-open" label="Learn" onPress={() => learn(code)} style={{ borderRadius: 22 }} />}
+            <Button icon="repeat" label="Translate" onPress={() => router.push({ pathname: '/app/translate', params: { to: code } })} style={{ borderRadius: 22 }} />
+          </>}</Row>
         </View>
-      })}
-      {found.total > found.rows.length && <Button label="Show more" onPress={() => setShown(shown + 40)} />}
-      <T kind="small">Language list: Glottolog, CC BY 4.0.</T>
+      })}</View>
+      {found.total > found.rows.length && <Button label="Show more" onPress={() => setShown(shown + 40)} style={{ alignSelf: 'center', borderRadius: 22 }} />}
+      <T kind="small">Hand signs in Eaves are American Sign Language. Language list: Glottolog, CC BY 4.0.</T>
     </Card>)
 }

@@ -51,7 +51,7 @@ export function fromBackup(raw: string): Data | null {
       const [section, item] = r as [string, string], v = JSON.parse(r[7]!) as unknown
       if (!/^[a-z]+$/i.test(section)) return null
       if (item === '') out[section] = v
-      else if (['heard', 'attempts', 'saved', 'history', 'spots', 'signs', 'visited', 'hidden'].includes(section)) (out[section] ??= [] as unknown[]) && (out[section] as unknown[]).push(v)
+      else if (['heard', 'attempts', 'saved', 'history', 'spots', 'signs', 'visited', 'hidden', 'taught'].includes(section)) (out[section] ??= [] as unknown[]) && (out[section] as unknown[]).push(v)
       else Object.defineProperty(out[section] ??= {}, item, { value: v, enumerable: true, configurable: true, writable: true })
     }
   } catch { return null }

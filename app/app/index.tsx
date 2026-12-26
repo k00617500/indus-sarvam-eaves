@@ -7,6 +7,8 @@ import { Glyph, type Icon } from '../../src/design/Glyph'
 import { thin, useTheme } from '../../src/design/theme'
 import { Arrow, Button, Card, Glass, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
 import { LearnPicker } from '../../src/features/LearnPicker'
+import { LearnedLine } from '../../src/features/Learned'
+import { StreakCard } from '../../src/features/Streak'
 import { Today } from '../../src/features/Today'
 import { useSay } from '../../src/features/useSay'
 import { act } from '../../src/motion/fx'
@@ -62,6 +64,7 @@ export default function Discover() {
           style={({ pressed }) => ({ width: content >= 860 ? '11%' : '22%', flexGrow: 1, minWidth: 0, height: 88, borderRadius: 14, borderWidth: 1, borderColor: c.rim, backgroundColor: c.pane, alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? .7 : 1 })}>
           <Glyph name={icon} size={22} color={c.accent} /><T kind="label" lines={1} center style={{ fontSize: 13 }}>{label}</T></Pressable>)}
       </View>
+      <StreakCard />
       <Today />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: wide ? 26 : 10 }}>
         <View style={{ flex: 1, gap: 12 }}>
@@ -92,7 +95,8 @@ export default function Discover() {
         {tile('scan', 'Scan', 'Read a sign or menu')}
       </View>
       <View style={{ flexDirection: 'row', gap: 16, borderTopWidth: 1, borderColor: c.rim, paddingTop: 20 }}>
-        {stat(app.dueCount, 'due for review')}{stat(app.introduced, 'phrases tried')}{stat(app.streak, 'day streak')}
+        {stat(app.dueCount, 'due for review')}{stat(app.introduced, 'phrases tried')}{stat(app.mastered, 'solid')}
       </View>
+      <LearnedLine />
     </Screen>)
 }

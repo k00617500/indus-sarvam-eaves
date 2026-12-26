@@ -2,10 +2,12 @@ import { clearPin } from './platform/devicePin'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene } from './content/phrases'
 import { restingStreak } from './core/daily'
+import { chooseDrill, learnStep, reward, stateOf, type Drill } from './core/coach'
 import { addFix } from './core/fixes'
 import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core/data'
 import { BKT, believe, countWords, pickScene, trace, type Hearing } from './core/learn'
-import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
+import { priorFor } from './core/cities'
+import { LANGUAGES, isLang, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
 import { setVoice } from './core/voices'
 import { wiped } from './core/wipe'
@@ -46,7 +48,7 @@ function useStore() {
   setVoice(data?.profile.voice)
   useEffect(() => { if (data) setSound(data.sound) }, [data?.sound])
 
-  const belief = useMemo(() => data ? believe(PLACES[data.profile.place] ?? {}, LANGS, data.heard) : [], [data?.profile.place, data?.heard])
+  const belief = useMemo(() => { if (!data) return []; const prior = priorFor(data.profile.place); return believe(prior, [...new Set([...LANGS, ...Object.keys(prior) as Lang[]])], data.heard) }, [data?.profile.place, data?.heard])
   if (!data) return null
 
   const update = (fn: (d: Data) => Partial<Data>) => setData(d => ({ ...d!, ...fn(d!) }))
@@ -79,26 +81,39 @@ function useStore() {
     return { scene, why }
   }
 
+  /** Days with any practice or points, for the streak and its flames. */
+  const activeDays = new Set([...data.attempts.map(a => dayKey(a.at)), ...Object.keys(data.days).filter(k => data.days[k]!.xp > 0)])
+  /** How things stand in one scene, which is what the coach decides on. */
+  const situation = (scene: Scene, d: Data = data!) => {
+    const list = PHRASES.filter(p => p.scene === scene)
+    const known = list.reduce((n, p) => n + Math.max(...(['recognise', 'produce'] as Mode[]).map(m => d.skills[`${lang}:${p.id}:${m}`]?.p ?? 0)), 0) / list.length
+    return stateOf(known, d.attempts.filter(a => a.lang === lang).slice(-5).map(a => a.correct && !a.assisted))
+  }
+
   return {
+    situation, drillFor: (scene: Scene) => chooseDrill(data.coach, situation(scene)),
     data, update, belief, lang, storageError, mastery, said, due, recommend, sceneInfo,
     introduced: new Set(mine.map(a => a.id)).size,
     mastered: PHRASES.filter(p => mastery(p.id, 'produce') >= MASTERED || mastery(p.id, 'recognise') >= MASTERED).length,
     dueCount: PHRASES.filter(p => due(p.id)).length,
-    streak: restingStreak([...new Set([...data.attempts.map(a => dayKey(a.at)), ...Object.keys(data.days).filter(k => data.days[k]!.xp > 0)])], dayKey(Date.now())).days,
+    activeDays, streak: restingStreak([...activeDays], dayKey(Date.now())).days,
     /** An answer given after a reveal is recorded but never counts as remembering it. */
-    practice(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false, picked?: string) {
+    practice(id: string, mode: Mode, correct: boolean, scene: Scene | null, assisted = false, picked?: string, drill?: Drill) {
       update(d => {
         const k = `${lang}:${id}:${mode}`, at = Date.now()
         const was = d.skills[k] ?? { p: BKT.start, tries: 0, last: 0, v: BKT.version }
         const good = correct && !assisted
         const beta = (scene && d.scenes[lang]?.[scene]) || { a: 1, b: 1 }
-        return {
+        const next = {
           // The first practice settles the language, so a later guess from what was heard cannot hide this progress.
           profile: d.profile.target || lang === 'en' ? d.profile : { ...d.profile, target: lang, targets: [...new Set([...d.profile.targets, lang])] },
           skills: { ...d.skills, [k]: { p: assisted && correct ? was.p : trace(was.p, good), tries: was.tries + 1, last: at, v: BKT.version } },
-          attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at, was: was.p, picked }].slice(-1000),
+          attempts: [...d.attempts, { id, lang, mode, correct, assisted, scene, at, was: was.p, picked, drill }].slice(-1000),
           scenes: scene ? { ...d.scenes, [lang]: { ...d.scenes[lang], [scene]: { a: beta.a + +good, b: beta.b + +!good } } } : d.scenes,
         }
+        if (!drill || !scene) return next
+        const pay = reward({ correct, assisted, was: was.p, drill, gapHours: was.last ? (at - was.last) / 3_600_000 : 0 })
+        return { ...next, coach: learnStep(d.coach, situation(scene, d), drill, pay, situation(scene, { ...d, ...next })) }
       })
     },
     heardClip(h: Hearing, transcript: string) {
@@ -115,6 +130,8 @@ function useStore() {
         words: isLang(actual) && fits(actual, transcript) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
+    /** The person said the detection was right, which counts as much as a correction. */
+    confirmHeard(code: string) { update(d => ({ fixes: addFix(d.fixes, code, code) })) },
     async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }

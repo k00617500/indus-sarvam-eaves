@@ -17,7 +17,7 @@ export function Daily({ start, onStart, onEnd, onShare, sharing }: { start: bool
   const c = useTheme()
   const [end, setEnd] = useState<Run>()
   const [day] = useState(() => dayKey(Date.now()))
-  const [quiz] = useState(() => dailyQuiz(app.lang, day))
+  const [quiz] = useState(() => dailyQuiz(app.lang, day, app.data.book))
   const best = app.data.days[day]?.best, animal = app.data.profile.animal ?? FIRST_ANIMAL
   const [call, setCall] = useState(0)
   if (start && !end && quiz.length) return <Play lang={app.lang} level={7 - daysLeft(day) + 1} quiz={quiz} title="Daily challenge" onQuit={onEnd} onEnd={r => {
@@ -34,7 +34,7 @@ export function Daily({ start, onStart, onEnd, onShare, sharing }: { start: bool
     <Creature id={animal} size={112} call={call} onPress={() => setCall(call + 1)} />
     <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
       <T kind="small">{NAMES[7 - daysLeft(day)]} · {LANGUAGES[app.lang]}</T><T kind="heading">{best === undefined ? 'Daily challenge' : `${best} points today`}</T>
-      <T kind="small">{quiz.length ? best === undefined ? `${quiz.length} questions, the same for everyone. They get harder until Sunday.` : 'A new one opens at midnight.' : `There are no built-in ${LANGUAGES[app.lang]} questions yet. Choose another language on Home.`}</T>
+      <T kind="small">{quiz.length ? best === undefined ? `${quiz.length} questions, the same for everyone. They get harder until Sunday.` : 'A new one opens at midnight.' : `Open one ${LANGUAGES[app.lang]} lesson first, then play.`}</T>
       {quiz.length > 0 && <Button kind={best === undefined ? 'primary' : 'quiet'} icon="play" label={best === undefined ? 'Play' : 'Practice it again'} onPress={onStart} style={{ alignSelf: 'flex-start' }} />}
     </View>
   </Card>

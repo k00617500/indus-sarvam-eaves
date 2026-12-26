@@ -8,7 +8,7 @@ import { PlaceSetup } from '../../src/features/PlaceSetup'
 import { findMe } from '../../src/features/whereAmI'
 import { Glyph } from '../../src/design/Glyph'
 import { KEEP, type Translation } from '../../src/core/data'
-import { alternatives, usualFix } from '../../src/core/fixes'
+import { alternatives, applyFixes, usualFix } from '../../src/core/fixes'
 import { fits, decideLanguage, heardBySarvam, pieces, sameCode, type Guess, type Piece } from '../../src/core/identify'
 import { nameOf } from '../../src/core/languages'
 import { topWords } from '../../src/core/learn'
@@ -82,16 +82,18 @@ export default function Listen() {
         if (!fresh()) return
         guesses = await decideLanguage({ ...heard, prism, check })
       }
+      // Earlier corrections on this device count too.
+      if (told === 'auto') guesses = applyFixes(guesses, app.data.fixes)
       const code = told !== 'auto' ? told : guesses[0]?.code ?? 'en'
       // Sarvam writes Indian languages best. For the rest its spelling is only a guess, so Sarvam 105B's is used.
       const split = heard.second?.segments.map(s => ({ text: s.text, code: sameCode(s.code) })).filter(s => s.text.trim()) ?? []
       const mixed = new Set(split.map(s => s.code)).size > 1
-      const own = heardBySarvam(code) && !mixed && !!heard.sarvam?.transcript
+      const own = heardBySarvam(code) && !mixed && !!heard.sarvam?.transcript && (told !== 'auto' || !heard.second || sameCode(heard.sarvam.code) === code)
       const native = (own ? heard.sarvam!.transcript : heard.second?.transcript || heard.sarvam!.transcript).trim()
       const parts = mixed ? split : await pieces(native)
       let english = code === 'en' ? native : heard.second?.english?.trim() ?? ''
       const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
-      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own || !heard.second ? 'Sarvam Saaras' : 'Sarvam Saaras and Sarvam 105B' })
+      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own || !heard.second ? 'Sarvam Saaras' : heard.second.by === 'gemini' ? 'Sarvam Saaras and Gemini' : 'Sarvam Saaras and Sarvam 105B' })
       show(english)
       setSettled(told !== 'auto')
       // English alone says little about a place, so it does not open the setup pages.
@@ -136,7 +138,7 @@ export default function Listen() {
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
         {!result ? <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
           <T kind="heading" color={c.muted}>{busy || 'What was said appears here'}</T>
-          {!!busy && clip ? <Stages clip={clip} /> : <T kind="small">The language, the words as spoken, and what they mean. It works with Filipino, Cebuano, Ilocano, Hiligaynon and more than a hundred others.</T>}
+          {!!busy && clip ? <Stages clip={clip} /> : <T kind="small">The language, the words as spoken, and what they mean. Sarvam hears 22 Indian languages and English. Gemini helps with the rest.</T>}
         </View> : <>
           <Row style={{ justifyContent: 'space-between' }}><T kind="label">{settled ? 'Language' : 'Likely language'}</T>{!!busy && <T kind="small">{busy}</T>}</Row>
           <T kind="title">{nameOf(result.code) ?? result.code}</T>
@@ -151,7 +153,7 @@ export default function Listen() {
             {clip && <Button icon="refresh-cw" label="Try again" disabled={!!busy} onPress={() => void understand(clip, hint, result)} />}
           </Row>
           {!settled && <><T kind="small">Wrong language? Tap the right one and it is heard again.</T>
-            <Row><Button icon="check" label="It is right" onPress={() => { setSettled(true); learn(result.code) }} />{others.map(l => <Button key={l} label={`${nameOf(l)}${result.guesses.some(g => g.code === l) ? ` ${Math.round(result.guesses.find(g => g.code === l)!.share * 100)}%` : ''}`} disabled={!!busy} onPress={() => correct(l)} />)}</Row></>}
+            <Row><Button icon="check" label="It is right" onPress={() => { setSettled(true); app.confirmHeard(result.code); learn(result.code) }} />{others.map(l => <Button key={l} label={`${nameOf(l)}${result.guesses.some(g => g.code === l) ? ` ${Math.round(result.guesses.find(g => g.code === l)!.share * 100)}%` : ''}`} disabled={!!busy} onPress={() => correct(l)} />)}</Row></>}
           {picking === 'fix' ? <LanguagePicker label="What language was it?" value={result.code} onPick={correct} onClose={() => setPicking('')} /> : <Button kind="plain" label="Choose another language" disabled={!!busy} onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
           {found && <Button kind="primary" icon="map-pin" label={`Set up Eaves for ${withThe(found.place)}`} onPress={() => setSetup(true)} />}
           {!!result.by && <T kind="small">Written by {result.by}.{clip?.cleaned ? ` ${cleanedText(clip.cleaned)}` : ''}</T>}
@@ -160,7 +162,7 @@ export default function Listen() {
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">Voice recorder</T><Button icon="chevron-down" label={hint === 'auto' ? 'Detect language' : nameOf(hint)!} onPress={() => setPicking(picking === 'hint' ? '' : 'hint')} /></Row>
         {picking === 'hint' && <LanguagePicker label="What will you record?" detect="Detect the language" value={hint} onPick={l => { setHint(l); setPicking('') }} onClose={() => setPicking('')} />}
-        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam to write it down.'} />
+        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to be written down.'} />
         {clip && !!error && <Button icon="refresh-cw" kind="primary" label="Retry" disabled={!!busy} onPress={() => void understand(clip, hint)} />}
         <Note text={error} bad />
       </Card>

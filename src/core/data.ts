@@ -2,14 +2,18 @@ import { isGender, isVoice, type Gender } from './voices'
 import type { Term } from '../providers/sarvam'
 import type { Said, Scene } from '../content/phrases'
 import type { Beta, Hearing } from './learn'
+import { validCoach, type Coach, type Drill } from './coach'
 import { isAnimal } from './animals'
 import { adopt } from './adopt'
 import type { Climb } from './ladder'
-import { isLang, PLACES, type Lang } from './places'
+import { priorFor } from './cities'
+import { type Lang } from './places'
 
 export type Mode = 'recognise' | 'produce'
 export interface Skill { p: number; tries: number; last: number; v: number }
-export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean; assisted: boolean; scene: Scene | null; at: number; /** Estimate just before answering, to check the model. */ was?: number; /** The wrong phrase chosen, if any. */ picked?: string }
+export interface Attempt { id: string; lang: Lang; mode: Mode; correct: boolean; assisted: boolean; scene: Scene | null; at: number; /** Estimate just before answering, to check the model. */ was?: number; /** The wrong phrase chosen, if any. */ picked?: string; /** The kind of practice. */ drill?: Drill }
+/** A translation the person corrected. Eaves uses theirs from then on. */
+export interface Taught { from: string; to: string; source: string; native: string; at: number }
 export interface Saved extends Term { lang: Lang; at: number }
 export interface Translation {
   lang: string; source: string; native: string; roman: string; at: number; from?: string; archived?: boolean
@@ -49,6 +53,9 @@ export interface Data {
   skills: Record<string, Skill>
   scenes: Record<string, Partial<Record<Scene, Beta>>>
   attempts: Attempt[]
+  /** What reinforcement learning found out about how this person learns. */
+  coach: Coach
+  taught: Taught[]
   saved: Saved[]
   history: Translation[]
   spots: Spot[]
@@ -70,7 +77,7 @@ export interface Data {
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
-  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], saved: [], history: [], spots: [], signs: [], ladder: {}, floater: { x: 1, y: 1, hidden: false }, days: {}, visited: [], seen: {}, hidden: [],
+  heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], coach: {}, taught: [], saved: [], history: [], spots: [], signs: [], ladder: {}, floater: { x: 1, y: 1, hidden: false }, days: {}, visited: [], seen: {}, hidden: [],
 }
 
 export const PURPOSES: Record<string, { label: string; scenes: Scene[] }> = {
@@ -100,7 +107,10 @@ export function parseData(json: string | null): Data | null {
   const profile = { ...EMPTY.profile, ...d.profile }
   // The langur made way for the panda.
   if (profile.animal === 'langur') profile.animal = 'panda'
-  if (!Object.hasOwn(PLACES, profile.place)) profile.place = EMPTY.profile.place
+  // Any city on the list may be chosen. Its language may need a name first.
+  const known = typeof profile.place === 'string' ? priorFor(profile.place) : {}
+  if (!Object.keys(known).length) profile.place = EMPTY.profile.place
+  Object.keys(known).forEach(adopt)
   if (typeof profile.target !== 'string' || (profile.target && !adopt(profile.target))) profile.target = ''
   const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter((l): l is Lang => typeof l === 'string' && adopt(l)) : []
   profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
@@ -125,6 +135,7 @@ export function parseData(json: string | null): Data | null {
     saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && adopt(s.lang)),
     history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && /^[a-z]{2,4}(-[A-Z]{2})?$/.test(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
+    coach: validCoach(d.coach), taught: d.taught.filter(t => texts(t, ['from', 'to', 'source', 'native']) && num(t.at, 0, 1e15)).slice(-300),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
     signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$|^p:[a-z0-9-]{2,30}$/.test(s)))],
     ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, 40) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),

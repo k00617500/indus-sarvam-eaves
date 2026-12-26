@@ -7,7 +7,7 @@ import { Button, Card, Row, T, Wordmark } from '../src/design/ui'
 import { thin, useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
 import { PINS } from '../src/motion/pins'
-import { LANGUAGES } from '../src/core/places'
+import { nameOf } from '../src/core/languages'
 import { PlayerBar } from '../src/features/Player'
 import { say } from '../src/features/useSay'
 import { HelloTicker } from '../src/motion/Hello'
@@ -79,7 +79,7 @@ export default function Landing() {
       <Reveal index={1} style={{ alignItems: 'center', flex: wide ? 1 : undefined }}>
         <Globe size={short ? Math.max(180, height - 130) : wide ? Math.min(500, page * .43) : Math.min(320, page)} show={city} home={home} onArea={setArea} onPick={i => { setCity(i); setArea('') }} />
         <View accessibilityLiveRegion="polite" style={{ minHeight: 76, alignItems: 'center', gap: 4 }}>
-          {pin ? <><T kind="label">{pin.city}, {pin.country}</T><Row style={{ justifyContent: 'center' }}><Button kind="plain" icon="volume-2" label={`${pin.hello} · ${LANGUAGES[pin.lang]}`} onPress={() => void say(pin.hello, pin.lang)} /><Button kind="plain" icon="chevron-right" label="Next place" onPress={() => setCity((city + 1) % PINS.length)} /><Button kind="plain" icon="minimize-2" label="Zoom out" onPress={back} /></Row></>
+          {pin ? <><T kind="label">{pin.city}, {pin.country}</T><Row style={{ justifyContent: 'center' }}><Button kind="plain" icon="volume-2" label={`${pin.hello} · ${nameOf(pin.lang)}`} onPress={() => void say(pin.hello, pin.lang)} /><Button kind="plain" icon="chevron-right" label="Next place" onPress={() => setCity((city + 1) % PINS.length)} /><Button kind="plain" icon="minimize-2" label="Zoom out" onPress={back} /></Row></>
             : area ? <><T kind="label">{area}</T><Button kind="plain" icon="minimize-2" label="Zoom out" onPress={back} /></>
             : <Button kind="plain" icon="map-pin" label="Drag to spin. Tap any place to fly there" onPress={() => setCity(0)} />}
         </View>

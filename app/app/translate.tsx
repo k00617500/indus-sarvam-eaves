@@ -1,7 +1,7 @@
 import { dayKey } from '../../src/core/data'
 import { caught } from '../../src/core/daily'
 import { sameCode } from '../../src/core/identify'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, ScrollView, TextInput, View } from 'react-native'
 import { PACKS, PHRASES } from '../../src/content/phrases'
@@ -25,7 +25,7 @@ import { copyText } from '../../src/platform/share'
 import { hear, romanise, identifyOnline, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
-interface Out { native: string; roman: string; builtIn: boolean; lang: string; from: string; source: string }
+interface Out { native: string; roman: string; builtIn: boolean; lang: string; from: string; source: string; /** The person's own version. */ mine?: boolean }
 const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').trim()
 const line = (code: string, id: string) => isLang(code) ? PACKS[code]?.[id] : undefined
 
@@ -38,7 +38,9 @@ export default function Translate() {
   const [given] = useState(peek)
   useEffect(taken, [])
   const [from, setFrom] = useState(given && nameOf(given.from) ? (given.from === 'en-IN' ? 'en' : given.from) : 'auto')
-  const [to, setTo] = useState<string>(() => given && given.from !== 'en' ? 'en' : app.lang)
+  const { to: wanted } = useLocalSearchParams<{ to?: string }>()
+  const [to, setTo] = useState<string>(() => given && given.from !== 'en' ? 'en' : wanted && nameOf(wanted) ? wanted : app.lang)
+  useEffect(() => { if (wanted && nameOf(wanted)) { setTo(wanted); if (from === wanted) setFrom('auto'); router.setParams({ to: undefined }) } }, [wanted])
   const [text, setText] = useState(given?.text ?? '')
   /** What the words look like, worked out on this device. */
   const [found, setFound] = useState('')
@@ -84,6 +86,9 @@ export default function Translate() {
       const built = PHRASES.find(p => [source === 'en' ? p.en : line(source, p.id)?.native ?? (source === 'tl' ? p.fil : '')].some(l => l && plain(l) === plain(input)))
       const ready = built && (to === 'en' ? { native: built.en, roman: '' } : line(to, built.id) ?? (to === 'tl' ? { native: built.fil, roman: '' } : undefined))
       if (ready && !fast) { setBusy(''); setOut({ ...ready, builtIn: true, lang: to, from: source, source: input }); return }
+      // What the person taught comes before anything a model says.
+      const own = app.data.taught.findLast(t => t.from === source && t.to === to && plain(t.source) === plain(input))
+      if (own && !fast) { setBusy(''); setOut({ native: own.native, roman: '', builtIn: false, lang: to, from: source, source: input, mine: true }); return }
       const key = [source, to, input].join('|'), old = known.current.get(key)
       if (old && !fast) { setBusy(''); setOut(old); return }
       setBusy('Translating…')
@@ -118,7 +123,7 @@ export default function Translate() {
       const heard = await hear(next, from === 'auto' ? 'unknown' : from)
       if (turn.current !== mine) return
       const code = from !== 'auto' ? from : (await decideLanguage(heard))[0]?.code ?? 'en'
-      const words = (heardBySarvam(code) && heard.sarvam?.transcript ? heard.sarvam.transcript : heard.second?.transcript || heard.sarvam?.transcript || '').trim()
+      const words = (heardBySarvam(code) && heard.sarvam?.transcript && (from !== 'auto' || !heard.second || sameCode(heard.sarvam.code) === code) ? heard.sarvam.transcript : heard.second?.transcript || heard.sarvam?.transcript || '').trim()
       if (!words) throw new Error('No clear speech came through. Record again, a little closer.')
       const english = heard.second?.english?.trim()
       // Sarvam 105B gives the English meaning with the words, so it is not asked for twice.
@@ -147,6 +152,14 @@ export default function Translate() {
     if (picking === 'from') { if (code === to) setTo(spoken); setFrom(code) } else { if (code === spoken && from !== 'auto') setFrom(to); setTo(code) }
     setPicking('')
   }
+  const [fixing, setFixing] = useState<string>()
+  useEffect(() => setFixing(undefined), [out])
+  const teach = () => {
+    const was = out!, native = fixing!.trim()
+    if (!native) return
+    app.update(d => ({ taught: [...d.taught.filter(t => !(t.from === was.from && t.to === was.lang && plain(t.source) === plain(was.source))), { from: was.from, to: was.lang, source: was.source, native, at: Date.now() }].slice(-300) }))
+    setOut({ ...was, native, roman: '', mine: true }); setNote('Learned. Eaves uses your version from now on.')
+  }
   const isSaved = !!out && app.data.saved.some(s => s.native === out.native && s.lang === out.lang)
   const half = { flex: two ? 1 : undefined, minWidth: 0, minHeight: 360 } as const
   const words = { fontFamily: sans, fontSize: 24, lineHeight: 34 } as const
@@ -170,7 +183,9 @@ export default function Translate() {
       <Card style={half}>
         <Row style={{ justifyContent: 'space-between', minHeight: 44 }}><T kind="label">{nameOf(to)}</T><T kind="small">{busy}</T></Row>
         <View accessibilityLiveRegion="polite" style={{ flex: 1, minHeight: 110, gap: 6, opacity: out && (busy || !fresh) ? .5 : 1 }}>
-          {out ? <><T style={{ ...words, lineHeight: 38 }}>{out.native}</T>
+          {out && fixing !== undefined ? <><TextInput accessibilityLabel="The right translation" value={fixing} onChangeText={setFixing} multiline autoFocus maxLength={1000} style={{ ...words, lineHeight: 38, minHeight: 110, borderRadius: 16, borderWidth: 1.5, borderColor: c.accent, padding: 14, color: c.ink, textAlignVertical: 'top' }} />
+              <Row><Button kind="primary" label="Teach Eaves" disabled={!fixing.trim()} onPress={teach} /><Button kind="plain" label="Cancel" onPress={() => setFixing(undefined)} /></Row></>
+            : out ? <><T style={{ ...words, lineHeight: 38 }}>{out.native}</T>{out.mine && <T kind="small" color={c.accent}>Your version</T>}
             {out.roman ? <T color={c.muted}>{out.roman}</T> : null}</>
             : <T color={c.muted} style={words}>{error || note ? '' : 'Translation'}</T>}
           <Note text={error} bad /><Note text={note} />
@@ -184,11 +199,12 @@ export default function Translate() {
             <IconButton icon="maximize" label="Show full screen" onPress={() => { remember(); setBig(true) }} />
             <IconButton icon="edit" label="Create a post" onPress={() => { remember(); preparePost(nameOf(out.lang) ?? out.lang, out.native); router.push('/app/journal') }} />
             {isLang(out.lang) && <IconButton icon="bookmark" active={isSaved} label={isSaved ? 'Saved' : 'Save to phrasebook'} onPress={() => { remember(); if (!isSaved) app.update(d => ({ saved: [...d.saved, { native: out.native, roman: out.roman, meaning: out.source, lang: out.lang as never, at: Date.now() }] })) }} />}
+            {fixing === undefined && matches && <Button icon="edit-3" label="Fix it" onPress={() => setFixing(out.native)} />}
             {isIndian(out.lang) && !out.roman && <Button label="How to say it" onPress={() => { const was = out; void romanise(was.native, was.lang).then(roman => setOut(o => (o === was ? { ...o, roman } : o)), e => setError(errorText(e))) }} />}
           </Row></>}
       </Card>
     </View>
-    <T kind="small">Text goes to Sarvam as you pause.</T>
+    <T kind="small">Text is sent as you pause: to Sarvam, or to Gemini for a language Sarvam does not speak.</T>
     <Recent onOpen={h => { turn.current++; setClip(null); setTalk(false); setBusy(''); if (h.seconds !== undefined) { setFrom(h.lang); setTo(h.lang === 'en' ? app.lang : 'en'); setText(h.native.slice(0, 1000)); return }
       const source = h.from ?? 'en'
       known.current.set([source, h.lang, h.source.trim()].join('|'), { native: h.native, roman: h.roman, builtIn: false, lang: h.lang, from: source, source: h.source.trim() })

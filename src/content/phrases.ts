@@ -5,7 +5,7 @@ import type { Lang } from '../core/places'
 export { SCENES, type Scene } from './scenes'
 export const SCENE_IDS = Object.keys(SCENES) as Scene[]
 
-export interface Said { native: string; roman: string }
+export interface Said { native: string; roman: string; /** Made by a model that was not sure of the language. */ draft?: boolean }
 export interface Phrase { id: string; scene: Scene; en: string; fil: string; register: 'polite' | 'neutral' }
 
 const INDIAN_PACKS = ['hi-IN', 'ta-IN', 'bn-IN', 'te-IN', 'mr-IN', 'kn-IN'] as const satisfies readonly Lang[]

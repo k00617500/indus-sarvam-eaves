@@ -55,7 +55,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
 
 export interface Listening {
   sarvam: { transcript: string; code: string; sure: number } | null
-  second: { transcript: string; roman: string; english: string; languages: { code: string; confidence: number }[]; segments: { text: string; code: string }[] } | null
+  second: { transcript: string; roman: string; english: string; languages: { code: string; confidence: number }[]; segments: { text: string; code: string }[]; by?: string } | null
 }
 /** Sends one recording. Saaras writes it down, and Sarvam 105B steps in when Saaras is unsure. */
 export function hear(clip: Clip, language = 'unknown', signal?: AbortSignal) {
@@ -107,4 +107,4 @@ export interface Decision { language: Choice; scene: Choice }
 export const decide = (transcript: string) => post<{ answers: Decision }>('/decide', { input: transcript.slice(0, 1000) }).then(o => o.answers)
 
 export const lesson = (to: string, input: string, signal?: AbortSignal) =>
-  post<{ lines: Record<string, { native: string; roman: string }>; by: string }>('/lesson', { to, input }, signal)
+  post<{ lines: Record<string, { native: string; roman: string }>; by: string; sure?: number }>('/lesson', { to, input }, signal)

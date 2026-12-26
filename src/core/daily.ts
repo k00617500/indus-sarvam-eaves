@@ -20,10 +20,10 @@ export const daysLeft = (day: string) => dayNumber(weekOf(day)) + 7 - dayNumber(
 export const weekPoints = (days: Data['days'], day: string) => Object.entries(days).reduce((n, [d, v]) => (weekOf(d) === weekOf(day) ? n + v.xp : n), 0)
 
 /** Everyone learning a language gets the same questions on the same day. They get harder from Monday to Sunday. */
-export function dailyQuiz(lang: Lang, day: string): Question[] {
+export function dailyQuiz(lang: Lang, day: string, book?: Data['book']): Question[] {
   let seed = 7
   for (const ch of day + lang) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0
-  return makeLevel(lang, [2, 6, 11, 15, 21, 25, 31][(dayNumber(day) + 3) % 7]!, dice(seed)).slice(0, 8)
+  return makeLevel(lang, [2, 6, 11, 15, 21, 25, 31][(dayNumber(day) + 3) % 7]!, dice(seed), book).slice(0, 8)
 }
 export const goalProgress = (d: Data, day: string, on: (at: number) => string): Record<Goal, number> => ({
   daily: d.days[day]?.best === undefined ? 0 : 1,

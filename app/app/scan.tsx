@@ -2,7 +2,8 @@ import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Glyph, type Icon } from '../../src/design/Glyph'
 import { identify, sameCode } from '../../src/core/identify'
 import { caught } from '../../src/core/daily'
 import { dayKey } from '../../src/core/data'
@@ -13,7 +14,7 @@ import { findMe } from '../../src/features/whereAmI'
 import { nameOf } from '../../src/core/languages'
 import { sarvamCode } from '../../src/core/support'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Chips, Columns, Field, IconButton, Note, Row, Screen, T } from '../../src/design/ui'
+import { Bar, Button, Card, Chips, Columns, Field, IconButton, Note, Row, Screen, T, Tabs } from '../../src/design/ui'
 import { Camera, liveCamera, type Shot } from '../../src/features/Camera'
 import { handOff } from '../../src/features/handoff'
 import { Hold } from '../../src/features/Hold'
@@ -114,7 +115,7 @@ export default function Scan() {
         } else {
           const out = await see(data, to, stop.signal)
           found = out.regions.map(r => ({ box: r.box, text: r.text, code: r.code, sure: r.confidence, clear: r.clear, translation: r.translation })); scene = out.about; seen = out.place ?? null
-          source = 'Read by Sarvam'
+          source = out.by === 'gemini' ? 'Read by Gemini' : 'Read by Sarvam'
         }
       }
       if (gone()) return
@@ -201,31 +202,29 @@ export default function Scan() {
           {!!height && <PhotoView uri={photo.uri} width={wide} height={height} busy={!!busy && !blocks} drawing={drawing} onArea={box => void readArea(box)} onMark={i => { if (many) setPicked(p => (p.includes(i) ? p.filter(x => x !== i) : [...p, i])); setChosen(i) }}
             marks={(blocks ?? []).map((b, i) => ({ box: b.box, label: `${nameOf(b.code) ?? 'Unclear language'}: ${b.text.slice(0, 60)}`, color: COLORS[i % COLORS.length]!, on: many ? picked.includes(i) : i === chosen, main: i === chosen,
               tag: `${i + 1}${i === chosen || blocks!.length < 4 ? ` ${nameOf(b.code) ?? '?'}${b.sure !== null && b.sure < .95 ? ` ${Math.round(b.sure * 100)}%` : ''}` : ''}` }))} />}
-          {!busy && <Row style={{ justifyContent: 'center', marginTop: 10 }}>
-            <Button icon="crop" label={drawing ? 'Drag over the words' : 'Select an area'} selected={drawing} onPress={() => { setDrawing(!drawing); setMany(false) }} />
-            {!!blocks && blocks.filter(b => b.box).length > 1 && <Button icon="check-square" label={many ? `${picked.length} selected` : 'Select several'} selected={many} onPress={() => { setMany(!many); setPicked([]); setDrawing(false) }} />}
-          </Row>}
+          {!busy && <View accessibilityRole="toolbar" accessibilityLabel="Photo tools" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 12, padding: 5, borderRadius: 28, backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim }}>
+            {([['crop', drawing ? 'Drag over the words' : 'Select an area', () => { setDrawing(!drawing); setMany(false) }, drawing], ...(!!blocks && blocks.filter(b => b.box).length > 1 ? [['check-square', many ? `${picked.length} selected` : 'Select several', () => { setMany(!many); setPicked([]); setDrawing(false) }, many]] : []),
+              ['rotate-cw', 'Turn the photo', () => void turnPhoto(), false], ...(whole ? [['maximize', 'Whole photo', () => { const w = whole; reset(); setWhole(undefined); setPhoto(w); void read(w) }, false]] : []), ['trash-2', 'Remove the photo', () => { reset(); setWhole(undefined); setPhoto(undefined) }, false]] as [Icon, string, () => void, boolean][])
+              .map(([icon, label, run, on]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label} aria-pressed={on} onPress={run} style={({ pressed }) => ({ minWidth: 48, height: 46, paddingHorizontal: 12, borderRadius: 23, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent', opacity: pressed ? .7 : 1 })}>
+                <Glyph name={icon} size={19} color={on ? c.bg : c.ink} />{on && <T kind="label" color={c.bg}>{label}</T>}</Pressable>)}
+          </View>}
           {many && picked.length > 0 && <Row style={{ justifyContent: 'center', marginTop: 8 }}>
             <Button icon="copy" label="Copy" onPress={() => void copyText(joined)} /><Button icon="repeat" label="Translate together" onPress={() => { const code = blocks![picked[0]!]!.code; handOff(joined.slice(0, 1000), nameOf(code) ? code : 'unknown'); router.push('/app/translate') }} /></Row>}
         </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><View style={{ gap: 14, alignSelf: 'stretch' }}><T center color={c.muted}>Signs, menus, labels, forms. Several languages in one photo are fine.</T>
           {ocrSupported && <><T kind="small" center>No sign nearby? Try one of these.</T><View style={{ flexDirection: 'row', gap: 8 }}>{SAMPLES.map(s => <Button key={s.id} label={`${s.title}, ${s.about}`} onPress={() => void sample(s.id, s.script)} style={{ flex: 1, minHeight: 64, paddingHorizontal: 8 }} />)}</View></>}</View></View>}
-        {!live && <Row style={{ justifyContent: 'center' }}>
-          <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setWhole(undefined); setPhoto(undefined); setLive(true) } else void pick(true) }} />
-          <Button icon="image" label="Choose photo" disabled={!!busy && !blocks} onPress={() => void pick(false)} />
-          {whole && <Button icon="maximize" label="Whole photo" disabled={!!busy && !blocks} onPress={() => { const w = whole; reset(); setWhole(undefined); setPhoto(w); void read(w) }} />}
-          {photo && <><IconButton icon="rotate-cw" label="Turn the photo" onPress={() => void turnPhoto()} /><IconButton icon="trash-2" label="Remove the photo" onPress={() => { reset(); setWhole(undefined); setPhoto(undefined) }} /></>}
-        </Row>}
+        {!live && <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setWhole(undefined); setPhoto(undefined); setLive(true) } else void pick(true) }} style={{ flex: 1, minHeight: 52, borderRadius: 26 }} />
+          <Button icon="image" label="Choose photo" disabled={!!busy && !blocks} onPress={() => void pick(false)} style={{ flex: 1, minHeight: 52, borderRadius: 26 }} />
+        </View>}
         {photo && !blocks && !live && <Button kind="primary" label={busy || 'Read the photo'} disabled={!!busy} onPress={() => void read()} />}
         {progress !== null && <Bar value={progress} label="Reading progress" />}
         <Note text={note} />
         <Note text={error} bad />
-        <Row style={{ justifyContent: 'center' }}>
-          {([['scene', 'Signs and scenes'], ['page', 'Full page'], ...(ocrSupported ? [['offline', 'Offline']] : [])] as [typeof mode, string][]).map(([m, l]) => <Button key={m} label={l} selected={mode === m} disabled={!!busy} onPress={() => { setNote(''); reset(); setMode(m) }} />)}
-        </Row>
+        <View style={{ alignItems: 'center' }}><Tabs label="How to read it" options={[['scene', 'Signs and scenes'], ['page', 'Full page'], ...(ocrSupported ? [['offline', 'Offline'] as const] : [])]} value={mode} onChange={m => { if (busy) return; setNote(''); reset(); setMode(m) }} /></View>
         {mode === 'offline' && picking !== 'script' && <Button icon="chevron-down" label={`Writing: ${script.label}`} disabled={!!busy} onPress={() => setPicking('script')} style={{ alignSelf: 'center' }} />}
         {mode === 'offline' && picking === 'script' && <Chips>{OCR_PACKS.map(p => <Button key={p.id} label={p.label} selected={script.id === p.id} disabled={!!busy} onPress={() => { reset(); setScript(p) }} />)}</Chips>}
         {mode === 'offline' && <Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} style={{ alignSelf: 'center' }} />}
-        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Sarvam.'}</T>
+        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Sarvam, or to Gemini when Sarvam cannot read it.'}</T>
       </Card>
     </Columns>
     {blocks && blocks.length > 1 && <Card>

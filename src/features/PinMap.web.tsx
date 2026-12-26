@@ -55,9 +55,14 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
     const m = map.current, L = lib.current
     if (!m || !L) return
     const size = 512 * 2 ** m.getZoom(), at = (p: Point) => { const q = L.MercatorCoordinate.fromLngLat([p.lon, p.lat]); return { x: q.x * size, y: q.y * size } }
-    const groups: { first: MapPlace; all: MapPlace[]; x: number; y: number }[] = []
+    const groups: { first: MapPlace; all: MapPlace[]; x: number; y: number }[] = [], view = m.getBounds(), pad = 1.2 * (view.getNorth() - view.getSouth()) / 4, chosen = now.current.pin
     for (const p of now.current.places) {
-      const q = at(p), near = groups.find(g => Math.abs(g.x - q.x) < 62 && Math.abs(g.y - q.y) < 58)
+      const city = p.kind === 'city' && !(chosen && p.lat === chosen.lat && p.lon === chosen.lon)
+      // There are many cities, so only those on screen are drawn, and near each other only the biggest. Zooming in shows the rest.
+      if (city && (p.lat < view.getSouth() - pad || p.lat > view.getNorth() + pad || p.lon < view.getWest() - pad * 2 || p.lon > view.getEast() + pad * 2)) continue
+      const q = at(p)
+      if (city) { if (!groups.some(g => Math.abs(g.x - q.x) < 86 && Math.abs(g.y - q.y) < 74)) groups.push({ first: p, all: [p], ...q }); continue }
+      const near = groups.find(g => Math.abs(g.x - q.x) < 62 && Math.abs(g.y - q.y) < 58)
       if (near) near.all.push(p); else groups.push({ first: p, all: [p], ...q })
     }
     const wanted = new Set<string>()
@@ -93,7 +98,7 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
       m.touchZoomRotate.disableRotation()
       m.addControl(new L.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · CARTO' }), 'bottom-right')
       m.on('load', () => { if (!gone) { setReady(true); sync() } })
-      m.on('zoomend', sync); m.on('zoom', () => sync())
+      m.on('moveend', sync); m.on('zoomend', sync)
       m.on('click', e => { const p = e.lngLat.wrap(); now.current.onPin({ lat: p.lat, lon: p.lng }) })
       if (isDemo) { m.setMaxZoom(6.5); return setStreets('off') }
     }, e => { if (!gone) { setError((e as Error).message); setStreets('off') } })

@@ -141,6 +141,16 @@ export function useLayout() {
   return { width, height, short, side, full, roomy: height >= 620, content, two: content >= 600 }
 }
 
+/** Pages inside a page: one rounded bar with the open one filled. */
+export function Tabs<V extends string>({ options, value, onChange, label }: { options: readonly (readonly [V, string, Icon?])[]; value: V; onChange: (v: V) => void; label: string }) {
+  const c = useTheme()
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={{ flexGrow: 0, maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 26, backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim }} contentContainerStyle={{ padding: 4, gap: 2 }}>
+    {options.map(([v, text, icon]) => <Pressable key={v} accessibilityRole="tab" accessibilityLabel={text} accessibilityState={{ selected: v === value }} aria-selected={v === value} onPress={() => onChange(v)}
+      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v === value ? c.ink : 'transparent', opacity: pressed ? .7 : 1 })}>
+      {icon && <Glyph name={icon} size={17} color={v === value ? c.bg : c.muted} />}<T kind="label" color={v === value ? c.bg : c.ink}>{text}</T></Pressable>)}
+  </ScrollView>
+}
+
 /** One row that slides sideways on a phone, so chips never wrap into a ragged second line. */
 export function Chips({ children }: { children: ReactNode }) {
   const { two } = useLayout()

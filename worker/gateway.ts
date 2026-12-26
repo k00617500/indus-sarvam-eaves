@@ -56,7 +56,10 @@ async function listen(clip: Clip, key: string, retry: Retry) {
   if (hasGemini()) try {
     await retry(new Error('beyond'))
     const r = await hearBeyond(clip, told, Math.min(28_000, ends - Date.now()))
-    return { sarvam, second: { transcript: r.transcript, roman: r.roman, english: r.english, languages: [{ code: r.language, confidence: r.confidence }], segments: [], by: 'gemini' } }
+    // Saaras sometimes names a rarer neighbour, such as Manipuri for Hindi. Told the right language, it writes it down properly.
+    const right = sameCode(r.language), again = !told && right !== named && right !== 'en' && sarvamHears(right) && r.confidence >= .6 && ends - Date.now() > 12_000
+      ? await retry(new Error('renamed')).then(() => saaras({ ...clip, lang: right }, key)).catch(() => null) : null
+    return { sarvam: again?.transcript ? { ...again, code: right, sure: r.confidence } : sarvam, second: { transcript: r.transcript, roman: r.roman, english: r.english, languages: [{ code: r.language, confidence: r.confidence }], segments: [], by: 'gemini' } }
   } catch (e) { console.error('beyond', (e as Error).message.slice(0, 40)) }
   if (ends - Date.now() < 4000) return { sarvam, second: null }
   // Letters of an Indian script would only repeat the listener's guess, so the hint is given for Latin letters alone.

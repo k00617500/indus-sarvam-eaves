@@ -1,4 +1,4 @@
-import { PACKS, PHRASES, type Phrase } from '../content/phrases'
+import { PACKS, PHRASES, type Phrase, type Said } from '../content/phrases'
 import type { Lang } from './places'
 
 /** Challenge levels: forty for each language. Every ten levels ask for more, with less time. */
@@ -26,8 +26,9 @@ export function dice(seed: number) { let s = seed >>> 0 || 1; return () => { s ^
 const mix = <X,>(list: readonly X[], random: () => number) => list.map(v => [random(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1])
 export const plain = (s: string) => s.replace(/[đĐ]/g, 'd').normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
 
-export function makeLevel(lang: Lang, level: number, random: () => number = Math.random): Question[] {
-  const pack = PACKS[lang] ?? {}, all = PHRASES.filter(p => pack[p.id])
+/** `book` holds the lessons this device made online, by "language:phrase". */
+export function makeLevel(lang: Lang, level: number, random: () => number = Math.random, book: Record<string, Said> = {}): Question[] {
+  const pack: Partial<Record<string, Said>> = PACKS[lang] ?? Object.fromEntries(PHRASES.flatMap(p => { const line = book[`${lang}:${p.id}`]; return line ? [[p.id, line]] : [] })), all = PHRASES.filter(p => pack[p.id])
   if (all.length < 5) return []
   // Later levels in a tier reach further into the phrase list.
   const reach = all.slice(0, Math.max(8, Math.ceil(all.length * Math.min(1, .35 + level * .035)))), kinds: readonly Kind[] = TIERS[tierOf(level)]!.kinds

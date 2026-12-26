@@ -1,4 +1,6 @@
 import { Avatar } from '../../src/features/Avatar'
+import { StreakCard } from '../../src/features/Streak'
+import { LearnedLine } from '../../src/features/Learned'
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { Image, View } from 'react-native'
@@ -10,11 +12,15 @@ import { calendar, calibration, curve, dayParts, evaluate, forecast, forgetting,
 import { fits } from '../../src/core/identify'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T, useLayout } from '../../src/design/ui'
+import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T, Tabs, useLayout } from '../../src/design/ui'
 import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
 import { MASTERED, useApp } from '../../src/state'
 
+const TABS = [['now', 'Overview', 'home'], ['when', 'Habits', 'calendar'], ['memory', 'Memory', 'zap'], ['model', 'Accuracy', 'target'], ['share', 'Share', 'share']] as const
+type Tab = (typeof TABS)[number][0]
+
 export default function Progress() {
+  const [tab, setTab] = useState<Tab>('now')
   const app = useApp(), router=useRouter()
   const c = useTheme()
   const { content } = useLayout()
@@ -41,6 +47,9 @@ export default function Progress() {
   const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
     <Screen width={1080} title="Progress" lead={`${language}, counted from your own practice`}>
+      <Tabs label="Kinds of analytics" options={TABS} value={tab} onChange={setTab} />
+      {tab === 'now' && <>
+      <StreakCard />
       <Card tone="aqua"><Row>
         <Avatar name="Your guide" animal={app.data.profile.animal} size={76} />
         <View style={{flex:1,minWidth:160,gap:5}}><T kind="heading">{week ? week+' answers this week' : 'Your next five minutes'}</T>
@@ -54,15 +63,13 @@ export default function Progress() {
         {stat(app.introduced, 'Phrases tried', 'blue', app.introduced / PHRASES.length, `of ${PHRASES.length}`)}
         {stat(app.mastered, 'Estimated solid', 'aqua', app.mastered / PHRASES.length, `at ${MASTERED * 100}% or more`)}
         {stat(app.dueCount, 'Due for review', 'violet', app.dueCount / Math.max(1, app.introduced), app.dueCount ? 'tried, not solid yet' : 'nothing waiting')}
-        {stat(app.streak, 'Day streak', 'rose', app.streak / 14, app.streak ? 'keep it going' : 'starts today')}
-        {stat(mine.length, 'Answers given', 'violet', mine.length / 100, `${week} this week, ${before} before`)}
         {stat(memory, 'Percent right', 'rose', memory / 100, `${solo} of ${unaided.length} without help`)}
-        {stat(active, 'Active days', 'blue', active / 14, 'of the last 14')}
-        {stat(app.data.saved.filter(x => x.lang === app.lang).length, 'Saved phrases', 'aqua', app.data.saved.filter(x => x.lang === app.lang).length / 20, `in ${language}`)}
       </Row>
-      {!mine.length && <Card tone="soft"><T>Complete a lesson to see your recall rate and compare your weeks.</T></Card>}
-      <Insights attempts={mine} words={Object.fromEntries(Object.entries(app.data.words[app.lang] ?? {}).filter(([w]) => fits(app.lang, w)))} estimates={Object.entries(app.data.skills).filter(([k]) => k.startsWith(app.lang + ':')).map(([, v]) => v.p)} due={app.dueCount} />
-      <Card>
+      </>}
+      {!mine.length && tab !== 'share' && <Card tone="soft"><T>Complete a lesson and this fills with your own numbers.</T></Card>}
+      <Insights tab={tab} attempts={mine} words={Object.fromEntries(Object.entries(app.data.words[app.lang] ?? {}).filter(([w]) => fits(app.lang, w)))} estimates={Object.entries(app.data.skills).filter(([k]) => k.startsWith(app.lang + ':')).map(([, v]) => v.p)} due={app.dueCount} />
+      {tab === 'now' && <LearnedLine />}
+      {tab === 'memory' && <Card>
         <T kind="heading">By scene</T>
         {(() => {
           // The model's starting guess is not progress, so a phrase counts only once it has been tried.
@@ -81,8 +88,9 @@ export default function Progress() {
             {untried.length > 0 && <T kind="small">Not tried yet: {untried.map(r => SCENES[r.s]).join(', ')}.</T>}
           </>
         })()}
-      </Card>
-      {app.introduced > 0 && <Card>
+      </Card>}
+      {tab === 'share' && !app.introduced && <Card><T>Practice one phrase and your card is ready to share.</T></Card>}
+      {tab === 'share' && app.introduced > 0 && <Card>
         <T kind="heading">Share card</T>
         <T kind="small">Only the lines you see here go on it. Nothing is posted for you.</T>
         <Field label="Headline" value={title} onChangeText={t => { setTitle(t); setImage('') }} maxLength={60} placeholder={`I am learning ${language}`} />
@@ -106,7 +114,7 @@ function Bars({ rows, empty }: { rows: { label: string; rate: number | null; rig
   </View>)}</View> : <T kind="small">{empty}</T>
 }
 
-function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; words: Record<string, number>; estimates: number[]; due: number }) {
+function Insights({ tab, attempts, words, estimates, due }: { tab: Tab; attempts: Attempt[]; words: Record<string, number>; estimates: number[]; due: number }) {
   const router = useRouter()
   const [wide, setWide] = useState(0)
   const weeks = calendar(attempts, Date.now()), most = Math.max(1, ...weeks.flat().map(d => d?.total ?? 0))
@@ -126,55 +134,34 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
   const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`)
   const cell = (n: number, label: string, good: boolean) => <View style={{ flex: 1, minHeight: 78, borderRadius: 16, padding: 10, justifyContent: 'center', alignItems: 'center', backgroundColor: good ? c.tint : c.soft }}>
     <T kind="heading">{n}</T><T kind="small" center>{label}</T></View>
-  return <>
+  if (tab === 'share') return null
+  if (tab === 'now') return <>
     <Card tone="soft">
       <T kind="heading">What to do next</T>
       <T>{due ? `${due} phrase${due === 1 ? ' is' : 's are'} waiting for review.` : 'Nothing is waiting for review.'}{hard[0] ? ` “${PHRASES.find(p => p.id === hard[0]!.id)?.en}” trips you up most.` : ''}{fades ? ` Your recall drops after ${fades.label.toLowerCase()}, so review sooner than that.` : ''}{best ? ` You answer best in the ${best.label.toLowerCase()}.` : ''}</T>
       <Row><Button kind="primary" icon="play" label={due ? 'Review now' : 'Practice'} onPress={() => router.push('/app/learn')} /><Button icon="bookmark" label="Phrasebook" onPress={() => router.push('/app/phrasebook')} /></Row>
     </Card>
-    <Grid each={320}>
-    <Card>
-      <T kind="heading">Practice calendar</T>
-      <View accessible accessibilityLabel={`Practice on ${weeks.flat().filter(d => d?.total).length} days in the last 16 weeks`} style={{ flexDirection: 'row', gap: 3 }}>
-        {weeks.map((w, i) => <View key={i} style={{ flex: 1, gap: 3 }}>{w.map((d, k) => <View key={k} {...(d ? { title: `${d.day}: ${d.total} answers` } as object : {})} style={{ aspectRatio: 1, borderRadius: 3, backgroundColor: !d ? 'transparent' : d.total ? c.accent : c.soft, opacity: d?.total ? .35 + .65 * d.total / most : 1 }} />)}</View>)}
-      </View>
-      <T kind="small">Each square is a day, Monday at the top. Brighter means more answers. The last 16 weeks.</T>
-    </Card>
-    <Card>
-      <T kind="heading">Learning curve</T>
-      <View onLayout={e => setWide(e.nativeEvent.layout.width)} accessible accessibilityLabel={line.length ? `Now ${pct(line.at(-1)!)} right over the last 10 answers` : 'Not enough answers yet'} style={{ height: 130 }}>
-        {wide > 0 && line.length > 1 && <Svg width={wide} height={130}>
-          {[0, .5, 1].map(v => <Line key={v} x1={0} x2={wide} y1={124 - v * 116} y2={124 - v * 116} stroke={c.line} strokeWidth={1} />)}
-          <Path d={line.map((v, i) => `${i ? 'L' : 'M'}${(i / (line.length - 1) * (wide - 6) + 3).toFixed(1)} ${(124 - v * 116).toFixed(1)}`).join('')} stroke={c.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
-        </Svg>}
-      </View>
-      <T kind="small">{line.length > 1 ? `Share right over your last 10 unaided answers. It was ${pct(line[0]!)} and is now ${pct(line.at(-1)!)}. The lines mark 0, 50 and 100%.` : 'Appears after 11 answers without help.'}</T>
-    </Card>
-    <Card>
-      <T kind="heading">How long you remember</T>
-      <Bars rows={gaps} empty="Appears once you practice the same phrase twice." />
-      <T kind="small">Share right by the time since you last practiced that phrase.</T>
-    </Card>
-    <Card>
-      <T kind="heading">Best time of day</T>
-      <Bars rows={parts} empty="Appears after your first answers." />
-      <T kind="small">{best ? `Best so far: ${best.label.toLowerCase()}.` : 'Needs at least 5 answers in one part of the day.'}</T>
-    </Card>
+    <Grid each={260}>
     <Card>
       <T kind="heading">Hardest phrases</T>
       {hard.map(h => <View key={h.id} style={{ flexDirection: 'row', gap: 12, minHeight: 34, alignItems: 'center' }}><T style={{ flex: 1 }} lines={1}>{PHRASES.find(p => p.id === h.id)?.en ?? h.id}</T><T kind="small">{h.right} of {h.n} right</T></View>)}
       {!hard.length && <T kind="small">None yet. A phrase shows here after two tries with a miss.</T>}
     </Card>
     <Card>
-      <T kind="heading">Road to solid</T>
-      <T kind="title">{ahead.days === null || !ahead.answers ? '–' : `${ahead.days} day${ahead.days === 1 ? '' : 's'}`}</T>
-      <T>{!estimates.length ? 'Practice a phrase to see how far it is from solid.' : !ahead.answers ? 'Everything you have tried is solid.' : `About ${ahead.answers} right answers left for the phrases you have started.`}</T>
-      <T kind="small">{ahead.days !== null && ahead.answers ? `At your pace of ${ahead.perDay.toFixed(1)} right answers a day, if each new answer is right. A rough guide.` : 'Uses your pace over the last 14 days.'}</T>
+      <T kind="heading">Recent practice</T>
+      {attempts.slice(-6).reverse().map(a => <View key={a.at + a.id} style={{ flexDirection: 'row', gap: 12, minHeight: 32, alignItems: 'center' }}><T style={{ flex: 1 }} lines={1}>{PHRASES.find(p => p.id === a.id)?.en ?? a.id}</T><T kind="small">{a.assisted ? 'with help' : a.correct ? 'from memory' : 'missed'}</T></View>)}
+      {!attempts.length && <T kind="small">Your last answers appear here.</T>}
     </Card>
+    </Grid>
+  </>
+  if (tab === 'when') return <>
+    <Grid each={260}>
     <Card>
-      <T kind="heading">Can you trust the estimate?</T>
-      <Bars rows={trust} empty="Appears after your first answers." />
-      <T kind="small">Left: what the model expected before you answered. Right: how often you were right. The closer they are, the better.</T>
+      <T kind="heading">Practice calendar</T>
+      <View accessible accessibilityLabel={`Practice on ${weeks.flat().filter(d => d?.total).length} days in the last 16 weeks`} style={{ flexDirection: 'row', gap: 3 }}>
+        {weeks.map((w, i) => <View key={i} style={{ flex: 1, gap: 3 }}>{w.map((d, k) => <View key={k} {...(d ? { title: `${d.day}: ${d.total} answers` } as object : {})} style={{ aspectRatio: 1, borderRadius: 3, backgroundColor: !d ? 'transparent' : d.total ? c.accent : c.soft, opacity: d?.total ? .35 + .65 * d.total / most : 1 }} />)}</View>)}
+      </View>
+      <T kind="small">Each square is a day, Monday at the top. Brighter means more answers. The last 16 weeks.</T>
     </Card>
     <Card style={{flexGrow:1}}>
       <T kind="heading">Answers, last 14 days</T>
@@ -190,20 +177,36 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
       <T kind="small">Bar height is answers that day. The filled part is what you got right. {attempts.filter(a => a.correct && !a.assisted).length} of {attempts.length} right without help.</T>
     </Card>
     <Card style={{flexGrow:1}}>
-      <T kind="heading">Prediction accuracy</T>
-      <T kind="small">Before each answer the model expects a hit (estimate 50% or more) or a miss. This compares that with what happened, over {m.n} answers.</T>
-      <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.tp, 'expected right, was right', true)}{cell(m.fp, 'expected right, missed', false)}</Row>
-      <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.fn, 'expected miss, was right', false)}{cell(m.tn, 'expected miss, missed', true)}</Row>
-      <T>Accuracy {pct(m.accuracy)} · Precision {pct(m.precision)} · Recall {pct(m.recall)} · F1 {pct(m.f1)}</T>
-      <T kind="small">Brier score {m.brier === null ? '–' : m.brier.toFixed(2)} (0 is perfect).</T>
-    </Card>
-    <Card style={{flexGrow:1}}>
       <T kind="heading">Weekly comparison</T>
       {[current,previous].map((w,i)=><View key={i} style={{gap:7}}>
         <T kind="label">{i?'Previous 7 days':'Last 7 days'} · {w.days} active days</T>
         <Bar label="Recall" value={w.total?w.right/w.total:0}/>
         <T kind="small">{w.right} of {w.total} correct without help · {pct(w.total?w.right/w.total:null)}</T>
       </View>)}
+    </Card>
+    <Card>
+      <T kind="heading">Best time of day</T>
+      <Bars rows={parts} empty="Appears after your first answers." />
+      <T kind="small">{best ? `Best so far: ${best.label.toLowerCase()}.` : 'Needs at least 5 answers in one part of the day.'}</T>
+    </Card>
+    </Grid>
+  </>
+  if (tab === 'memory') return <>
+    <Grid each={260}>
+    <Card>
+      <T kind="heading">Learning curve</T>
+      <View onLayout={e => setWide(e.nativeEvent.layout.width)} accessible accessibilityLabel={line.length ? `Now ${pct(line.at(-1)!)} right over the last 10 answers` : 'Not enough answers yet'} style={{ height: 130 }}>
+        {wide > 0 && line.length > 1 && <Svg width={wide} height={130}>
+          {[0, .5, 1].map(v => <Line key={v} x1={0} x2={wide} y1={124 - v * 116} y2={124 - v * 116} stroke={c.line} strokeWidth={1} />)}
+          <Path d={line.map((v, i) => `${i ? 'L' : 'M'}${(i / (line.length - 1) * (wide - 6) + 3).toFixed(1)} ${(124 - v * 116).toFixed(1)}`).join('')} stroke={c.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
+        </Svg>}
+      </View>
+      <T kind="small">{line.length > 1 ? `Share right over your last 10 unaided answers. It was ${pct(line[0]!)} and is now ${pct(line.at(-1)!)}. The lines mark 0, 50 and 100%.` : 'Appears after 11 answers without help.'}</T>
+    </Card>
+    <Card>
+      <T kind="heading">How long you remember</T>
+      <Bars rows={gaps} empty="Appears once you practice the same phrase twice." />
+      <T kind="small">Share right by the time since you last practiced that phrase.</T>
     </Card>
     <Card style={{flexGrow:1}}>
       <T kind="heading">Recall by skill</T>
@@ -215,6 +218,12 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
       })}
     </Card>
     <Card>
+      <T kind="heading">Road to solid</T>
+      <T kind="title">{ahead.days === null || !ahead.answers ? '–' : `${ahead.days} day${ahead.days === 1 ? '' : 's'}`}</T>
+      <T>{!estimates.length ? 'Practice a phrase to see how far it is from solid.' : !ahead.answers ? 'Everything you have tried is solid.' : `About ${ahead.answers} right answers left for the phrases you have started.`}</T>
+      <T kind="small">{ahead.days !== null && ahead.answers ? `At your pace of ${ahead.perDay.toFixed(1)} right answers a day, if each new answer is right. A rough guide.` : 'Uses your pace over the last 14 days.'}</T>
+    </Card>
+    <Card>
       <T kind="heading">Phrases you mix up</T>
       {mixed.map(x => <T key={x.key} kind="small" color={c.ink}>“{PHRASES.find(p => p.id === x.asked)?.en}” taken for “{PHRASES.find(p => p.id === x.picked)?.en}” · {x.times}×</T>)}
       {!mixed.length && <T kind="small">No mix-ups yet.</T>}
@@ -223,10 +232,22 @@ function Insights({ attempts, words, estimates, due }: { attempts: Attempt[]; wo
       <T kind="heading">Words you hear most</T>
       <T>{heard.map(w => Array.isArray(w) ? `${w[0]} (${w[1]})` : typeof w === 'string' ? w : Object.values(w).join(' ')).join(' · ') || 'Record something in Listen to fill this.'}</T>
     </Card>
+    </Grid>
+  </>
+  return <>
+    <Grid each={260}>
     <Card>
-      <T kind="heading">Recent practice</T>
-      {attempts.slice(-6).reverse().map(a => <View key={a.at + a.id} style={{ flexDirection: 'row', gap: 12, minHeight: 32, alignItems: 'center' }}><T style={{ flex: 1 }} lines={1}>{PHRASES.find(p => p.id === a.id)?.en ?? a.id}</T><T kind="small">{a.assisted ? 'with help' : a.correct ? 'from memory' : 'missed'}</T></View>)}
-      {!attempts.length && <T kind="small">Your last answers appear here.</T>}
+      <T kind="heading">Can you trust the estimate?</T>
+      <Bars rows={trust} empty="Appears after your first answers." />
+      <T kind="small">Left: what the model expected before you answered. Right: how often you were right. The closer they are, the better.</T>
+    </Card>
+    <Card style={{flexGrow:1}}>
+      <T kind="heading">Prediction accuracy</T>
+      <T kind="small">Before each answer the model expects a hit (estimate 50% or more) or a miss. This compares that with what happened, over {m.n} answers.</T>
+      <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.tp, 'expected right, was right', true)}{cell(m.fp, 'expected right, missed', false)}</Row>
+      <Row style={{ flexWrap: 'nowrap', alignItems: 'stretch' }}>{cell(m.fn, 'expected miss, was right', false)}{cell(m.tn, 'expected miss, missed', true)}</Row>
+      <T>Accuracy {pct(m.accuracy)} · Precision {pct(m.precision)} · Recall {pct(m.recall)} · F1 {pct(m.f1)}</T>
+      <T kind="small">Brier score {m.brier === null ? '–' : m.brier.toFixed(2)} (0 is perfect).</T>
     </Card>
     </Grid>
   </>

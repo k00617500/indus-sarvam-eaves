@@ -13,11 +13,13 @@ const useProfile = () => {
 }
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter(x => x !== v) : [...list, v])
 
+/** "Ana Cruz" becomes "ana_cruz". */
+export const handleFrom = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24)
 export function AboutFields() {
   const [p, set] = useProfile()
   return <View style={{ gap: 12 }}>
-    <Field label="Name or nickname (optional)" value={p.name} maxLength={40} onChangeText={name => set({ name })} />
-    <Field label="Handle (optional, shown only if you post or join the leaderboard)" value={p.handle} maxLength={30} autoCapitalize="none" onChangeText={handle => set({ handle })} />
+    <Field label="Name or nickname (optional)" value={p.name} maxLength={40} onChangeText={name => set({ name, ...(p.account || (p.handle && p.handle !== handleFrom(p.name)) ? {} : { handle: handleFrom(name) }) })} />
+    <Field label="Public handle, used in Community, Friends and the leaderboard" value={p.handle} maxLength={24} autoCapitalize="none" placeholder="yourname" onChangeText={handle => set({ handle: handle.replace(/[^\p{L}\p{M}\p{N}_]/gu, '') })} />
   </View>
 }
 

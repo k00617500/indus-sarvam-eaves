@@ -2,51 +2,47 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useApp } from '../state'
 import { PACKS } from '../content/phrases'
+import { adopt } from '../core/adopt'
 import { directory, featured } from '../core/directory'
-import { LANGUAGES, NATIVE_NAMES, type Lang } from '../core/places'
+import { nameOf } from '../core/languages'
+import { findLanguages } from '../core/registry'
+import { isLang, NATIVE_NAMES } from '../core/places'
 import { useTheme } from '../design/theme'
 import { Glyph } from '../design/Glyph'
-import { Button, Field, Row, T } from '../design/ui'
+import { Button, Row, T } from '../design/ui'
+import { SearchBar } from './SearchBar'
 
+/** Choose what to learn. Well known languages first; a search reaches every language in the world list. */
 export function LearnPicker({ compact = false }: { compact?: boolean }) {
   const app = useApp()
   const { targets, target } = app.data.profile
-  const select = (l: Lang) => {
-    const adding = !targets.includes(l)
-    const next = adding ? [...targets,l] : targets.filter(x => x !== l)
-    const active = adding ? l : target === l ? next[0] ?? '' : target
-    app.update(d => ({ profile: { ...d.profile, targets: next, target: active } }))
+  const select = (code: string) => {
+    if (!adopt(code)) return
+    const adding = !targets.includes(code), next = adding ? [...targets, code] : targets.filter(x => x !== code)
+    app.update(d => ({ profile: { ...d.profile, targets: next, target: adding ? code : target === code ? next[0] ?? '' : target } }))
   }
-  const [limit, setLimit] = useState(compact ? 0 : 4)
+  const least = compact ? 0 : 4
+  const [limit, setLimit] = useState(least)
   const [query, setQuery] = useState('')
   const c = useTheme()
-  const list = featured(query)
-  const shown = list.slice(0, query ? Math.max(limit, 5) : limit)
-  return <View style={{ gap: 10 }}>
-
-    {compact && <Button icon="chevron-down" label={targets.map(l=>LANGUAGES[l]).join(', ') || 'Choose languages to learn'} onPress={()=>{setQuery('');setLimit(limit ? 0 : 5)}} />}
+  const list = query.trim() ? [...new Set([...featured(query), ...findLanguages(query).map(e => e.code)])].filter(l => l !== 'en-IN') : featured('')
+  const shown = list.slice(0, query ? Math.max(limit, 6) : limit)
+  return <View style={{ gap: 12 }}>
+    {compact && <Button icon="chevron-down" label={targets.map(l => nameOf(l) ?? l).join(', ') || 'Choose languages to learn'} onPress={() => { setQuery(''); setLimit(limit ? 0 : 5) }} />}
     {(!compact || limit > 0) && <>
-    <Row>
-      {!compact && <Button label="Suggest from my region" selected={!target} onPress={() => app.update(d => ({ profile: { ...d.profile, target: '' } }))} />}
-      {!compact && targets.map(l => <Button key={l} icon="x" label={'Remove ' + LANGUAGES[l]} selected={target === l} onPress={() => select(l)} />)}
-    </Row>
-    <Field label="Find a language or region" value={query} onChangeText={q => { setQuery(q); setLimit(compact ? 5 : 4) }} placeholder="Español, East Africa, Tagalog…" />
-    {shown.map(l => {
-      const [region, speakers] = directory[l]
-      const selected = targets.includes(l)
-      return <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={LANGUAGES[l]}
-        onPress={() => { select(l); setQuery(''); setLimit(compact ? 5 : 4) }} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: selected ? c.tint : c.bg, padding: 14, borderRadius: 16 }}>
-        <View style={{ flex: 1, gap: 3 }}>
-          <T kind="strong">{LANGUAGES[l]}{NATIVE_NAMES[l] !== LANGUAGES[l] ? ' · ' + NATIVE_NAMES[l] : ''}</T>
-          <T kind="small">{region}{speakers ? ' · ' + speakers : ''}</T>
-          <T kind="label" color={c.accent}>{PACKS[l] ? 'Offline lessons' : 'AI lessons online'}</T>
-        </View>
-        <Glyph name={selected ? 'check-circle' : 'circle'} size={19} color={selected ? c.accent : c.muted} />
-      </Pressable>
-    })}
-    {query && !shown.length && <T kind="small">No featured match. Search the world directory in Places and languages.</T>}
-    {shown.length < list.length && <Button kind="plain" icon="plus" label={limit === 0 ? 'Browse languages to learn' : 'More languages'} onPress={() => setLimit(shown.length + 6)} />}
-    {limit > (compact ? 0 : 4) && <Button kind="plain" label={compact ? 'Done' : 'Show fewer'} onPress={() => setLimit(compact ? 0 : 4)} />}
+      {!compact && targets.length > 0 && <Row>{targets.map(l => <Button key={l} icon="x" label={nameOf(l) ?? l} selected={target === l} onPress={() => select(l)} style={{ borderRadius: 22 }} />)}</Row>}
+      <SearchBar label="Find a language or region" value={query} onChange={q => { setQuery(q); setLimit(compact ? 5 : 4) }} placeholder="Any language or region" />
+      {shown.map(l => {
+        const [region, speakers] = (isLang(l) && directory[l]) || [], selected = targets.includes(l as never), name = nameOf(l) ?? l, own = isLang(l) ? NATIVE_NAMES[l] : name
+        return <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={name} onPress={() => { select(l); setQuery(''); setLimit(compact ? 5 : 4) }}
+          style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: selected ? c.tint : c.pane, paddingHorizontal: 18, paddingVertical: 12, minHeight: 64, borderRadius: 22 }}>
+          <View style={{ flex: 1, gap: 2 }}><T kind="strong">{name}{own !== name ? ` · ${own}` : ''}</T><T kind="small">{[region, speakers, isLang(l) && PACKS[l] ? 'works offline' : ''].filter(Boolean).join(' · ') || 'Lessons online'}</T></View>
+          <Glyph name={selected ? 'check-circle' : 'circle'} size={20} color={selected ? c.accent : c.muted} />
+        </Pressable>
+      })}
+      {!!query && !shown.length && <T kind="small">No language matches that. Try another spelling.</T>}
+      <Row>{shown.length < list.length && <Button kind="plain" icon="plus" label="More languages" onPress={() => setLimit(shown.length + 6)} />}
+        {limit > least && <Button kind="plain" label={compact ? 'Done' : 'Show fewer'} onPress={() => { setLimit(least); setQuery('') }} />}</Row>
     </>}
   </View>
 }

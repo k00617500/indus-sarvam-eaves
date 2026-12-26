@@ -3,7 +3,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
-import { similarity } from '../../src/core/learn'
+import { DRILL_NAMES, type Drill } from '../../src/core/coach'
+import { similarity, topWords, words } from '../../src/core/learn'
+import { fits } from '../../src/core/identify'
 import { LANGUAGES } from '../../src/core/places'
 import { sarvamCode } from '../../src/core/support'
 import { Glyph } from '../../src/design/Glyph'
@@ -16,6 +18,8 @@ import { hear, lesson } from '../../src/providers/sarvam'
 import { isDemo } from '../../src/platform/demo'
 import { play } from '../../src/platform/sound'
 import { Turn } from '../../src/motion/Turn'
+import { Flame } from '../../src/features/Streak'
+import { FixLine } from '../../src/features/FixLine'
 import { Swipe } from '../../src/motion/Swipe'
 import { MASTERED, useApp } from '../../src/state'
 
@@ -25,16 +29,27 @@ const shuffle = <X,>(x: X[]) => x.map(v => [Math.random(), v] as const).sort((a,
 export default function Learn() {
   const app = useApp()
   const router = useRouter()
+  const c = useTheme()
   const params = useLocalSearchParams<{ scene?: string }>()
   const [first] = useState(() => app.recommend())
   const scene: Scene = SCENE_IDS.includes(params.scene as Scene) ? (params.scene as Scene) : first.scene
-  const [kind, setKind] = useState<Kind>('cards')
+  const [kind, setKind] = useState<Kind>(() => app.drillFor(scene).drill)
+  /** Answers given since the coach last chose, so it speaks up now and then and not after each one. */
+  const [since, setSince] = useState(() => app.data.attempts.length)
   const [why, setWhy] = useState(first.why)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const inScene = PHRASES.filter(p => p.scene === scene)
   const missing = inScene.filter(p => !app.said(p))
-  const pick = (s: Scene, reason: string) => { router.setParams({ scene: s }); setWhy(reason) }
+  const pick = (s: Scene, reason: string) => { router.setParams({ scene: s }); setWhy(reason); if (kind !== 'test') setKind(app.drillFor(s).drill); setSince(app.data.attempts.length) }
+  const [tip, setTip] = useState<Drill>()
+  useEffect(() => {
+    if (app.data.attempts.length < since) return setSince(app.data.attempts.length)
+    if (app.data.attempts.length - since < 5 || kind === 'test') return
+    const best = app.drillFor(scene).drill
+    setSince(app.data.attempts.length); setTip(best === kind ? undefined : best)
+  }, [app.data.attempts.length])
+  const turn = (k: Kind) => { setKind(k); setTip(undefined); setSince(app.data.attempts.length) }
 
   const [attempt, retry] = useState(0)
   const lang = app.lang, needed = missing.length > 0
@@ -45,12 +60,12 @@ export default function Learn() {
     // Scrolling quickly between topics should not use the shared quota.
     const timer = setTimeout(async () => {
       try {
-        const { lines } = await lesson(lang, scene, controller.signal)
+        const { lines, sure } = await lesson(lang, scene, controller.signal)
         if (controller.signal.aborted) return
         if (!missing.every(p => lines?.[p.id]?.native && lines[p.id]?.roman)) throw Error('Incomplete lesson. Please retry.')
         app.update(d => {
           const book = { ...d.book }
-          for (const p of missing) book[lang + ':' + p.id] ??= lines[p.id]!
+          for (const p of missing) book[lang + ':' + p.id] ??= { ...lines[p.id]!, ...(sure !== undefined && sure < .5 ? { draft: true } : {}) }
           return { book }
         })
       } catch (e) {
@@ -71,12 +86,13 @@ export default function Learn() {
         {!busy && !isDemo && <Button kind="primary" icon="download" label="Retry lesson" onPress={() => retry(n => n + 1)} />}
       </Card> : <>
         <Chips>
-          <Button label="Flashcards" selected={kind === 'cards'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('cards')} />
-          <Button label="Say it" selected={kind === 'recall'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('recall')} />
-          <Button label="Understand" selected={kind === 'choose'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('choose')} />
-          <Button label="Match" selected={kind === 'match'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('match')} />
-          <Button label="Test" selected={kind === 'test'} style={{ paddingHorizontal: 13 }} onPress={() => setKind('test')} />
+          <Button label="Flashcards" selected={kind === 'cards'} style={{ paddingHorizontal: 13 }} onPress={() => turn('cards')} />
+          <Button label="Say it" selected={kind === 'recall'} style={{ paddingHorizontal: 13 }} onPress={() => turn('recall')} />
+          <Button label="Understand" selected={kind === 'choose'} style={{ paddingHorizontal: 13 }} onPress={() => turn('choose')} />
+          <Button label="Match" selected={kind === 'match'} style={{ paddingHorizontal: 13 }} onPress={() => turn('match')} />
+          <Button label="Test" selected={kind === 'test'} style={{ paddingHorizontal: 13 }} onPress={() => turn('test')} />
         </Chips>
+        {tip && <Row style={{ justifyContent: 'space-between', backgroundColor: c.tint, borderRadius: 16, paddingLeft: 16, padding: 8 }}><T style={{ flex: 1, minWidth: 160 }}>Your answers say “{DRILL_NAMES[tip]}” would teach you more now.</T><Row><Button kind="primary" label="Switch" onPress={() => turn(tip)} /><Button kind="plain" label="Stay" onPress={() => setTip(undefined)} /></Row></Row>}
         {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}
         {kind === 'test' && <Test key={app.lang + scene} scene={scene} />}
         {kind === 'recall' && <Recall key={app.lang + scene} scene={scene} />}
@@ -95,14 +111,21 @@ export default function Learn() {
     </Screen>)
 }
 
-const weakestFirst = (list: Phrase[], score: (id: string) => number) => shuffle(list).sort((a, b) => score(a.id) - score(b.id))
+/** Least known first. A phrase with a word heard around this person counts as a little more urgent. */
+const weakestFirst = (list: Phrase[], score: (id: string) => number, near: Set<string> = new Set()) => shuffle(list).sort((a, b) => score(a.id) - score(b.id) - (near.has(a.id) ? .15 : 0) + (near.has(b.id) ? .15 : 0))
+/** Phrases that contain a word this person's own recordings keep bringing up. */
+function useNear() {
+  const app = useApp(), heard = new Set(topWords(Object.fromEntries(Object.entries(app.data.words[app.lang] ?? {}).filter(([w]) => fits(app.lang, w))), 30).map(([w]) => w))
+  return new Set(heard.size ? PHRASES.filter(p => words(app.said(p)?.native ?? '').some(w => heard.has(w))).map(p => p.id) : [])
+}
 
 /** Productive recall: produce the phrase before seeing it. A reveal means it does not count. */
 function Recall({ scene }: { scene: Scene }) {
   const app = useApp()
   const { say, error: sayError } = useSay()
+  const near = useNear()
   const inScene = PHRASES.filter(p => p.scene === scene)
-  const next = (skip?: string) => weakestFirst(inScene.filter(p => p.id !== skip), id => app.mastery(id, 'produce'))[0]!.id
+  const next = (skip?: string) => weakestFirst(inScene.filter(p => p.id !== skip), id => app.mastery(id, 'produce'), near)[0]!.id
   const [id, setId] = useState(() => next())
   const [revealed, setRevealed] = useState(false)
   const [hinted, setHinted] = useState(false)
@@ -117,7 +140,7 @@ function Recall({ scene }: { scene: Scene }) {
   const move = () => { cancelRec.current(); turn.current++; setId(next(phrase.id)); setRevealed(false); setHinted(false); setTyped('') }
   const answer = (correct: boolean, how: string) => {
     play(correct ? 'right' : 'wrong')
-    app.practice(phrase.id, 'produce', correct, scene, revealed || hinted)
+    app.practice(phrase.id, 'produce', correct, scene, revealed || hinted, undefined, 'recall')
     setNote(`${how} ${correct ? (revealed || hinted ? 'Noted. It does not count as remembered because you peeked.' : 'Well done.') : 'It will come back.'} Answer: ${line.roman}`)
     move()
   }
@@ -160,9 +183,10 @@ function Recall({ scene }: { scene: Scene }) {
 /** Recognition, tracked separately from recall. */
 function Choose({ scene }: { scene: Scene }) {
   const app = useApp()
+  const near = useNear()
   const inScene = PHRASES.filter(p => p.scene === scene)
   const make = (skip?: string) => {
-    const right = weakestFirst(inScene.filter(p => p.id !== skip), id => app.mastery(id, 'recognise'))[0]!
+    const right = weakestFirst(inScene.filter(p => p.id !== skip), id => app.mastery(id, 'recognise'), near)[0]!
     return { right, options: shuffle([right, ...shuffle(inScene.filter(p => p.id !== right.id)).slice(0, 3)]) }
   }
   const [q, setQ] = useState(() => make())
@@ -176,7 +200,7 @@ function Choose({ scene }: { scene: Scene }) {
       <T kind="script">{line.native}</T>
       <T kind="small">{line.roman}</T>
       {q.options.map(o => <Button key={o.id} label={o.en} selected={!!picked && o.id === q.right.id} kind={picked === o.id && o.id !== q.right.id ? 'danger' : 'quiet'}
-        onPress={() => { if (picked) return; setPicked(o.id); play(o.id === q.right.id ? 'right' : 'wrong'); app.practice(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id) }} />)}
+        onPress={() => { if (picked) return; setPicked(o.id); play(o.id === q.right.id ? 'right' : 'wrong'); app.practice(q.right.id, 'recognise', o.id === q.right.id, scene, false, o.id === q.right.id ? undefined : o.id, 'choose') }} />)}
       {picked ? <><Note text={picked === q.right.id ? 'Correct.' : `Not quite. It means “${q.right.en}”.`} />
         <Button kind="primary" label="Next" onPress={next} /></> : null}
     </Card>
@@ -198,7 +222,7 @@ function Match({ scene }: { scene: Scene }) {
     if (!chosen) return
     if (id === chosen) {
       // The last pair is forced, so it is not recorded at all.
-      if (solved.length < board.left.length - 1) app.practice(id, 'recognise', !missed.includes(id), scene)
+      if (solved.length < board.left.length - 1) app.practice(id, 'recognise', !missed.includes(id), scene, false, undefined, 'match')
       play(solved.length === board.left.length - 1 ? 'done' : 'right')
       setSolved([...solved, id]); setNote('Matched.')
     } else { play('wrong'); setMissed([...missed, chosen]); setNote('Not that one.') }
@@ -221,7 +245,8 @@ function Cards({ scene }: { scene: Scene }) {
   const { two } = useLayout()
   const app = useApp()
   const { say, error } = useSay()
-  const [deck, setDeck] = useState(() => weakestFirst(PHRASES.filter(p => p.scene === scene), id => app.mastery(id, 'recognise')))
+  const near = useNear()
+  const [deck, setDeck] = useState(() => weakestFirst(PHRASES.filter(p => p.scene === scene), id => app.mastery(id, 'recognise'), near))
   const [at, setAt] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [seen, setSeen] = useState(false)
@@ -246,7 +271,7 @@ function Cards({ scene }: { scene: Scene }) {
     last.current = Date.now()
     // A self-grade after seeing the meaning is practice, never recall.
     play(at + 1 === deck.length ? 'done' : knew ? 'right' : 'flip')
-    app.practice(card.id, 'recognise', knew, scene, seen)
+    app.practice(card.id, 'recognise', knew, scene, seen, undefined, 'cards')
     setKnown(known + +knew); setAt(at + 1); setFlipped(false); setSeen(false)
   }
   return <>
@@ -266,6 +291,7 @@ function Cards({ scene }: { scene: Scene }) {
         </Card>
       </Turn>
     </Swipe>
+    <FixLine key={card.id + 'fix'} id={card.id} line={line} />
     <Row style={{ justifyContent: 'center' }}>
       <Button icon="rotate-ccw" label="Still learning" onPress={() => grade(false)} />
       <Button kind="primary" icon="check" label="I know it" onPress={() => grade(true)} />
@@ -310,7 +336,7 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
   const { two } = useLayout()
   const [all, setAll] = useState(false)
   return <View style={{ gap: 8 }}>
-    <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><T kind="label">{app.streak} day streak</T></Row>
+    <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Flame size={22} lit={app.streak > 0} sway /><T kind="label">{app.streak} day streak</T></View></Row>
     {SCENE_IDS.filter(s => two || all || s === scene).map(s => {
       const list = PHRASES.filter(p => p.scene === s)
       const tried = (id: string, mode: 'produce' | 'recognise') => app.data.skills[`${app.lang}:${id}:${mode}`]?.p ?? 0
