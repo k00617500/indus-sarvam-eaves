@@ -9,6 +9,7 @@ import { Button, Note, Row, T } from '../design/ui'
 import { callOf } from '../platform/calls'
 import { useApp } from '../state'
 import { Creature, Portrait } from './Creature'
+import { Cropper, type Crop } from './Cropper'
 
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '' } catch { return '' } }
 
@@ -25,14 +26,25 @@ export function ProfilePhoto({ big = 230 }: { big?: number }) {
   // Nobody starts with a blank face. The first animal of the region is theirs until they choose.
   useEffect(() => { if (!animal && !avatar) set({ animal: here[0]!.id }) }, [])
   const speak = (a = now) => { callOf(a); setCall(n => n + 1) }
+  /** The picked photo, waiting to be moved and cropped. */
+  const [picked, setPicked] = useState<{ uri: string; width: number; height: number }>()
   async function choose() {
     setError('')
     try {
-      const result = await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], exif: false, allowsEditing: true, aspect: [1, 1] })
+      const result = await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], exif: false })
       if (result.canceled) return
-      const a = result.assets[0]!, side = Math.min(a.width, a.height), context = ImageManipulator.manipulate(a.uri)
-      context.crop({ originX: (a.width - side) / 2, originY: (a.height - side) / 2, width: side, height: side }).resize({ width: 256 })
-      const out = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true })
+      const a = result.assets[0]!
+      const size = a.width && a.height ? a : await new Promise<{ width: number; height: number }>((ok, no) => Image.getSize(a.uri, (width, height) => ok({ width, height }), no))
+      setPicked({ uri: a.uri, width: size.width, height: size.height })
+    } catch { setError('Could not use that photo. Try another one.') }
+  }
+  async function cut(crop: Crop) {
+    const uri = picked!.uri
+    setPicked(undefined)
+    try {
+      const context = ImageManipulator.manipulate(uri)
+      context.crop(crop).resize({ width: 320 })
+      const out = await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true })
       if (!out.base64) throw Error()
       set({ avatar: 'data:image/jpeg;base64,' + out.base64 })
     } catch { setError('Could not use that photo. Try another one.') }
@@ -54,5 +66,6 @@ export function ProfilePhoto({ big = 230 }: { big?: number }) {
         <Portrait id={a.id} size={66} /><T kind="small" center lines={2} color={on ? c.ink : c.muted} style={{ fontSize: 13, lineHeight: 17, minHeight: 34 }}>{a.name}</T></Pressable> })}</ScrollStrip>
     </>}
     <Note text={error} bad />
+    {picked && <Cropper {...picked} onDone={c => void cut(c)} onCancel={() => setPicked(undefined)} />}
   </View>
 }

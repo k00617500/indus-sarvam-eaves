@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { medium } from '../src/design/theme'
 import { Button, Screen, T } from '../src/design/ui'
 
 export const SECTIONS: [string, string][] = [
@@ -17,13 +18,15 @@ export const SECTIONS: [string, string][] = [
   ['Posts', 'Posts and photos stay on your device until you share. Anyone who receives your post file can see and forward your text, photo and approximate pin. Deleting your copy cannot erase shared copies.'],
   ['Downloads', 'The country map is bundled. The website and the sign-reading files come from the same static host as the page. Like any website, that host can see your IP address and which files you fetch.'],
   ['Limits', 'Translations and language guesses can be wrong. The built-in phrase packs have not yet been checked by native speakers.'],
-  ['Policy', 'Dated 25 December 2026.'],
+  ['Who is online', 'While Eaves is open, the page sends a random number made for that tab, so the header can say how many are here. It is held briefly in the server’s memory, is not stored, and says nothing about you.'],
+  ['Policy', 'Dated 26 December 2026.'],
 ]
 
 export default function Privacy() {
   const router = useRouter()
   return <Screen title="Privacy and help">
-    {SECTIONS.map(([h, t]) => <T key={h}><T kind="strong">{h}. </T>{t}</T>)}
+    {/* The first sentence of each part says the thing that matters most, so it carries more weight. */}
+    {SECTIONS.map(([h, t]) => { const first = t.match(/^.*?\.(?=\s|$)/)?.[0] ?? t; return <T key={h}><T kind="strong">{h}. </T><T style={{ fontFamily: medium }}>{first}</T>{t.slice(first.length)}</T> })}
     <Button label="Back" icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
   </Screen>
 }

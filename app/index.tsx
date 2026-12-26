@@ -6,6 +6,8 @@ import { GlassPage } from '../src/design/GlassPage'
 import { Button, Card, Row, T, Wordmark } from '../src/design/ui'
 import { BuiltWith } from '../src/features/BuiltWith'
 import { LiveCount } from '../src/features/LiveCount'
+import { RollingLine } from '../src/features/RollingLine'
+import { serif } from '../src/design/theme'
 import { thin, useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
 import { PINS } from '../src/motion/pins'
@@ -37,7 +39,7 @@ const TOOLS = [
 
 const NUMBERS = [
   [WORLD.length.toLocaleString('en'), 'Languages to explore', 'Search one, hear it, start a lesson', 'violet'], ['22', 'Indian languages heard', 'Written down and translated by Sarvam', 'blue'],
-  [String(PHRASES.length), 'Phrases in every pack', 'From hello to emergencies', 'rose'], ['40', 'Levels to climb', 'With a new daily challenge for everyone', 'aqua'],
+  [String(PHRASES.length), 'Phrases in every pack', 'From hello to emergencies', 'rose'], ['50', 'Levels to climb', 'With a new daily challenge for everyone', 'aqua'],
 ] as const
 
 export default function Landing() {
@@ -49,6 +51,7 @@ export default function Landing() {
   const wide = width >= 880 || (short && width >= 560)
   const pad = width < 390 ? 14 : 24
   const page = Math.min(1180, width) - pad * 2
+  const heroSize = wide ? page * .071 : Math.min(page * .135, 65), heroLine = wide ? page * .082 : Math.min(page * .16, 76)
   const [pet, setPet] = useState('fox')
   const region = animalOf(pet)!.region
   const choices = ANIMALS.filter(a => a.region === region)
@@ -71,7 +74,10 @@ export default function Landing() {
   } content={{ maxWidth: 1180, paddingHorizontal: pad, paddingVertical: wide ? 48 : 32, gap: wide ? 58 : 34, overflow: 'hidden' }}>
     <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 12 : 16, alignItems: wide ? 'center' : 'stretch' }}>
       <View style={{ flex: wide ? 1.22 : undefined, gap: 20 }}>
-        <Reveal><T kind="hero" style={wide ? { fontSize: page * .071, lineHeight: page * .074, letterSpacing: -2 } : { fontSize: Math.min(page * .135, 65), lineHeight: Math.min(page * .148, 70) }}>The world speaks.{'\n'}<T kind="hero" color={c.accent} style={{ fontSize: wide ? page * .071 : Math.min(page * .135, 65), lineHeight: wide ? page * .074 : Math.min(page * .148, 70), letterSpacing: -2 }}>Now you can, too.</T></T></Reveal>
+        <Reveal>
+          <T kind="hero" style={{ fontSize: heroSize, lineHeight: heroLine, letterSpacing: -2 }}>The world speaks.</T>
+          <RollingLine size={heroSize} height={heroLine} color={c.accent} font={serif} />
+        </Reveal>
         <Reveal index={1}><T color={c.muted} style={{ maxWidth: 450, fontSize: wide ? 20 : 17, lineHeight: wide ? 30 : 25 }}>Understand what you hear, read the signs around you and practice what to say back.</T></Reveal>
         <Reveal index={2} style={{ gap: 12 }}>
           <Row><Button kind="primary" icon="arrow-right" label="Open Eaves" onPress={open} />

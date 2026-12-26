@@ -1,3 +1,4 @@
+import { Tour } from '../features/Tour'
 import { usePlayer } from '../features/tracks'
 import { LiveCount } from '../features/LiveCount'
 import Svg, { Path } from 'react-native-svg'
@@ -198,6 +199,7 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
       {path.startsWith('/app') && path !== '/app/listen' && <IconButton label="Listen to speech" icon="mic" onPress={() => router.push('/app/listen')} />}
     </View>
   } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: (short ? 24 : 64) + (playing ? 140 : 0), gap: 16 }}>
+    <Tour />
     {near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}
     {lead && <T color={c.muted} style={{ fontSize: big ? 18 : 16 }}>{lead}</T>}
     {Children.map(children, (child, i) => child ? <Reveal index={i} style={{ gap: 16 }}>{child}</Reveal> : null)}

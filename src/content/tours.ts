@@ -1,0 +1,25 @@
+/** A short walk through each page. `at` is the accessible name of the thing to point at, when it is on screen. */
+export interface Step { at?: string; say: string }
+export const TOURS: Record<string, Step[]> = {
+  '/app': [{ at: 'minutes of', say: 'Press the round button to practise the suggested topic.' }, { at: 'Hear', say: 'Hear the phrase said aloud.' }, { at: 'Quick actions', say: 'Jump straight to recording, scanning, translating or posting.' }],
+  '/app/listen': [{ at: 'Detect language', say: 'Leave this on detect, or choose the language you expect.' }, { at: 'Record', say: 'Tap, let the person speak, then tap stop. The words, language and meaning appear.' }],
+  '/app/scan': [{ at: 'camera', say: 'Point at a sign or menu and take the photo.' }, { at: 'photo', say: 'Or pick a photo you already have. Each text gets a box and a translation.' }],
+  '/app/translate': [{ at: 'Text to translate', say: 'Type here, or use the microphone and speak.' }, { at: 'Swap', say: 'Swap the two languages for the reply.' }],
+  '/app/assistant': [{ at: 'Message', say: 'Ask anything. It can open pages, translate or start practice for you.' }],
+  '/app/learn': [{ at: 'Hear', say: 'Listen first, then answer. What you miss comes back sooner.' }],
+  '/app/phrasebook': [{ at: 'Search', say: 'Find a phrase, hear it, and tap the bookmark to keep it.' }],
+  '/app/signs': [{ at: 'right hand', say: 'Say which hand is comfortable for you.' }, { at: 'camera', say: 'Turn on the camera check and copy the hand shape.' }],
+  '/app/progress': [{ at: 'Overview', say: 'Each tab is one view of your own numbers.' }, { at: 'Share', say: 'Make a story-size card with your avatar, streak and a code to Eaves.' }],
+  '/app/algorithms': [{ say: 'These are the methods choosing what you practise, drawn from your own answers. Nothing here needs a tap.' }],
+  '/app/maps': [{ at: 'Where am I', say: 'Move over the map to see places, and tap to pin where you heard something.' }],
+  '/app/guide': [{ at: 'Search', say: 'Choose the town you are in to get its language and first phrases.' }],
+  '/app/explore': [{ at: 'Search', say: 'Search a language or place, hear a hello, and start learning it.' }],
+  '/app/rooms': [{ at: 'Everyone', say: 'Pick a room. Anyone can read; writing needs a handle.' }],
+  '/app/community': [{ at: 'Write a post', say: 'Share what you heard today. It is public only when you press Post.' }, { at: 'Search the feed', say: 'Search words, tags or people.' }],
+  '/app/friends': [{ say: 'Ask someone by their handle. Only people who both said yes can write to each other.' }],
+  '/app/challenges': [{ at: 'Today', say: 'The daily challenge and your goals.' }, { at: 'Levels', say: 'Fifty levels from Easy to Extreme, each on its own screen.' }, { at: 'Against others', say: 'Send five questions to a friend or to everyone.' }],
+  '/app/leaderboard': [{ at: 'This week', say: 'This week or all time. You appear only when you share your score.' }],
+  '/app/journal': [{ say: 'Posts and photos kept on this device only, until you choose to share them.' }],
+  '/app/settings': [{ at: 'Language', say: 'Change the language you are learning here and every page follows.' }, { at: 'Voice', say: 'Choose who reads aloud, or record your own voice.' }, { at: 'Data', say: 'Back up, restore, lock or delete.' }],
+  '/app/voice': [{ say: 'Tick the box, read the sentence in your normal voice, and translations can be read in it.' }],
+}
