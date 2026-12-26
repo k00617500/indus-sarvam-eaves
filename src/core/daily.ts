@@ -41,9 +41,9 @@ export const caught = (days: Data['days'], day: string): Data['days'] => (days[d
 /** Days in a row. One missed day in any seven is a rest day and does not end it. */
 export function restingStreak(days: string[], today: string): { days: number; rested: boolean } {
   const done = new Set(days.map(dayNumber))
-  let at = dayNumber(today), n = 0, since = 7, rested = false
+  let at = dayNumber(today), n = 0, since = 6, rested = false
   if (!done.has(at)) at--
   for (;;) {
-    if (done.has(at)) { n++; since++; at-- } else if (n && since >= 7 && done.has(at - 1)) { rested ||= n < 7; since = 0; at-- } else return { days: n, rested }
+    if (done.has(at)) { n++; since++; at-- } else if (since >= 6 && done.has(at - 1)) { rested ||= n < 7; since = 0; at-- } else return { days: n, rested }
   }
 }

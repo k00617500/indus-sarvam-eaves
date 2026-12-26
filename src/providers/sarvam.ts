@@ -81,10 +81,13 @@ export interface Assisted { reply: string; action: string; value: string }
 export const assist = (input: string) => post<Assisted>('/assist', { input: input.slice(-6000) })
 
 /** Language pairs outside Mayura use a constrained translation task. */
+/** Translations the model itself was not sure of, so the page can call them a first draft. */
+const rough = new Set<string>()
+export const isRough = (text: string) => rough.has(text)
 export const translate = (input: string, from: string, to: string) => {
   const data = { input: input.slice(0,1000), from, to }
   const direct = (from === 'auto' || from === 'en-IN' || canTranslate(from)) && (to === 'en-IN' || canTranslate(to))
-  const reply = direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text) : post<{translation:string}>('/world', data).then(o => o.translation)
+  const reply = direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text) : post<{translation:string; sure?:number}>('/world', data).then(o => { if (o.sure !== undefined && o.sure < .6) rough.add(o.translation); return o.translation })
   return reply.then(out => {
     // An unchanged sentence is not a translation, so it is never shown as one.
     if (!out?.trim() || (from !== to && out.trim().toLowerCase() === data.input.trim().toLowerCase()))

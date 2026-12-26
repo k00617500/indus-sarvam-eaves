@@ -26,7 +26,8 @@ export default function Start() {
       if (got.canceled) return
       const data = fromBackup(await (got.assets[0]!.file ? got.assets[0]!.file.text() : new File(got.assets[0]!.uri).text()))
       if (!data) return setNote('That is not an Eaves backup. Choose the CSV you saved in Profile.')
-      app.update(() => ({ ...data, onboarded: true })); router.push('/app')
+      // The secret behind a public handle is never in a backup, so the handle is chosen again.
+      app.update(() => ({ ...data, onboarded: true, profile: { ...data.profile, handle: '' } })); router.push('/app')
     } catch { setNote('That file could not be opened. Try again.') }
   }
   const choice = (icon: Icon | null, title: string, text: string, run: () => void, main = false) => <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={run}

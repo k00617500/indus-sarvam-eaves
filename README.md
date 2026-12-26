@@ -26,7 +26,7 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 |---|---|
 | ![Landing page with a globe made of particles](docs/media/landing.png) | ![Challenge levels](docs/media/challenges.png) |
 | ![Choosing one of 50 animals](docs/media/animals.png) | ![Choosing a Sarvam voice](docs/media/voices.png) |
-| ![Home with the streak flame](docs/media/home.png) | ![What Eaves learned about you](docs/media/learns.png) |
+| ![Home with the streak flame](docs/media/home.png) | ![Hand signs in soft 3D](docs/media/signs.png) |
 | ![Analytics in tabs](docs/media/progress.png) | ![1,240 cities on the map](docs/media/maps.png) |
 
 ## The story

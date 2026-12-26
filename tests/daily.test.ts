@@ -24,6 +24,11 @@ it('forgives one missed day a week, not two', () => {
   expect(restingStreak(['2026-12-22', '2026-12-25', '2026-12-26'], '2026-12-26').days).toBe(2)
   expect(restingStreak(['2026-12-21', '2026-12-23', '2026-12-25', '2026-12-26'], '2026-12-26').days).toBe(3)
   expect(restingStreak([], '2026-12-26').days).toBe(0)
+  // Yesterday was the rest day, and today is not over yet.
+  expect(restingStreak(['2026-12-23', '2026-12-24'], '2026-12-26').days).toBe(2)
+  expect(restingStreak(['2026-12-23'], '2026-12-26').days).toBe(0)
+  // The same day off every week.
+  expect(restingStreak(Array.from({ length: 28 }, (_, i) => i).filter(i => i % 7 !== 6).map(i => new Date(Date.parse('2026-12-01') + i * 86_400_000).toISOString().slice(0, 10)), '2026-12-27').days).toBe(24)
 })
 it('ranks the tournament by this week only', () => {
   const now = Date.parse('2026-12-26T10:00:00Z')
@@ -31,7 +36,9 @@ it('ranks the tournament by this week only', () => {
   let f = score(score(EMPTY_FEED, 'ana', 50, '2026-12-21'), 'ben', 90, '2026-12-21')
   expect(view(f, '', now).week.map(s => s.by)).toEqual(['ben', 'ana'])
   f = score(f, 'cat', 10, '2026-12-28', Date.parse('2026-12-28T10:00:00Z'))
-  expect(view(f, '', Date.parse('2026-12-28T11:00:00Z')).week.map(s => s.by)).toEqual(['cat'])
+  expect(view(f, '', Date.parse('2026-12-28T11:00:00Z')).week.filter(s => s.week === '2026-12-28').map(s => s.by)).toEqual(['cat'])
+  // Someone further west, where it is still Sunday, keeps their own week.
+  expect(view(f, '', Date.parse('2026-12-28T11:00:00Z')).week.filter(s => s.week === '2026-12-21').map(s => s.by)).toEqual(['ben', 'ana'])
 })
 it('a day with a daily challenge survives a reload and a backup', () => {
   const days = { '2026-12-26': { xp: 96, done: ['world'], best: 96, caught: true } }, data = { ...EMPTY, days } as typeof EMPTY

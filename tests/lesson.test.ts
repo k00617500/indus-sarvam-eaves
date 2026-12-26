@@ -22,7 +22,7 @@ it('charges a retry and keeps credentials separate on fallback', async () => {
   vi.stubGlobal('fetch',fetch)
   try {
     const next = vi.fn(async ()=>'ok' as const)
-    expect(await generateLesson(topic,'test-a','test-b',next)).toEqual({by:'gemini',sure:.5,lines})
+    expect(await generateLesson(topic,'test-a','test-b',next)).toEqual({by:'gemini',sure:.4,lines})
     expect(next).toHaveBeenCalledOnce()
     // Sarvam goes first for an Indian language.
     expect(String(fetch.mock.calls[0]![0])).toContain('api.sarvam.ai')

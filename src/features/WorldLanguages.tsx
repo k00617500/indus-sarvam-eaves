@@ -21,7 +21,7 @@ export function WorldLanguages() {
   return (
     <Card>
       <T kind="heading">{WORLD.length.toLocaleString('en')} languages, all open</T>
-      <T kind="small">Pick one to get a lesson or translate into it. Sarvam leads for India. Gemini steps in for the rest, and you can fix any line it gets wrong.</T>
+      <T kind="small">Pick one to get a lesson or translate into it. Sarvam leads for India. Gemini steps in for the rest, and you can fix any line it gets wrong. The rarer the language, the rougher its first draft.</T>
       <SearchBar label="Search by language, country or code" value={query} onChange={t => { setQuery(t); setShown(12) }} placeholder="Cebuano, Kenya, Zulu…" />
       <Chips>{['', ...AREAS].map(a => <Button key={a} label={a || 'Everywhere'} selected={area === a} onPress={() => pick(a)} style={{ borderRadius: 22 }} />)}</Chips>
       <T kind="small">{found.total.toLocaleString('en')} match{found.total === 1 ? '' : 'es'}</T>

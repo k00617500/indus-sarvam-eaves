@@ -18,7 +18,7 @@ import { Challenges } from './Challenges'
 import { Ladder, useScore } from './Ladder'
 import { Today } from './Today'
 import { Daily } from './Daily'
-import { daysLeft } from '../core/daily'
+import { daysLeft, weekOf } from '../core/daily'
 import { dayKey } from '../core/data'
 import { Hold } from './Hold'
 import { handOff } from './handoff'
@@ -45,6 +45,8 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(handle || handleFrom(app.data.profile.name))
   const [naming, setNaming] = useState(false)
+  /** The reply whose button was tapped once. */
+  const [tapped, setTapped] = useState('')
   const [leaving, setLeaving] = useState(false)
   const c = useTheme()
   const router = useRouter()
@@ -111,7 +113,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
     <Challenges duels={feed?.duels} busy={busy} send={send} />
   </View>
   if (tab === 'board') {
-    const rows = (span === 'week' ? feed?.week?.map(s => ({ ...s, xp: s.points, level: 0 })) : feed?.board)?.filter(s => !app.data.hidden.includes(s.by.toLowerCase())) ?? []
+    const rows = (span === 'week' ? feed?.week?.filter(s => s.week === weekOf(dayKey(Date.now()))).map(s => ({ ...s, xp: s.points, level: 0 })) : feed?.board)?.filter(s => !app.data.hidden.includes(s.by.toLowerCase())) ?? []
     const top = rows.slice(0, 3), place = [1, 0, 2].filter(i => top[i])
     return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
       <Row style={{ justifyContent: 'center' }}><Button icon="award" label="This week" selected={span === 'week'} onPress={() => setSpan('week')} /><Button label="All time" selected={span === 'all'} onPress={() => setSpan('all')} /></Row>
@@ -176,7 +178,8 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
         </View>
         {replying === p.id && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', paddingBottom: 10 }}><View style={{ flex: 1 }}><Field label="Your reply" value={reply} onChangeText={setReply} maxLength={300} autoFocus /></View>
           <Button kind="primary" label="Reply" disabled={busy || !reply.trim()} onPress={() => void send({ type: 'reply', id: p.id, text: reply }).then(ok => { if (ok) { setReply(''); setReplying('') } })} /></View>}
-        {p.replies.filter(r => !app.data.hidden.includes(r.by.toLowerCase())).map(r => <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>{face(r, 30)}<View style={{ flex: 1 }}><Row style={{ gap: 6 }}><T kind="label">@{r.by}</T><T kind="small">{ago(r.at)}</T></Row><Rich text={r.text} onTag={setQuery} /></View></View>)}
+        {p.replies.filter(r => !app.data.hidden.includes(r.by.toLowerCase())).map(r => <View key={r.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>{face(r, 30)}<View style={{ flex: 1 }}><Row style={{ gap: 6 }}><T kind="label">@{r.by}</T><T kind="small">{ago(r.at)}</T></Row><Rich text={r.text} onTag={setQuery} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={r.mine || p.mine ? `Remove the reply by ${r.by}` : `Report the reply by ${r.by}`} disabled={busy} onPress={() => { if (tapped !== r.id) return setTapped(r.id); setTapped(''); void send(r.mine || p.mine ? { type: 'unreply', id: p.id, reply: r.id } : { type: 'report', id: p.id, reply: r.id }, r.mine || p.mine ? 'Removed.' : 'Reported. Three reports hide it.') }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>{tapped === r.id ? <T kind="label" color={c.danger}>Sure?</T> : <Feather name={r.mine || p.mine ? 'trash-2' : 'flag'} size={15} color={c.muted} />}</Pressable></View>)}
       </View>
     </View>)}
     {account && <View style={{ padding: 14, alignItems: 'center' }}><Button kind="plain" label={leaving ? 'Tap again to remove it all' : 'Remove everything I shared'} disabled={busy} onPress={() => { if (leaving) void send({ type: 'leave' }, 'Your public posts, replies, challenges and score are removed.'); setLeaving(!leaving) }} /></View>}

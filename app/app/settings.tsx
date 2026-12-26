@@ -38,7 +38,7 @@ export default function Settings() {
   function restore(text: string) {
     const data = fromBackup(text)
     if (!data) return setNote('That is not an eaves backup. Nothing was changed.')
-    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account } })); setNote('Backup restored.')
+    app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account, handle: d.profile.account ? d.profile.handle : '' } })); setNote('Backup restored.')
   }
   return (
     <Screen width={1080} title="Profile" lead="Your progress stays on this device.">
@@ -60,13 +60,13 @@ export default function Settings() {
             if (!confirm) return setConfirm(true)
             // Public posts go first: once the secret is erased nobody could remove them.
             const { account, handle } = app.data.profile
-            const wipe = () => app.erase().then(() => router.replace('/'), () => setEraseError('This device could not be cleared. Try again.'))
+            const wipe = () => app.erase().then(() => { lock(false); router.replace('/') }, () => setEraseError('This device could not be cleared. Try again.'))
             if (!account) return void wipe()
             void act(account, { type: 'leave', handle: handle || 'leaving' }).then(wipe,
               () => setEraseError('Could not confirm that your public posts were removed, so this device was not cleared. Try again when online.'))
           }} />
         <Note text={eraseError} bad />
-        {eraseError ? <Button kind="danger" label="Delete from this device only (public posts stay)" onPress={() => void app.erase().then(() => router.replace('/'), () => setEraseError('This device could not be cleared.'))} /> : null}
+        {eraseError ? <Button kind="danger" label="Delete from this device only (public posts stay)" onPress={() => void app.erase().then(() => { lock(false); router.replace('/') }, () => setEraseError('This device could not be cleared.'))} /> : null}
         <Note text={note} />
       </Card>
 

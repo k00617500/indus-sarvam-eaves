@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest'
 import { unkind } from '../worker/kind'
-import { apply, EMPTY_FEED } from '../worker/social'
-import { applyTalk, EMPTY_TALK, viewTalk, type Talk, type TalkAction } from '../worker/talk'
+import { apply, EMPTY_FEED, view, type Action, type Feed } from '../worker/social'
+import { applyTalk, EMPTY_TALK, renameTalk, viewTalk, type Talk, type TalkAction } from '../worker/talk'
 
 const names: Record<string, string> = { ana: 'A', ben: 'B', cat: 'C', dan: 'D', eve: 'E' }
 let clock = 1e12
-const raw = (t: Talk, who: string, a: TalkAction, now = clock += 61_000) => applyTalk(t, a, names[who]!, { handle: who, face: 'myna', find: h => names[h] }, now)
+const tag = (a: string, b: string) => a + '>' + b
+const raw = (t: Talk, who: string, a: TalkAction, now = clock += 61_000) => applyTalk(t, a.type === 'ask' ? a : { ...a, who: tag(names[who]!, names[(a.to ?? '').replace('@', '')] ?? '') }, names[who]!, { handle: who, face: 'myna', find: h => names[h], tag }, now)
 const run = (t: Talk, who: string, a: TalkAction) => { const r = raw(t, who, a); if (typeof r === 'string' || 'reason' in r) throw new Error(typeof r === 'string' ? r : r.reason); return r }
 const joined = () => Object.keys(names).reduce((t, n) => run(t, n, { type: 'join', adult: true }), EMPTY_TALK)
 const friends = () => run(run(joined(), 'ana', { type: 'ask', to: '@Ben' }), 'ben', { type: 'accept', to: 'ana' })
@@ -19,9 +20,9 @@ it('leaves ordinary sentences alone', () => {
 it('lets only friends write to each other', () => {
   expect(raw(joined(), 'ana', { type: 'say', to: 'ben', text: 'hi' })).toBe('not-friends')
   const t = run(friends(), 'ana', { type: 'say', to: 'ben', text: 'नमस्ते!' })
-  expect(viewTalk(t, 'B', clock).friends[0]).toMatchObject({ handle: 'ana', lines: [{ mine: false, text: 'नमस्ते!' }] })
-  expect(viewTalk(t, 'C', clock).friends).toEqual([])
-  expect(JSON.stringify(viewTalk(t, 'B', clock))).not.toContain('owner')
+  expect(viewTalk(t, 'B', clock, tag).friends[0]).toMatchObject({ handle: 'ana', lines: [{ mine: false, text: 'नमस्ते!' }] })
+  expect(viewTalk(t, 'C', clock, tag).friends).toEqual([])
+  expect(JSON.stringify(viewTalk(t, 'B', clock, tag))).not.toContain('owner')
 })
 it('needs the age tick before anything', () => {
   expect(raw(EMPTY_TALK, 'ana', { type: 'join' })).toBe('age')
@@ -37,7 +38,7 @@ it('blocks without telling, and a block works when the daily limit is reached', 
   const full = { ...friends(), writes: Array.from({ length: 150 }, () => [clock, 'Z'] as [number, string]) }
   expect(raw(full, 'ana', { type: 'say', to: 'ben', text: 'hi' })).toBe('day')
   const t = run(full, 'ben', { type: 'block', to: 'ana' })
-  expect(viewTalk(t, 'A', clock).friends).toEqual([])
+  expect(viewTalk(t, 'A', clock, tag).friends).toEqual([])
   expect(raw({ ...t, writes: [] }, 'ana', { type: 'ask', to: 'ben' })).toBe('away')
 })
 it('mutes a person three others reported, and keeps strangers from reporting', () => {
@@ -45,12 +46,12 @@ it('mutes a person three others reported, and keeps strangers from reporting', (
   expect(raw(t, 'ben', { type: 'report', to: 'ana' })).toBe('gone')
   for (const n of ['ben', 'cat', 'dan']) { t = run(run(t, 'ana', { type: 'ask', to: n }), n, { type: 'report', to: 'ana' }) }
   expect(raw(t, 'ana', { type: 'ask', to: 'eve' })).toBe('muted')
-  expect(viewTalk(run(t, 'ana', { type: 'leave' }), 'A', clock).joined).toBe(false)
+  expect(viewTalk(run(t, 'ana', { type: 'leave' }), 'A', clock, tag).joined).toBe(false)
   expect(raw(run(run(t, 'ana', { type: 'leave' }), 'ana', { type: 'join', adult: true }), 'ana', { type: 'ask', to: 'eve' })).toBe('muted')
 })
 it('drops messages after thirty days', () => {
   const t = run(friends(), 'ana', { type: 'say', to: 'ben', text: 'hi' })
-  expect(viewTalk(t, 'B', clock + 31 * 86_400_000).friends[0]!.lines).toEqual([])
+  expect(viewTalk(t, 'B', clock + 31 * 86_400_000, tag).friends[0]!.lines).toEqual([])
 })
 it('checks posts and handles too', () => {
   expect(apply(EMPTY_FEED, { type: 'post', handle: 'mk', text: 'you are an idiot' }, 'me', 'v', 1)).toBe('harsh')
@@ -64,10 +65,47 @@ it('sees through swapped letters and hidden addresses, and leaves dates alone', 
 it('does not ask again after a no, and leaving erases no block', () => {
   let t = run(run(joined(), 'ana', { type: 'ask', to: 'ben' }), 'ben', { type: 'decline', to: 'ana' })
   expect(raw(t, 'ana', { type: 'ask', to: 'ben' })).toBe('asked')
-  t = run(run(run(joined(), 'ben', { type: 'block', to: 'ana' }), 'ana', { type: 'leave' }), 'ana', { type: 'join', adult: true })
+  t = run(run(run(friends(), 'ben', { type: 'block', to: 'ana' }), 'ana', { type: 'leave' }), 'ana', { type: 'join', adult: true })
   expect(raw(t, 'ana', { type: 'ask', to: 'ben' })).toBe('away')
 })
 it('can still report someone after removing them', () => {
   const t = run(run(friends(), 'ana', { type: 'say', to: 'ben', text: 'hi' }), 'ana', { type: 'unfriend', to: 'ben' })
   expect(run(t, 'ben', { type: 'report', to: 'ana' }).complaints).toHaveLength(1)
+})
+
+it('never lets a changed handle receive a message', () => {
+  // Ana gives up her handle, Eve takes it, and Ben writes in the chat he had with Ana.
+  let t = renameTalk(friends(), 'A', 'ana_new', '')
+  const chat = viewTalk(t, 'B', clock, tag).friends[0]!
+  expect(chat.handle).toBe('ana_new')
+  t = applyTalk(t, { type: 'say', who: chat.id, text: 'hi' }, 'B', { handle: 'ben', face: '', find: h => ({ ana: 'E' })[h], tag }, clock += 61_000) as Talk
+  expect(viewTalk(t, 'A', clock, tag).friends[0]!.lines).toHaveLength(1)
+  expect(viewTalk(t, 'E', clock, tag).friends).toEqual([])
+  const feed = apply(apply(EMPTY_FEED, { type: 'hello', handle: 'ana' }, 'A', 'v', 1) as Feed, { type: 'hello', handle: 'ana_new' }, 'A', 'v', 2) as Feed
+  expect(apply(feed, { type: 'hello', handle: 'ana' }, 'E', 'w', 3)).toBe('taken')
+  expect(typeof apply(feed, { type: 'hello', handle: 'ana' }, 'A', 'v', 3)).toBe('object')
+  expect(typeof apply(feed, { type: 'hello', handle: 'ana' }, 'E', 'w', 31 * 86_400_000)).toBe('object')
+})
+it('does not let getting away from people use up the day for everyone', () => {
+  let t = joined()
+  for (let i = 0; i < 90; i++) { const r = applyTalk(t, { type: i % 2 ? 'unsay' : 'decline', who: 'x' }, 'Z' + i, { handle: 'z', face: '', from: 'one address', find: () => undefined, tag }, clock); if (typeof r === 'object' && !('reason' in r)) t = r }
+  expect(typeof raw(run(run(t, 'ana', { type: 'ask', to: 'ben' }), 'ben', { type: 'accept', to: 'ana' }), 'ana', { type: 'say', to: 'ben', text: 'hi' })).toBe('object')
+})
+it('keeps a deleted message for a report, out of sight, and a block takes the chat away', () => {
+  let t = run(friends(), 'ana', { type: 'say', to: 'ben', text: 'something bad' })
+  t = run(t, 'ana', { type: 'unsay', to: 'ben', id: viewTalk(t, 'A', clock, tag).friends[0]!.lines[0]!.id })
+  expect(JSON.stringify(viewTalk(t, 'B', clock, tag))).not.toContain('something bad')
+  expect(run(t, 'ben', { type: 'report', to: 'ana' }).complaints[0]!.lines[0]!.text).toBe('something bad')
+  expect(run(run(friends(), 'ana', { type: 'say', to: 'ben', text: 'hi' }), 'ben', { type: 'block', to: 'ana' }).chats).toEqual({})
+})
+it('keeps a blocked person away in Community too, and lets replies be reported and removed', () => {
+  const hi = (f: Feed, who: string, a: Action, n: number) => apply(f, { handle: who.toLowerCase() + who.toLowerCase(), ...a }, who, 'v' + who, n, (by, x) => by === 'A' && x === 'B')
+  const f = hi(EMPTY_FEED, 'A', { type: 'post', text: 'hello' }, 1) as Feed, id = f.posts[0]!.id
+  expect(hi(f, 'B', { type: 'reply', id, text: 'hi' }, 2)).toBe('gone')
+  expect(hi(f, 'B', { type: 'challenge', to: 'aa', lang: 'hi-IN', ids: [], score: 1 }, 2)).toBe('nobody')
+  const g = hi(f, 'C', { type: 'reply', id, text: 'nice' }, 3) as Feed, reply = g.posts[0]!.replies[0]!.id
+  expect(hi(g, 'D', { type: 'unreply', id, reply }, 4)).toBe('not-yours')
+  expect((hi(g, 'A', { type: 'unreply', id, reply }, 4) as Feed).posts[0]!.replies).toEqual([])
+  expect(view(['D', 'E', 'F'].reduce((x, w, i) => hi(x, w, { type: 'report', id, reply }, 5 + i) as Feed, g), 'Z').posts[0]!.replies).toEqual([])
+  expect(hi(EMPTY_FEED, 'A', { type: 'post', text: 'ok', language: 'you bitch' }, 1)).toBe('harsh')
 })

@@ -4,6 +4,7 @@ import { dailyQuiz, daysLeft, earn } from '../core/daily'
 import { dayKey } from '../core/data'
 import { FIRST_ANIMAL } from '../core/animals'
 import { LANGUAGES } from '../core/places'
+import { PACKS } from '../content/phrases'
 import { useTheme } from '../design/theme'
 import { Button, Card, Row, T } from '../design/ui'
 import { useApp } from '../state'
@@ -34,7 +35,7 @@ export function Daily({ start, onStart, onEnd, onShare, sharing }: { start: bool
     <Creature id={animal} size={112} call={call} onPress={() => setCall(call + 1)} />
     <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
       <T kind="small">{NAMES[7 - daysLeft(day)]} · {LANGUAGES[app.lang]}</T><T kind="heading">{best === undefined ? 'Daily challenge' : `${best} points today`}</T>
-      <T kind="small">{quiz.length ? best === undefined ? `${quiz.length} questions, the same for everyone. They get harder until Sunday.` : 'A new one opens at midnight.' : `Open one ${LANGUAGES[app.lang]} lesson first, then play.`}</T>
+      <T kind="small">{quiz.length ? best === undefined ? `${quiz.length} questions${PACKS[app.lang] ? ', the same for everyone' : ''}. They get harder until Sunday.` : 'A new one opens at midnight.' : `Open one ${LANGUAGES[app.lang]} lesson first, then play.`}</T>
       {quiz.length > 0 && <Button kind={best === undefined ? 'primary' : 'quiet'} icon="play" label={best === undefined ? 'Play' : 'Practice it again'} onPress={onStart} style={{ alignSelf: 'flex-start' }} />}
     </View>
   </Card>

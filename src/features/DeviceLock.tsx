@@ -67,9 +67,9 @@ function Pad({ step, set, retry }: { step: Step; set: (s: Step) => void; retry: 
         const last = JSON.parse(await loadItem('attempts') || '{"count":0,"until":0}') as { count: number; until: number }
         if (Date.now() < last.until) return wrong(`Wait ${Math.ceil((last.until - Date.now()) / 1000)} seconds, then try again.`)
         if (!await checkPin(typed)) {
-          const count = last.count + 1
-          await saveItem('attempts', JSON.stringify({ count, until: count < 5 ? 0 : Date.now() + Math.min(900_000, 30_000 * 2 ** (count - 5)) }))
-          return wrong(count < 5 ? 'Not the right PIN. Try again.' : 'Too many tries. Wait half a minute.')
+          const count = last.count + 1, rest = count < 5 ? 0 : Math.min(900_000, 30_000 * 2 ** (count - 5))
+          await saveItem('attempts', JSON.stringify({ count, until: rest && Date.now() + rest }))
+          return wrong(count < 5 ? 'Not the right PIN. Try again.' : `Too many tries. Wait ${rest < 60_000 ? 'half a minute' : `${rest / 60_000} minute${rest === 60_000 ? '' : 's'}`}.`)
         }
       }
       await saveItem('attempts', '{"count":0,"until":0}')

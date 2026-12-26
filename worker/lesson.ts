@@ -39,13 +39,13 @@ export async function generateLesson(topic: Topic, gemini: string | undefined, s
     'Repeat the translation in roman when already Latin. Spell out numbers. Input ' + JSON.stringify(phrases)
   const viaGemini = async () => {
     const out = await askGemini([{ text: prompt + '. Add one more key "sure", a number from 0 to 1: how well you really know this language. Use a low number if you would have to guess words.' }])
-    return { by: 'gemini', sure: typeof out.sure === 'number' ? out.sure : .5, lines: readLesson(topic, JSON.stringify(out)) }
+    return { by: 'gemini', sure: typeof out.sure === 'number' ? out.sure : .4, lines: readLesson(topic, JSON.stringify(out)) }
   }
   const viaSarvam = async () => {
     const r = await fetch('https://api.sarvam.ai/v2/chat/completions', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(24000), headers: { 'api-subscription-key': sarvam!, 'content-type': 'application/json' },
       body: JSON.stringify({ model: 'sarvam-105b', messages: [{ role: 'user', content: prompt }], max_tokens: 3500, temperature: 0 }) })
     if (!r.ok) throw Error('model ' + r.status)
-    return { by: 'sarvam', sure: canTranslate(topic.to) ? 1 : .5, lines: readLesson(topic, ((await r.json()) as { choices: { message: { content: string } }[] }).choices[0]!.message.content) }
+    return { by: 'sarvam', sure: canTranslate(topic.to) ? 1 : .4, lines: readLesson(topic, ((await r.json()) as { choices: { message: { content: string } }[] }).choices[0]!.message.content) }
   }
   // Sarvam knows Indian languages best, so it goes first there. For the rest of the world Gemini does.
   const ways = [...(sarvam ? [viaSarvam] : []), ...(gemini ? [viaGemini] : [])]

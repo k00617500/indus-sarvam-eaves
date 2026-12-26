@@ -22,7 +22,7 @@ import { Recent } from '../../src/features/Recent'
 import { Recorder } from '../../src/features/Recorder'
 import { errorText, speechOf } from '../../src/features/useSay'
 import { copyText } from '../../src/platform/share'
-import { hear, romanise, identifyOnline, translate } from '../../src/providers/sarvam'
+import { hear, isRough, romanise, identifyOnline, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 interface Out { native: string; roman: string; builtIn: boolean; lang: string; from: string; source: string; /** The person's own version. */ mine?: boolean }
@@ -191,6 +191,7 @@ export default function Translate() {
           <Note text={error} bad /><Note text={note} />
         </View>
         {out && <>
+          {isRough(out.native) && <T kind="small">First draft. This language is hard for the AI, so tap Fix it when you know better.</T>}
           <Player track={speechOf(out.native, out.lang)} />
           <Row>{own ? <><Button icon="user" label="My voice" selected={own.on} onPress={() => void useMine(true)} /><Button label="Standard voice" selected={!own.on} onPress={() => void useMine(false)} /></> : <Button icon="user" label="Hear it in your own voice" onPress={() => router.push('/app/voice')} />}</Row>
           <Row>

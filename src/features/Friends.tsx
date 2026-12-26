@@ -41,7 +41,7 @@ export function Friends() {
   const [picked, setPicked] = useState('')
   const [meaning, setMeaning] = useState<Record<string, string>>({})
   const end = useRef<ComponentRef<typeof ScrollView>>(null)
-  const chat = view?.friends.find(f => f.handle === open), count = chat?.lines.length ?? 0
+  const chat = view?.friends.find(f => f.id === open), count = chat?.lines.length ?? 0
 
   const load = useCallback(() => { if (account) talk(account).then(v => { setView(v); setNote('') }, e => setNote((e as Error).message)) }, [account])
   useEffect(load, [load])
@@ -75,13 +75,13 @@ export function Friends() {
     if (!line) return
     // Told here first, so an honest slip does not count against anyone.
     if (bad) return setNote(WHY_UNKIND[bad])
-    void send({ type: 'say', to: open, text: line }).then(ok => { if (ok) setText('') })
+    void send({ type: 'say', who: open, text: line }).then(ok => { if (ok) setText('') })
   }
   const leaveChat = () => { setOpen(''); setMenu(false); setSure(''); setNote(''); setPicked('') }
   const away = (type: 'block' | 'report' | 'unfriend', done: string) => {
     if (sure !== type) return setSure(type)
-    const who = open
-    void send({ type, to: who }, done).then(ok => { if (ok) { if (type !== 'unfriend') app.update(d => ({ hidden: [...new Set([...d.hidden, who.toLowerCase()])] })); leaveChat() } })
+    const who = chat?.handle ?? ''
+    void send({ type, who: open }, done).then(ok => { if (ok) { if (type !== 'unfriend') app.update(d => ({ hidden: [...new Set([...d.hidden, who.toLowerCase()])] })); leaveChat() } })
   }
   const face = (x: { handle: string; face: string }, size = 44) => <Avatar animal={x.face} name={x.handle} size={size} />
 
@@ -104,16 +104,16 @@ export function Friends() {
       {!open && <><Note text={note} bad /><Note text={good} /></>}
       {view.sent.length > 0 && <T kind="small">Waiting for {view.sent.map(s => '@' + s.handle).join(', ')}</T>}
     </Card>
-    {view.asks.map(a => <Card key={a.handle} style={{ gap: 12 }}><View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>{face(a)}<View style={{ flex: 1 }}><T kind="strong">@{a.handle}</T><T kind="small">wants to be friends</T></View></View>
-      <Row><Button kind="primary" label="Accept" disabled={busy} onPress={() => { play('right'); void send({ type: 'accept', to: a.handle }, `You and @${a.handle} are friends.`) }} /><Button label="No thanks" disabled={busy} onPress={() => void send({ type: 'decline', to: a.handle })} /><Button kind="plain" label="Block" disabled={busy} onPress={() => void send({ type: 'block', to: a.handle }, 'Blocked.')} /></Row></Card>)}
+    {view.asks.map(a => <Card key={a.id} style={{ gap: 12 }}><View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>{face(a)}<View style={{ flex: 1 }}><T kind="strong">@{a.handle}</T><T kind="small">wants to be friends</T></View></View>
+      <Row><Button kind="primary" label="Accept" disabled={busy} onPress={() => { play('right'); void send({ type: 'accept', who: a.id }, `You and @${a.handle} are friends.`) }} /><Button label="No thanks" disabled={busy} onPress={() => void send({ type: 'decline', who: a.id })} /><Button kind="plain" label="Block" disabled={busy} onPress={() => void send({ type: 'block', who: a.id }, 'Blocked.')} /></Row></Card>)}
     {!view.friends.length && !view.asks.length && <T kind="small" center>No friends yet. Share your handle @{handle} with someone you know.</T>}
-    <View>{view.friends.map(f => { const last = f.lines.at(-1), unread = f.lines.filter(l => !l.mine && l.at > (app.data.seen[f.handle] ?? 0)).length
-      return <Pressable key={f.handle} accessibilityRole="button" accessibilityLabel={`Chat with ${f.handle}${unread ? `, ${unread} new` : ''}`} aria-pressed={open === f.handle} onPress={() => { leaveChat(); setGood(''); setOpen(f.handle) }}
-        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 68, paddingHorizontal: 10, borderRadius: 16, backgroundColor: open === f.handle ? c.tint : 'transparent' }}>
+    <View>{view.friends.map(f => { const last = f.lines.at(-1), unread = f.lines.filter(l => !l.mine && l.at > (app.data.seen[f.id] ?? 0)).length
+      return <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Chat with ${f.handle}${unread ? `, ${unread} new` : ''}`} aria-pressed={open === f.id} onPress={() => { leaveChat(); setGood(''); setOpen(f.id) }}
+        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 68, paddingHorizontal: 10, borderRadius: 16, backgroundColor: open === f.id ? c.tint : 'transparent' }}>
         {face(f)}<View style={{ flex: 1, minWidth: 0 }}><T kind="strong" lines={1}>@{f.handle}</T><T kind="small" lines={1}>{last ? (last.mine ? 'You: ' : '') + last.text : 'Say hello'}</T></View>
         {unread > 0 ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: c.action, alignItems: 'center', justifyContent: 'center' }}><T kind="label" color="#12160A" style={{ fontSize: 13 }}>{unread}</T></View> : last && <T kind="small">{clock(last.at)}</T>}
       </Pressable> })}</View>
-    {view.blocked.length > 0 && <Card style={{ gap: 8 }}><T kind="label">Blocked</T>{view.blocked.map(b => <Row key={b.handle} style={{ justifyContent: 'space-between' }}><T>@{b.handle}</T><Button kind="plain" label="Unblock" disabled={busy} onPress={() => { app.update(d => ({ hidden: d.hidden.filter(h => h !== b.handle.toLowerCase()) })); void send({ type: 'unblock', to: b.handle }) }} /></Row>)}</Card>}
+    {view.blocked.length > 0 && <Card style={{ gap: 8 }}><T kind="label">Blocked</T>{view.blocked.map(b => <Row key={b.id} style={{ justifyContent: 'space-between' }}><T>@{b.handle}</T><Button kind="plain" label="Unblock" disabled={busy} onPress={() => { app.update(d => ({ hidden: d.hidden.filter(h => h !== b.handle.toLowerCase()) })); void send({ type: 'unblock', who: b.id }) }} /></Row>)}</Card>}
   </View>
   const hello = PACKS[app.lang]?.[PHRASES[0]!.id]?.native
   const box = chat && <Card style={{ flex: wide ? 1 : undefined, padding: 0, gap: 0, overflow: 'hidden', minWidth: 0 }}>
@@ -123,7 +123,7 @@ export function Friends() {
       <Row><Button icon="slash" label={sure === 'block' ? 'Tap again to block' : 'Block'} onPress={() => away('block', 'Blocked. They are not told.')} />
         <Button icon="flag" label={sure === 'report' ? 'Tap again to report' : 'Report and block'} onPress={() => away('report', 'Reported and blocked. Thank you.')} />
         <Button icon="user-minus" label={sure === 'unfriend' ? 'Tap again to remove' : 'Remove friend'} onPress={() => away('unfriend', 'Removed.')} /></Row>
-      <T kind="small">Each of these deletes this chat for both of you. A report keeps the last 10 messages for the owner of eaves to check.</T></View>}
+      <T kind="small">Each of these takes this chat away for both of you. A report keeps the last 10 messages for the owner of Eaves to check.</T></View>}
     <ScrollView ref={end} style={{ height: wide ? 420 : 380 }} contentContainerStyle={{ padding: 14, gap: 8, flexGrow: 1, justifyContent: 'flex-end' }}>
       {!count && <T kind="small" center>Say hello in {nameOf(app.lang) ?? 'a new language'}.</T>}
       {chat.lines.map(l => <View key={l.id} style={{ alignItems: l.mine ? 'flex-end' : 'flex-start', gap: 4 }}>
@@ -131,7 +131,7 @@ export function Friends() {
           <T>{l.text}</T>{!!meaning[l.id] && <T kind="small" style={{ marginTop: 4 }}>{meaning[l.id]}</T>}</Pressable>
         {picked === l.id && <Row style={{ gap: 4 }}><T kind="small">{clock(l.at)}</T>
           <Button kind="plain" icon="repeat" label="Translate" onPress={() => { setMeaning(m => ({ ...m, [l.id]: 'Translating…' })); void translateLine(l.text).then(t => setMeaning(m => ({ ...m, [l.id]: t })), e => setMeaning(m => ({ ...m, [l.id]: (e as Error).message }))) }} />
-          {l.mine && <Button kind="plain" icon="trash-2" label="Delete for both" onPress={() => void send({ type: 'unsay', to: open, id: l.id })} />}</Row>}
+          {l.mine && <Button kind="plain" icon="trash-2" label="Delete for both" onPress={() => void send({ type: 'unsay', who: open, id: l.id })} />}</Row>}
       </View>)}
     </ScrollView>
     <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line }}>

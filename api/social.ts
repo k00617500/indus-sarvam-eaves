@@ -2,10 +2,12 @@
 import { createHash } from 'node:crypto'
 import { apply, EMPTY_FEED, view, type Action } from '../worker/social'
 import { store } from '../worker/store'
-import { applyTalk, EMPTY_TALK, viewTalk, type TalkAction } from '../worker/talk'
+import { applyTalk, EMPTY_TALK, renameTalk, viewTalk, type TalkAction } from '../worker/talk'
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32)
+/** How one person is named to another: different for every reader, and useless to anyone else. */
+const tag = (viewer: string, other: string) => hash('friend:' + viewer + ':' + other)
 const feeds = store('social/feed.json', EMPTY_FEED), talks = store('social/talk.json', EMPTY_TALK)
 
 async function handle(request: Request) {
@@ -21,23 +23,33 @@ async function handle(request: Request) {
   const owner = secret ? hash(secret) : ''
   try {
     if (talking && !/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
-    if (request.method === 'GET') return Response.json(talking ? viewTalk(await talks.read(), owner, Date.now()) : view(await feeds.read(), owner), { headers })
+    if (request.method === 'GET') return Response.json(talking ? viewTalk(await talks.read(), owner, Date.now(), tag) : view(await feeds.read(), owner), { headers })
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
     if (!/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
     if (!(Number(request.headers.get('content-length')) <= 4000)) return fail(413, 'size')
     const action = await request.json() as Action & TalkAction
+    const visitor = hash((process.env.BLOB_STORE_ID ?? '') + (request.headers.get('x-real-ip') ?? 'local'))
     if (talking) {
       const feed = await feeds.read(), handle = Object.entries(feed.names).find(([, o]) => o === owner)?.[0] ?? ''
       const out = await talks.change<string>(old => {
-        const next = applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
+        const next = applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', from: visitor, tag, find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
         return typeof next === 'string' ? { result: next } : 'reason' in next ? { next: next.talk, result: next.reason } : { next, result: '' }
       })
-      return out ? refuse(out) : Response.json(viewTalk(await talks.read(), owner, Date.now()), { headers })
+      return out ? refuse(out) : Response.json(viewTalk(await talks.read(), owner, Date.now(), tag), { headers })
     }
-    const visitor = hash((process.env.BLOB_STORE_ID ?? '') + (request.headers.get('x-real-ip') ?? 'local'))
     // Someone who takes everything down also leaves their friends and messages.
-    if (action.type === 'leave') await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', find: () => undefined }, Date.now()); return typeof next === 'string' || 'reason' in next ? { result: '' } : { next, result: '' } })
-    const out = await feeds.change<string>(old => { const next = apply(old, action, owner, visitor, Date.now()); return typeof next === 'string' ? { result: next } : { next, result: '' } })
+    if (action.type === 'leave') await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', tag, find: () => undefined }, Date.now()); return typeof next === 'string' || 'reason' in next ? { result: '' } : { next, result: '' } })
+    // A block in Friends counts here too.
+    const people = ['like', 'repost', 'reply', 'challenge'].includes(action.type) ? (await talks.read()).people : {}
+    let handle = '', face = '', renamed = false
+    const nameIn = (names: Record<string, string>) => Object.keys(names).find(k => names[k] === owner) ?? ''
+    const out = await feeds.change<string>(old => {
+      const next = apply(old, action, owner, visitor, Date.now(), (by, who) => !!people[by]?.blocked.includes(who))
+      if (typeof next === 'string') return { result: next }
+      handle = nameIn(next.names); face = next.faces?.[owner] ?? ''; renamed = nameIn(old.names) !== handle || (old.faces?.[owner] ?? '') !== face
+      return { next, result: '' }
+    })
+    if (!out && renamed && handle) await talks.change(old => ({ next: renameTalk(old, owner, handle, face), result: '' })).catch(() => '')
     return out ? refuse(out) : Response.json(view(await feeds.read(), owner), { headers })
   } catch (e) { return (e as Error).message === 'busy' ? fail(503, 'busy') : fail(503, 'unavailable') }
 }

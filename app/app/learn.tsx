@@ -65,7 +65,7 @@ export default function Learn() {
         if (!missing.every(p => lines?.[p.id]?.native && lines[p.id]?.roman)) throw Error('Incomplete lesson. Please retry.')
         app.update(d => {
           const book = { ...d.book }
-          for (const p of missing) book[lang + ':' + p.id] ??= { ...lines[p.id]!, ...(sure !== undefined && sure < .5 ? { draft: true } : {}) }
+          for (const p of missing) book[lang + ':' + p.id] ??= { ...lines[p.id]!, ...(sure !== undefined && sure < .6 ? { draft: true } : {}) }
           return { book }
         })
       } catch (e) {
