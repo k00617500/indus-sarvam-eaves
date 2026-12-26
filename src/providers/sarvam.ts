@@ -50,7 +50,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
     if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
     throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
   }
-  return res.json() as Promise<T>
+  return res.json().catch(() => { throw new SarvamError('The answer was not readable. Check your connection and try again.', 502) }) as Promise<T>
 }
 
 export interface Listening {

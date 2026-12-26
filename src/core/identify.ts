@@ -92,9 +92,9 @@ const SAARAS = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN', 'k
 export const heardBySarvam = (code: string) => SAARAS.has(code)
 
 /** Languages that are normally written in letters of their own, so words in Latin letters speak against them. */
-const OWN_SCRIPT = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN', 'od-IN', 'as-IN', 'ur-IN', 'ne-IN', 'ja', 'ko', 'zh', 'ru', 'uk', 'el', 'he', 'ar', 'fa', 'th', 'am', 'km', 'lo', 'my', 'si', 'ka', 'hy'])
+const OWN_SCRIPT = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'pa-IN', 'od-IN', 'as-IN', 'ur-IN', 'ne-IN', 'ja', 'ko', 'zh', 'ru', 'uk', 'el', 'he', 'ar', 'arz', 'fa', 'pnb', 'yue', 'wuu', 'bho', 'raj', 'mai-IN', 'ks-IN', 'th', 'am', 'km', 'lo', 'my', 'si', 'ka', 'hy'])
 /** False when words are written in Latin letters although the language has its own. */
-export const fits = (code: string, words: string) => !OWN_SCRIPT.has(code) || /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(words)
+export const fits = (code: string, words: string) => !OWN_SCRIPT.has(code) || /[^\p{Script=Latin}\P{L}]/u.test(words)
 
 /** Weighs every opinion. The shares add up to 1, and two that disagree leave a low share for the winner. */
 export async function decideLanguage({ sarvam, second, prism, check }: Reports): Promise<Guess[]> {
@@ -113,8 +113,10 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
     const other = second?.languages[0] && !SAARAS.has(sameCode(second.languages[0].code))
     vote(code, sarvam.sure * (other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
   }
+  // Hindi in Latin letters is still Hindi when a second opinion says so.
+  const agreedBy = new Set([...(second?.languages ?? []).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
   // Words the device reads clearly as Tagalog, say, cannot be Odia only because one listener has no name for Tagalog.
-  if (first && first.share > .7 && count > 2 && !SAARAS.has(first.code)) for (const [code, v] of votes) if (!fits(code, words)) votes.set(code, v * .25)
+  if (first && first.share > .7 && count > 2 && !SAARAS.has(first.code)) for (const [code, v] of votes) if (!fits(code, words) && !agreedBy.has(code)) votes.set(code, v * .25)
   // These two know Indian languages and English only, so they speak up only when the answer is already one of those.
   const best = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
   if (SAARAS.has(best)) {

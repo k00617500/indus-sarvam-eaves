@@ -6,6 +6,7 @@ import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { dayKey, type Attempt } from '../../src/core/data'
 import { topWords, trace } from '../../src/core/learn'
 import { calendar, calibration, curve, dayParts, evaluate, forecast, forgetting, hardest, lastDays, mixups } from '../../src/core/insights'
+import { fits } from '../../src/core/identify'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
 import { DotNumber } from '../../src/design/DotNumber'
@@ -53,7 +54,7 @@ export default function Progress() {
         {stat(app.data.saved.filter(x => x.lang === app.lang).length, 'Saved phrases', 'aqua', app.data.saved.filter(x => x.lang === app.lang).length / 20, `in ${language}`)}
       </Row>
       {!mine.length && <Card tone="soft"><T>Complete a lesson to see your recall rate and compare your weeks.</T></Card>}
-      <Insights attempts={mine} words={app.data.words[app.lang] ?? {}} estimates={Object.entries(app.data.skills).filter(([k]) => k.startsWith(app.lang + ':')).map(([, v]) => v.p)} due={app.dueCount} />
+      <Insights attempts={mine} words={Object.fromEntries(Object.entries(app.data.words[app.lang] ?? {}).filter(([w]) => fits(app.lang, w)))} estimates={Object.entries(app.data.skills).filter(([k]) => k.startsWith(app.lang + ':')).map(([, v]) => v.p)} due={app.dueCount} />
       <Card>
         <T kind="heading">By scene</T>
         {(() => {

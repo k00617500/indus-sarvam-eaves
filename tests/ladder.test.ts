@@ -45,3 +45,9 @@ it('does not call Tagalog words Odia because one listener does not know Tagalog'
   const out = await decideLanguage({ sarvam: { transcript: 'kumain na ako kanina pa kaya busog na ako', code: 'od-IN', sure: .95 }, second: null })
   expect(out[0]!.code).toBe('tl'); expect(fits('od-IN', 'ako')).toBe(false); expect(fits('od-IN', 'ନମସ୍କାର')).toBe(true)
 })
+it('keeps Indian languages typed or heard in Latin letters', async () => {
+  for (const [words, code] of [['mera naam rahul hai aur main dilli mein rehta hoon', 'hi-IN'], ['en peyar kumar naan chennaiyil vasikkiren', 'ta-IN'], ['naa peru ravi nenu hyderabad lo untanu', 'te-IN']] as const)
+    expect((await decideLanguage({ sarvam: { transcript: words, code, sure: .95 }, second: { transcript: words, languages: [{ code, confidence: .9 }] } }))[0]!.code).toBe(code)
+  const tl = 'Kumain ka na ba kanina? Saan po ang sakayan?'
+  expect((await decideLanguage({ sarvam: { transcript: 'କୁମାଇନ କା ନା', code: 'od-IN', sure: .95 }, second: { transcript: tl, languages: [{ code: 'tl', confidence: .9 }] } }))[0]!.code).toBe('tl')
+})
