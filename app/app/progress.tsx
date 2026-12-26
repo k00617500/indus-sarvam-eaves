@@ -1,7 +1,7 @@
 import { Avatar } from '../../src/features/Avatar'
 import { StreakCard } from '../../src/features/Streak'
 import { LearnedLine } from '../../src/features/Learned'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { Image, View } from 'react-native'
 import Svg, { Line, Path } from 'react-native-svg'
@@ -13,7 +13,9 @@ import { fits } from '../../src/core/identify'
 import { LANGUAGES } from '../../src/core/places'
 import { useTheme } from '../../src/design/theme'
 import { Bar, Button, Card, Check, Field, Grid, Note, Row, Screen, T, Tabs, useLayout } from '../../src/design/ui'
-import { canSaveImage, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
+import { canSaveImage, cardText, copyText, drawCard, saveImage, shareCard } from '../../src/platform/share'
+import { FIRST_ANIMAL } from '../../src/core/animals'
+import { portrait } from '../../src/features/Creature'
 import { MASTERED, useApp } from '../../src/state'
 
 const TABS = [['now', 'Overview', 'home'], ['when', 'Habits', 'calendar'], ['memory', 'Memory', 'zap'], ['model', 'Accuracy', 'target'], ['share', 'Share', 'share']] as const
@@ -31,10 +33,24 @@ export default function Progress() {
   const mine = app.data.attempts.filter(a => a.lang === app.lang)
   const solo = mine.filter(a => a.correct && !a.assisted).length
   const language = LANGUAGES[app.lang]
+  const now = new Date(), monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7))
+  const { avatar, animal } = app.data.profile
+  const [portraitSrc, setPortrait] = useState('')
+  useEffect(() => { if (tab === 'share' && !avatar) void portrait(animal ?? FIRST_ANIMAL).then(setPortrait, () => {}) }, [tab, avatar, animal])
   const facts = {
     title: title.trim() || `I am learning ${language}`,
-    lines: [`${app.introduced} phrases practiced`, `${solo} answers from memory`, `${app.mastered} phrases estimated as solid`, ...(withStreak && app.streak > 1 ? [`${app.streak} days in a row`] : [])],
+    stats: [[String(app.introduced), 'phrases practiced'], [String(solo), 'from memory'], [String(app.mastered), 'solid']] as [string, string][],
+    streak: withStreak ? app.streak : 0,
+    week: Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return withStreak && app.activeDays.has(dayKey(d.getTime())) }),
+    avatar: avatar || portraitSrc || undefined,
   }
+  // The picture is ready before Share is tapped, so sharing starts at once.
+  useEffect(() => {
+    if (tab !== 'share' || !canSaveImage || !app.introduced) return
+    let old = false
+    const wait = setTimeout(() => void drawCard(facts).then(i => { if (!old) setImage(i) }, () => setNote('Could not draw the card.')), 250)
+    return () => { old = true; clearTimeout(wait) }
+  }, [tab, facts.title, facts.avatar, withStreak, app.lang, app.introduced])
   /** `part` lights that share of the dots along the bottom. */
   const stat = (value: number, label: string, tone: 'rose' | 'blue' | 'aqua' | 'violet', part: number, sub: string) => <Card key={label} tone="base" style={{ flexGrow: 1, flexBasis: content >= 820 ? '22%' : '46%', minWidth: 0, minHeight: 142, padding: content < 420 ? 14 : 20, justifyContent: 'space-between' }}>
     <T kind="label" lines={1}>{label}</T>
@@ -44,7 +60,7 @@ export default function Progress() {
   </Card>
   const unaided = mine.filter(a => !a.assisted), memory = unaided.length ? Math.round(solo / unaided.length * 100) : 0
   const days = lastDays(mine, Date.now(), 14), active = days.filter(d => d.total).length, week = days.slice(7).reduce((n, d) => n + d.total, 0), before = days.slice(0, 7).reduce((n, d) => n + d.total, 0)
-  const share = `${facts.title}. ${facts.lines.join(', ')}. @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
+  const share = `${cardText(facts)} @SarvamAI @SarvamForDevs #SarvamYearEndHackathon`
   return (
     <Screen width={1080} title="Progress" lead={`${language}, counted from your own practice`}>
       <Tabs label="Kinds of analytics" options={TABS} value={tab} onChange={setTab} />
@@ -95,11 +111,10 @@ export default function Progress() {
         <T kind="small">Only the lines you see here go on it. Nothing is posted for you.</T>
         <Field label="Headline" value={title} onChangeText={t => { setTitle(t); setImage('') }} maxLength={60} placeholder={`I am learning ${language}`} />
         <Check label="Include my streak" checked={withStreak} onPress={() => { setWithStreak(!withStreak); setImage('') }} />
-        {canSaveImage && <Button icon="image" label="Preview card" onPress={() => void drawCard(facts).then(setImage, () => setNote('Could not draw the card.'))} />}
-        {image ? <Image source={{ uri: image }} accessibilityLabel={share} style={{ width: '100%', maxWidth: 360, aspectRatio: 0.8, alignSelf: 'center', borderRadius: 16 }} /> : null}
+        {image ? <Image source={{ uri: image }} accessibilityLabel={share} style={{ width: '100%', maxWidth: 360, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: 16 }} /> : null}
         <Row>
-          {image ? <Button kind="primary" icon="share" label="Share" onPress={() => void shareCard(facts, image).catch(() => setNote('Sharing was canceled.'))} /> : null}
-          {image ? <Button icon="download" label="Save image" onPress={() => void saveImage(image)} /> : null}
+          {image ? <Button kind="primary" icon="share" label="Share" onPress={() => void shareCard(facts, image).then(how => setNote(how === 'saved' ? 'This browser cannot hand the picture to another app, so it was saved. Add it to your story from your photos.' : how === 'shared' ? 'Shared.' : ''), () => setNote('Sharing did not work. Save the image instead.'))} /> : null}
+          {image ? <Button icon="download" label="Save for Instagram Story" onPress={() => void saveImage(image)} /> : null}
           <Button icon={canSaveImage ? 'copy' : 'share'} label={canSaveImage ? 'Copy post text' : 'Share post text'} onPress={() => void copyText(share).then(() => setNote(canSaveImage ? 'Copied.' : ''))} />
         </Row>
         <Note text={note} />

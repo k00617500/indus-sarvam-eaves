@@ -8,3 +8,4 @@ export function Portrait({ id, size }: { id: string; size: number }) {
 }
 export function Creature({ id, size }: { id: string; size: number; call?: number; onPress?: () => void }) { return <Portrait id={id} size={size} /> }
 export const usePortrait = (_?: string): string | undefined => undefined
+export const portrait = async (_: string) => ''

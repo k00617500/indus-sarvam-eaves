@@ -7,7 +7,7 @@ const FRONT = -.95
 const still = new Map<string, Promise<string>>()
 let studio: Promise<{ canvas: HTMLCanvasElement; scene: ReturnType<typeof import('./creatureScene').creature> }> | undefined
 /** A still picture of an animal. All of them share one drawing surface, because browsers allow only a few. */
-function portrait(id: string): Promise<string> {
+export function portrait(id: string): Promise<string> {
   const old = still.get(id)
   if (old) return old
   const made = (studio ??= import('./creatureScene').then(m => { const canvas = document.createElement('canvas'), scene = m.creature(canvas); scene.resize(220); return { canvas, scene } })).then(({ canvas, scene }) => {
