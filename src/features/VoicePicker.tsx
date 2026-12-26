@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { GENDERS, groupFor, kindOf, VOICES, voiceName, type Gender } from '../core/voices'
+import { GENDERS, groupFor, kindOf, VOICES, sampleLine, voiceName, type Gender } from '../core/voices'
 import { Glyph } from '../design/Glyph'
 import { useTheme } from '../design/theme'
 import { Button, Field, Note, Row, T } from '../design/ui'
+import { sampleOf } from '../platform/voiceSample'
 import { useApp } from '../state'
-import { playTrack, usePlayer } from './tracks'
+import { player, playTrack, usePlayer } from './tracks'
 import { speechOf } from './useSay'
 
 export function GenderFields() {
@@ -31,18 +32,24 @@ export function VoicePicker() {
   const [q, setQ] = useState('')
   const now = usePlayer()
   const list = (['man', 'woman'] as const).filter(k => group === 'all' || group === k).flatMap(k => VOICES[k].map(id => ({ id, kind: k }))).filter(v => v.id.includes(q.trim().toLowerCase()))
-  const hear = (id: string) => playTrack({ ...speechOf(`Hello, I’m ${voiceName(id)}. Let’s learn to speak together.`, 'en-IN', true, id), title: voiceName(id) })
+  const hear = (id: string) => {
+    if (now.track?.title === voiceName(id) && now.state === 'playing') return player.toggle()
+    const live = speechOf(sampleLine(id), 'en-IN', true, id)
+    // Samples come with the app, so they play at once and use no calls. Sarvam is asked only if one is missing.
+    void playTrack({ ...live, title: voiceName(id), load: async () => { const uri = await sampleOf(id); return uri ? { sound: { uri }, note: 'Sample, AI voice by Sarvam' } : live.load() } })
+  }
   return <View style={{ gap: 12 }}>
     <Row>{([['man', 'Male voices'], ['woman', 'Female voices'], ['all', 'All voices']] as const).map(([k, label]) => <Button key={k} label={label} selected={group === k} onPress={() => setGroup(k)} />)}</Row>
     <Field label="Search voices" value={q} onChangeText={setQ} />
     <View accessibilityRole="radiogroup" accessibilityLabel="Voices" style={{ borderRadius: 18, borderWidth: 1, borderColor: c.rim, overflow: 'hidden' }}>
       {list.map(({ id, kind }, i) => { const on = voice === id, playing = now.track?.title === voiceName(id) && now.state === 'playing'
+        const radio = <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.action : c.muted, backgroundColor: on ? c.action : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Glyph name="check" size={16} color="#111" />}</View>
         return <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: c.rim, backgroundColor: on ? '#22577A66' : c.panel }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Hear ${voiceName(id)}`} onPress={() => hear(id)}><Badge name={id} on={playing} /></Pressable>
-          <Pressable accessibilityRole="radio" aria-checked={on} accessibilityLabel={`Choose ${voiceName(id)}`} onPress={() => app.update(d => ({ profile: { ...d.profile, voice: on ? undefined : id } }))} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-            <View style={{ flex: 1 }}><T kind="strong">{voiceName(id)}</T><T kind="small">{kind === 'man' ? 'Male' : 'Female'} voice, 11 languages</T></View>
-            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.action : c.muted, backgroundColor: on ? c.action : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Glyph name="check" size={16} color="#111" />}</View>
-          </Pressable></View> })}
+          <Pressable accessibilityRole="radio" aria-checked={on} accessibilityLabel={`Choose ${voiceName(id)}`} onPress={() => { if (!on) hear(id); app.update(d => ({ profile: { ...d.profile, voice: on ? undefined : id } })) }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+            {radio}<View style={{ flex: 1 }}><T kind="strong">{voiceName(id)}</T><T kind="small">{kind === 'man' ? 'Male' : 'Female'} voice</T></View>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={playing ? `Pause ${voiceName(id)}` : `Hear a sample of ${voiceName(id)}`} onPress={() => hear(id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingRight: 8 }}>
+            <Badge name={id} on={playing} /><T kind="label">{playing ? 'Pause' : 'Hear sample'}</T></Pressable></View> })}
     </View>
     {!list.length && <Note text="No voice has that name." />}
     <T kind="small">Voices by Sarvam. They read Indian languages and English. Other languages use a male or female voice from Google to match.</T>

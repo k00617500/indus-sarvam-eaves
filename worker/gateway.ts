@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { nameOf } from '../src/core/languages'
 import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
-import { agreed } from '../src/core/consent'
+import { agreed, CONSENT_SECONDS } from '../src/core/consent'
 import { kindOf } from '../src/core/voices'
 import { hasGemini, hear, see, speak } from './gemini'
 import { requestFor } from './policy'
@@ -65,7 +65,7 @@ export function allowed(sample: string, pass: string | undefined, now = Date.now
   return !!secret() && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample, +until)))
 }
 /** One recording of up to 30 seconds with nothing added after the sound. */
-const plainWav = (b: Buffer) => cutWav(b, 30)?.length === 1 && b.readUInt32LE(40) === b.length - 44
+const plainWav = (b: Buffer) => cutWav(b, CONSENT_SECONDS)?.length === 1 && b.readUInt32LE(40) === b.length - 44
 const WAV = /^UklGR[A-Za-z0-9+/]+=*$/
 /** Speech in the person's own voice, by Sarvam voice cloning. The sample comes from their device each time and is not kept here. */
 async function ownVoice(d: Record<string, string>, key: string) {
@@ -223,7 +223,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (path === '/my-voice') return key ? Response.json(await ownVoice(data, key), { headers }) : fail(503, 'configuration')
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, google), { headers })
     if (path === '/text-to-speech' && !speaks(data.to!)) return google ? Response.json({ audios: [await speak(data.input!, data.to!, kindOf(data.voice) === 'man' ? 'Charon' : 'Kore')], by: 'gemini' }, { headers }) : fail(503, hasGemini() ? 'region' : 'configuration')
-    if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, path === '/world' && !(sarvamHears(data.from!) && sarvamHears(data.to!)), google), { headers })
+    if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, path === '/world' && !(sarvamHears(data.from!) && sarvamHears(data.to!)), google && path !== '/assist'), { headers })
     if (!key) return fail(503, 'configuration')
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })
     const upstream = await fetch('https://api.sarvam.ai' + task.path, {

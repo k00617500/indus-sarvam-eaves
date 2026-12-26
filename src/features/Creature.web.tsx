@@ -60,7 +60,7 @@ export function Creature({ id, size, call = 0, onPress }: { id: string; size: nu
     }).catch(() => { if (!gone) setFailed(true) })
     return () => { gone = true; end() }
   }, [size, reduced])
-  return failed ? <Portrait id={id} size={size} /> : <canvas ref={ref} role="img" aria-label={`${animalOf(id)?.name}. Drag to turn it.`} style={{ width: size, height: size, display: 'block', touchAction: 'pan-y', cursor: 'grab' }} />
+  return failed ? <Portrait id={id} size={size} /> : <canvas key={`${size}${reduced}`} ref={ref} role="img" aria-label={`${animalOf(id)?.name}. Drag to turn it.`} style={{ width: size, height: size, display: 'block', touchAction: 'pan-y', cursor: 'grab' }} />
 }
 
 /** The same still picture as an address, for places that draw their own images, such as the map. */

@@ -186,6 +186,7 @@ export default function Translate() {
           </Row></>}
       </Card>
     </View>
+    <T kind="small">Text goes to Sarvam or Google as you pause.</T>
     <Recent onOpen={h => { turn.current++; setClip(null); setTalk(false); setBusy(''); if (h.seconds !== undefined) { setFrom(h.lang); setTo(h.lang === 'en' ? app.lang : 'en'); setText(h.native.slice(0, 1000)); return }
       const source = h.from ?? 'en'
       known.current.set([source, h.lang, h.source.trim()].join('|'), { native: h.native, roman: h.roman, builtIn: false, lang: h.lang, from: source, source: h.source.trim() })

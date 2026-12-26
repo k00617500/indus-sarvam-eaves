@@ -63,7 +63,7 @@ export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolea
         <Button kind="primary" disabled={busy} label={busy ? 'Sending…' : ready.action.type === 'answer' ? 'Send my score' : rival.trim() ? 'Send the challenge' : 'Challenge everyone'} onPress={() => void send(ready.action.type === 'challenge' ? { ...ready.action, to: rival.trim(), days } : ready.action, ready.action.type === 'answer' ? 'Your score is in.' : 'Challenge sent.').then(ok => { if (ok) { setReady(undefined); setRival('') } })} />
         <Button label="Discard" disabled={busy} onPress={() => setReady(undefined)} />
       </Row>
-      <T kind="small">Shares your handle, the five phrases and your score. Scores come from each device and are not verified.</T>
+      <T kind="small">Shares your handle, the five phrases and your score.</T>
     </Card> : <Card>
       <T kind="heading">Play against someone</T>
       <T>Answer five {LANGUAGES[app.lang]} phrases, then send them to one person or to everyone. They see your score only after they play.</T>

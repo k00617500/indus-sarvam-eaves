@@ -87,7 +87,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
   const app = useApp()
   const c = useTheme()
   const climb = app.data.ladder[app.lang] ?? START
-  const [level, setLevel] = useState(start ? climb.level : 0)
+  const [level, setLevel] = useState(start && makeLevel(app.lang, climb.level).length ? climb.level : 0)
   const [end, setEnd] = useState<Run & { level: number; gained: number; open: boolean }>()
   const [tier, setTier] = useState(tierOf(climb.level))
   const [how, setHow] = useState(false)
@@ -98,7 +98,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
     app.update(d => ({ ladder: { ...d.ladder, [app.lang]: { level: next.level, xp: next.xp, stars: next.stars } } }))
     setEnd({ ...r, level, gained: next.gained, open: next.level > climb.level }); setLevel(0); setTier(tierOf(next.level)); setCall(n => n + 1)
   }
-  if (level) return <Play key={`${level}-${app.lang}`} lang={app.lang} level={level} onEnd={finish} onQuit={() => setLevel(0)} />
+  if (level && enough) return <Play key={`${level}-${app.lang}`} lang={app.lang} level={level} onEnd={finish} onQuit={() => setLevel(0)} />
   if (end) return <Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
     {app.data.profile.animal && <Creature id={app.data.profile.animal} size={180} call={call} />}
     <T kind="title" center>{end.hearts > 0 ? `Level ${end.level} complete` : 'Out of hearts'}</T>
@@ -119,7 +119,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
       <Button kind="plain" icon={how ? 'chevron-up' : 'help-circle'} label="How scoring works" onPress={() => setHow(!how)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
       {how && <View style={{ gap: 8 }}>{[
         ['A right answer', 'Tier 1 gives 10, tier 2 gives 20, tier 3 gives 30 and tier 4 gives 40.'], ['Speed', 'Up to 5 more. The sooner you answer, the more you get.'], ['In a row', '2 more for each right answer in a row, up to 10.'],
-        ['Hearts and stars', 'You have three hearts. A wrong or late answer costs one. Hearts left at the end become stars.'], ['Playing again', 'You earn points again only when you beat your old stars, so nobody climbs by repeating level 1.'], ['Leaderboard', 'Your points from every language, sent only when you tap. Scores come from each device and are not verified.'],
+        ['Hearts and stars', 'You have three hearts. A wrong or late answer costs one. Hearts left at the end become stars.'], ['Playing again', 'You earn points again only when you beat your old stars, so nobody climbs by repeating level 1.'], ['Leaderboard', 'Your points from every language, sent only when you tap.'],
       ].map(([a, b]) => <View key={a} style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 8 }}><T kind="label">{a}</T><T kind="small">{b}</T></View>)}</View>}
     </Card>
     <Card style={{ gap: 16 }}>

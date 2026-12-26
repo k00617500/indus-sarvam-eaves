@@ -24,7 +24,7 @@ export const starsFor = (hearts: number) => Math.max(0, Math.min(3, hearts))
 /** A small steady random source, so two people on the same seed get the same questions. */
 export function dice(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296 } }
 const mix = <X,>(list: readonly X[], random: () => number) => list.map(v => [random(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1])
-export const plain = (s: string) => s.normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
+export const plain = (s: string) => s.replace(/[đĐ]/g, 'd').normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
 
 export function makeLevel(lang: Lang, level: number, random: () => number = Math.random): Question[] {
   const pack = PACKS[lang] ?? {}, all = PHRASES.filter(p => pack[p.id])

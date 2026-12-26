@@ -59,7 +59,7 @@ it('copies a voice only after that same recording said the permission sentence',
 it('needs most of the permission sentence, in order', () => {
   expect(agreed(CONSENT)).toBe(true)
   expect(agreed('I am the owner of this voice and I agree that leaves may make an AI copy of it I will use it to hear my own translation and I can delete it whenever I want')).toBe(true)
-  for (const x of ['', 'I agree', 'I do not know this voice', CONSENT.split(' ').reverse().join(' ')]) expect(agreed(x)).toBe(false)
+  for (const x of ['', 'I agree', 'I do not know this voice', CONSENT.replace('I am the', 'I am not the'), CONSENT.replace('I agree', 'I do not agree'), CONSENT.replace('I agree', 'I don’t agree'), CONSENT + ' And here is somebody else talking about the weather in the city today.', 'Here is somebody else talking about the weather in the city. ' + CONSENT, CONSENT.split(' ').reverse().join(' ')]) expect(agreed(x)).toBe(false)
 })
 it('has only real phrase ids and complete signs in the offline guide', () => {
   const ids = new Set(PHRASES.map(p => p.id))

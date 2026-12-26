@@ -1,3 +1,4 @@
+import { onWipe } from '../../src/core/wipe'
 import { useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { ScrollView, TextInput, View } from 'react-native'
@@ -22,6 +23,7 @@ import { useApp } from '../../src/state'
 interface Line { id: number; me: boolean; text: string; bad?: boolean; /** Shown under the words. */ show?: { lang: string; words: string; from: string } | { scene: Scene } | { page: string; href: Href } }
 /** Kept while the app is open, so leaving the page and coming back does not lose the talk. Nothing is saved. */
 let talk: Line[] = []
+onWipe(() => { talk = [] })
 
 const QUICK: [Icon, string][] = [['zap', 'Quiz me'], ['repeat', 'How do you say “How much is this?” in Tamil'], ['camera', 'Open scan'], ['mic', 'Open listen'], ['shopping-bag', 'Useful market phrases'], ['map-pin', 'Where is India Gate?'], ['bar-chart-2', 'What should I practice next?'], ['heart', 'Tell me a polite way to refuse food in India']]
 

@@ -8,6 +8,7 @@ export type Gender = keyof typeof GENDERS
 export const isGender = (g: unknown): g is Gender => typeof g === 'string' && Object.hasOwn(GENDERS, g)
 export const kindOf = (voice?: string) => (['man', 'woman'] as const).find(k => VOICES[k].includes(voice ?? ''))
 export const isVoice = (v: unknown): v is string => typeof v === 'string' && !!kindOf(v)
+export const sampleLine = (v: string) => `Hello, I’m ${voiceName(v)}. Namaste! Let’s learn to speak together.`
 export const voiceName = (v: string) => v[0]!.toUpperCase() + v.slice(1)
 /** A man sees the male voices first and a woman the female ones. Everyone else starts with all of them. */
 export const groupFor = (g?: Gender): 'man' | 'woman' | 'all' => (g === 'man' || g === 'woman' ? g : 'all')

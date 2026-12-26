@@ -6,6 +6,7 @@ import { BKT, believe, countWords, pickScene, streak, trace, type Hearing } from
 import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
 import { setVoice } from './core/voices'
+import { wiped } from './core/wipe'
 import { sampleData } from './core/sample'
 import { forgetOwn } from './features/myVoice'
 import { player } from './features/tracks'
@@ -107,7 +108,7 @@ function useStore() {
         words: isLang(actual) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
-    async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); forgetOwn(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>

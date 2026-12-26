@@ -23,7 +23,7 @@ const STEPS = [
   ['The world speaks. Now you can, too.', 'Eaves helps you hear, understand and speak the language around you.'],
   ['Make your profile', 'Pick an animal with a famous voice, or use your own photo. You can change it later.'],
   ['How do you identify?', 'Optional. We use it only to sort the voices you can choose from.'],
-  ['Choose your voice', 'This voice reads translations and phrases aloud. Tap the badge to hear it, tap the name to choose it.'],
+  ['Choose your voice', 'This voice reads translations and phrases aloud. Listen to the samples, then choose the one you like.'],
   ['Your languages', 'Select as many as you like. You can change these later.'],
   ['What brings you to Eaves?', 'Pick any. This changes which scenes come first.'],
   ['Where are you exploring?', 'This only suggests a language. People anywhere speak many.'],

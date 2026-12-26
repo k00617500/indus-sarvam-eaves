@@ -11,6 +11,8 @@ const watching = new Set<() => void>()
 const tell = () => watching.forEach(f => f())
 export const loadOwn = () => loadItem('voice').then(raw => {
   try { const v = raw ? JSON.parse(raw) as Own : null; own = v && typeof v.sample === 'string' && typeof v.pass === 'string' && !('consent' in v) ? v : null } catch { own = null }
+  // A recording from an older version cannot be used any more, so it does not stay behind.
+  if (raw && !own) void dropItem('voice')
   ready = true; tell()
 }, () => { ready = true })
 export const useOwn = () => useSyncExternalStore(f => { watching.add(f); if (!ready) void loadOwn(); return () => watching.delete(f) }, () => own, () => own)

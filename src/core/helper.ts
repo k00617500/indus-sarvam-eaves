@@ -26,7 +26,7 @@ export function understand(text: string): (Step & { reply: string }) | undefined
   const tr = /^(?:translate|how (?:do|would) (?:you|i) say|say)\s+["“']?(.+?)["”']?\s+(?:in|into|to)\s+([\p{L} ]+)$/iu.exec(raw.replace(/[?!.]+$/, ''))
   if (tr) { const code = codeOf(tr[2]!); if (code) return say(`Here it is in ${tr[2]!.trim()}.`, 'translate', `${code}|${tr[1]}`) }
   const learn = /^(?:i want to learn|teach me|switch to|learn)\s+([\p{L} ]+)$/iu.exec(t)
-  if (learn) { const code = codeOf(learn[1]!); if (code) return say(`You are now learning ${learn[1]!.trim().replace(/^./, l => l.toUpperCase())}.`, 'learn', code) }
+  if (learn) { const code = codeOf(learn[1]!); if (code && Object.hasOwn(LANGUAGES, code)) return say(`You are now learning ${learn[1]!.trim().replace(/^./, l => l.toUpperCase())}.`, 'learn', code) }
   if (/\b(challenge|next level|play a level|quiz me|test me)\b/.test(t) && t.length < 60) return say('Starting your next level. Good luck.', 'challenge')
   const where = /^(?:where is|find|show me|take me to|show)\s+(.+?)(?: on the map)?$/.exec(t)
   if (where && /on the map|where is/.test(t)) return say('Looking for it on the map.', 'find', where[1]!)

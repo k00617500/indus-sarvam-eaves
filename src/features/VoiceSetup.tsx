@@ -55,7 +55,7 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
     </Card>
     {yes && <Card>
       <T kind="heading">2. Say that you agree</T>
-      <T kind="small">Read this out loud in your normal voice. This one recording is both your permission and your voice sample, so nobody else can agree for you.</T>
+      <T kind="small">Read this out loud in your normal voice. This one recording is both your permission and your voice sample.</T>
       <T style={{ fontSize: 22, lineHeight: 33 }}>{CONSENT}</T>
       <Recorder small clip={sample} onClip={setSample} limit={MOST} busy={busy} />
       {short && <Note bad text="That was a bit short. Record again and read the whole sentence." />}

@@ -77,6 +77,6 @@ export function PinMap({ pin, onPin, places = [], focus, onPlace, top, card }: M
     {live && <T kind="label" color={c.blue}>{fix ? 'GPS active · ' + pinLabel(fix) : 'Finding your location…'}</T>}
     {pin && <T kind="strong">Pinned · {countryAt(pin) ?? 'Approximate location'} · {pinLabel(pin)}</T>}
     <Note text={error} bad />
-    <T kind="small">Tap to pin anywhere. Live GPS stays on this screen. Posts include only the pin you choose, rounded to 0.1°. Borders are approximate.</T>
+    <T kind="small">Tap to pin anywhere. Live GPS stays on this screen. Posts include only the pin you choose, rounded to 0.1°.</T>
   </View>
 }

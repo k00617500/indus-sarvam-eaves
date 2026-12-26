@@ -77,7 +77,7 @@ export default function Listen() {
       const parts = mixed ? split : await pieces(native)
       let english = code === 'en' ? native : heard.gemini?.english?.trim() ?? ''
       const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
-      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.gemini?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own ? 'Sarvam Saaras' : heard.gemini ? 'Google Gemini' : 'Sarvam Saaras, which does not know this language, so the spelling may be off' })
+      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.gemini?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own ? 'Sarvam Saaras' : heard.gemini ? 'Google Gemini' : 'Sarvam Saaras' })
       show(english)
       setSettled(told !== 'auto')
       if (!english) { setBusy('Translating…'); english = await translate(native, sarvamCode(code), 'en-IN').catch(() => ''); if (!fresh()) return; show(english) }
@@ -151,7 +151,7 @@ export default function Listen() {
     <Recent only="clips" onOpen={open} />
     <Columns side={<Card style={{ flexGrow: 1 }}>
       <T kind="heading">{terms.length ? 'Worth learning from that' : 'Heard most around you'}</T>
-      {terms.length ? <><T kind="small">Picked by AI. Check before relying on them.</T>{terms.map(t => <PhraseRow key={t.native} {...t} saved={isSaved(t)} onSave={() => save(t)} onHear={() => void say(t.native, result!.code)} />)}</>
+      {terms.length ? <>{terms.map(t => <PhraseRow key={t.native} {...t} saved={isSaved(t)} onSave={() => save(t)} onHear={() => void say(t.native, result!.code)} />)}</>
         : top.length ? <><T kind="small">Counted on this device from your {LANGUAGES[app.lang]} recordings.</T><Row>{top.map(([w, n]) => <T key={w}>{w} <T kind="small">×{n}</T></T>)}</Row></> : <T kind="small">Words that come up often in your recordings are counted here, on this device.</T>}
     </Card>}>
       <Card style={{ flexGrow: 1 }}>

@@ -58,7 +58,7 @@ if (window.self === window.top && 'serviceWorker' in navigator) navigator.servic
 })\n`)
 // The reader, its language files and the hand tracker are large, so they are cached only once used.
 const files = walk(output).map(f => relative(output, f).replaceAll('\\', '/'))
-  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('hands/') && !['sw.js', 'metadata.json'].includes(f))
+  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('hands/') && !f.startsWith('voices/') && !['sw.js', 'metadata.json'].includes(f))
 const version = createHash('sha256').update(files.map(f => f + createHash('sha1').update(readFileSync(join(output, f))).digest('hex')).join()).digest('hex').slice(0, 10)
 writeFileSync(join(output, 'sw.js'), `const CACHE = 'eaves-${version}', OCR = 'eaves-ocr-1', HANDS = 'eaves-hands-1.5.0', BASE = '${base}/'
 const FILES = ${JSON.stringify([`${base}/`, ...files.map(f => `${base}/${f}`)])}

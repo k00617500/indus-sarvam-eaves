@@ -110,7 +110,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
       <Card>{me}
         <Row style={{ justifyContent: 'space-between' }}><T>{score.xp} points · {score.level} levels · {score.streak} day streak</T><Button kind="primary" sent={sent === 'score' ? 'Sent' : undefined} label="Put my score on the board" disabled={busy} onPress={share} /></Row>
         {!score.xp && <Button icon="zap" label="Play a level to earn points" onPress={() => router.push('/app/challenges')} />}
-        <T kind="small">Shares your handle, animal, points, levels, answers and streak. Scores come from each device and are not verified.</T><Note text={note} /></Card>
+        <T kind="small">Shares your handle, animal, points, levels, answers and streak.</T><Note text={note} /></Card>
       {feed && !feed.board.length && <T kind="small" center>No scores yet. Be the first.</T>}
       <View>{feed?.board.map((s, i) => <View key={s.by} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 64, borderBottomWidth: 1, borderColor: c.line, paddingHorizontal: 10, backgroundColor: s.mine ? c.tint : 'transparent', borderRadius: s.mine ? 12 : 0 }}>
         <T kind="strong" color={i < 3 ? c.action : c.muted} style={{ width: 28 }}>{i + 1}</T>{face(s, 42)}
