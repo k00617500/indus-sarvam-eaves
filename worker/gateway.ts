@@ -190,6 +190,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   } catch { return fail(400, 'input') }
   if (!task && !clip) return fail(400, 'input')
   if (path === '/my-voice' && !allowed(data.sample!, data.voice ?? '', data.pass)) return fail(403, 'consent')
+  if (clip && !google && hasGemini() && !(key && sarvamHears(clip.lang))) return fail(503, 'region')
   const ip = request.headers.get('x-real-ip') ?? 'local'
   const visitor = createHash('sha256').update((process.env.SARVAM_KEY || process.env.SARVAM_API_KEY || key || 'eaves') + ':' + ip).digest('hex').slice(0, 32)
   try {
@@ -197,7 +198,6 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (quota !== 'ok') return fail(429, quota)
   } catch { return fail(503, 'counter') }
   try {
-    if (clip && !google && hasGemini() && !(key && sarvamHears(clip.lang))) return fail(503, 'region')
     if (clip) return Response.json(await listen(clip, key, google), { headers })
     if (!task) return fail(400, 'input')
     if (path === '/enrol') {

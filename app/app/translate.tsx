@@ -126,6 +126,7 @@ export default function Translate() {
     if (matches) swap(); else if (error) waiting.current = false
   }, [out, error])
   const swap = () => {
+    if (busy.startsWith('Writing')) return // The words being written down still belong to the present languages.
     if (text.trim().length > 1 && !matches) { waiting.current = true; if (!busy) setAgain(n => n + 1); return }
     waiting.current = false
     const was = matches ? out!.native : ''
