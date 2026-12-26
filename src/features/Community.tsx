@@ -111,8 +111,8 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   if (tab === 'duels') return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
     <Tabs label="challenge sections" tabs={[['today', 'Today'], ['levels', 'Levels'], ['friends', `Against others${feed?.duels?.some(d => d.forMe && !d.played && !d.over) ? ' •' : ''}`]] as const} open={part} onOpen={setPart} />
     {part === 'today' && <><Today onDaily={() => setDaily(true)} />
-      <Daily start={daily} onStart={() => setDaily(true)} onEnd={() => setDaily(false)} onShare={share} sharing={busy} /></>}
-    {part === 'levels' && <Ladder onShare={share} sharing={busy} start={play === '1'} />}
+      <Daily start={daily} onStart={() => setDaily(true)} onEnd={() => setDaily(false)} onShare={share} sharing={busy} note={note} /></>}
+    {part === 'levels' && <Ladder onShare={share} sharing={busy} note={note} start={play === '1'} />}
     {part === 'friends' && <>{(!handle || naming) && <Card>{me}</Card>}
       <Challenges duels={feed?.duels} busy={busy} send={send} /></>}
     <Note text={note} />

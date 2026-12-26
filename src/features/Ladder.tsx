@@ -120,7 +120,7 @@ function Trail({ from, climb, enough, onPick }: { from: number; climb: Climb; en
   </View>
 }
 
-export function Ladder({ onShare, sharing, start }: { onShare: () => void; sharing: boolean; start?: boolean }) {
+export function Ladder({ onShare, sharing, note, start }: { onShare: () => void; sharing: boolean; note?: string; start?: boolean }) {
   const app = useApp()
   const c = useTheme()
   const climb = app.data.ladder[app.lang] ?? START
@@ -147,6 +147,7 @@ export function Ladder({ onShare, sharing, start }: { onShare: () => void; shari
       {end.gained > 0 && <Button icon="award" label={sharing ? 'Sending…' : 'Put it on the leaderboard'} disabled={sharing} onPress={onShare} />}
       <Button label="All levels" onPress={() => setEnd(undefined)} />
     </Row>
+    <Note text={note ?? ''} />
   </Card></Stage>
   const from = tier * 10 + 1
   return <>

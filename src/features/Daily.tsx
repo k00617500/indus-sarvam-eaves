@@ -6,7 +6,7 @@ import { FIRST_ANIMAL } from '../core/animals'
 import { LANGUAGES } from '../core/places'
 import { PACKS } from '../content/phrases'
 import { useTheme } from '../design/theme'
-import { Button, Card, Row, T } from '../design/ui'
+import { Button, Card, Row, T, Note } from '../design/ui'
 import { useApp } from '../state'
 import { Creature } from './Creature'
 import { Play, type Run } from './Ladder'
@@ -14,7 +14,7 @@ import { Stage } from './Stage'
 
 const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 /** The same questions for everyone learning this language today. The first finished try counts. */
-export function Daily({ start, onStart, onEnd, onShare, sharing }: { start: boolean; onStart: () => void; onEnd: () => void; onShare: () => void; sharing: boolean }) {
+export function Daily({ start, onStart, onEnd, onShare, sharing, note }: { start: boolean; onStart: () => void; onEnd: () => void; onShare: () => void; sharing: boolean; note?: string }) {
   const app = useApp()
   const c = useTheme()
   const [end, setEnd] = useState<Run>()
@@ -31,6 +31,7 @@ export function Daily({ start, onStart, onEnd, onShare, sharing }: { start: bool
     <T kind="title" center>{end.right === end.total ? 'Perfect day' : end.right * 2 >= end.total ? 'Well played' : 'Good try'}</T>
     <T center>{end.right} of {end.total} right · {best === end.score ? `${end.score} points for this week` : 'your first try of the day is the one that counts'}</T>
     <Row style={{ justifyContent: 'center' }}><Button kind="primary" icon="award" label={sharing ? 'Sending…' : 'Enter the tournament'} disabled={sharing} onPress={onShare} /><Button label="Done" onPress={() => { setEnd(undefined); onEnd() }} /></Row>
+    <Note text={note ?? ''} />
   </Card></Stage>
   return <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderColor: best === undefined ? c.action : c.rim }}>
     <Creature id={animal} size={112} call={call} onPress={() => setCall(call + 1)} />

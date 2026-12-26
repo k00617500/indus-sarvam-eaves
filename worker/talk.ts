@@ -2,10 +2,10 @@ import { unkind } from './kind'
 /** Friends and messages between them. Pure, so it can be tested; storage is in api/talk.ts. */
 export interface Line { id: string; owner: string; text: string; at: number; /** When it was taken out of sight. The week for a report counts from here. */ gone?: number }
 export interface Person { handle: string; face: string; friends: string[]; /** Requests this person said no to, so they are not asked again for a month. */ no?: { from: string; at: number }[]; asks: { from: string; at: number }[]; blocked: string[]; /** Times a message was refused for its words. */ strikes: number[]; mutedUntil?: number; at: number }
-export interface Complaint { by: string; about: string; at: number; lines: Line[] }
+export interface Complaint { by: string; about: string; at: number; lines: Line[] ; from?: string }
 /** The public rooms. Anyone may read them; writing needs a handle and the same age tick as friends. */
 export const ROOMS = [['lobby', 'Everyone'], ['help', 'Ask for help'], ['practice', 'Practise together'], ['places', 'Places and food']] as const
-export interface Shout extends Line { handle: string; face: string; /** Who reported it. At three it is hidden from all. */ flags?: string[] }
+export interface Shout extends Line { handle: string; face: string; /** Who reported it. */ flags?: string[]; /** The addresses the reports came from. From three it is hidden from all, so made-up identities on one connection count once. */ froms?: string[] }
 const ROOM_DAYS = 14, ROOM_LINES = 100, HIDE_AT = 3
 export interface Talk { rooms?: Record<string, Shout[]>; people: Record<string, Person>; chats: Record<string, Line[]>; complaints: Complaint[]; /** Lines taken back or left behind, kept a week so they can still be reported. Nobody sees them again. */ removed?: Record<string, Line[]>; /** When, who, from which address, and 1 for getting away from someone. */ writes: [number, string, string?, 1?][] }
 export const EMPTY_TALK: Talk = { people: {}, chats: {}, complaints: [], writes: [] }
@@ -96,11 +96,11 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: Asker, n
     if (!post || (a.type === 'unpost') !== (post.owner === owner)) return 'gone'
     if (a.type === 'unpost') { t.rooms[room] = posts.filter(x => x !== post); return t }
     if (post.flags?.includes(owner)) return old
-    const flags = [...(post.flags ?? []), owner]
-    t.rooms[room] = posts.map(x => (x === post ? { ...x, flags } : x))
-    t.complaints = [...t.complaints, { by: owner, about: post.owner, at: now, lines: [{ id: post.id, owner: post.owner, text: post.text, at: post.at }] }].slice(-500)
+    const flags = [...(post.flags ?? []), owner], froms = [...new Set([...(post.froms ?? []), from])]
+    t.rooms[room] = posts.map(x => (x === post ? { ...x, flags, froms } : x))
+    t.complaints = [...t.complaints, { by: owner, from, about: post.owner, at: now, lines: [{ id: post.id, owner: post.owner, text: post.text, at: post.at }] }].slice(-500)
     // Three different people in a week, whether about one message or several, pause the writer.
-    if (t.people[post.owner] && new Set(t.complaints.filter(x => x.about === post.owner).map(x => x.by)).size >= HIDE_AT) edit(post.owner, { mutedUntil: now + DAY })
+    if (t.people[post.owner] && new Set(t.complaints.filter(x => x.about === post.owner).map(x => x.from ?? x.by)).size >= HIDE_AT) edit(post.owner, { mutedUntil: now + DAY })
     return t
   }
   if (!other) return a.type === 'ask' ? 'nobody' : a.type === 'say' ? 'not-friends' : 'gone'
@@ -182,7 +182,7 @@ export function viewRooms(t: Talk, owner: string, now: number, tag: Tag) {
   const me = t.people[owner]
   return {
     joined: !!me?.at, muted: (me?.mutedUntil ?? 0) > now ? me!.mutedUntil! : 0,
-    rooms: ROOMS.map(([id, name]) => ({ id, name, lines: (t.rooms?.[id] ?? []).filter(l => now - l.at < ROOM_DAYS * DAY && (l.flags?.length ?? 0) < HIDE_AT && !l.flags?.includes(owner) && !me?.blocked.includes(l.owner))
+    rooms: ROOMS.map(([id, name]) => ({ id, name, lines: (t.rooms?.[id] ?? []).filter(l => now - l.at < ROOM_DAYS * DAY && (l.froms?.length ?? 0) < HIDE_AT && !l.flags?.includes(owner) && !me?.blocked.includes(l.owner))
       .map(l => ({ id: l.id, by: tag(owner, l.owner), handle: l.handle, face: l.face, mine: !!owner && l.owner === owner, text: l.text, at: l.at })) })),
   }
 }

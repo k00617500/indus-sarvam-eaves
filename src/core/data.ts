@@ -1,3 +1,4 @@
+import { LEVELS } from './ladder'
 import { isGender, isVoice, type Gender } from './voices'
 import type { Term } from '../providers/sarvam'
 import type { Said, Scene } from '../content/phrases'
@@ -141,7 +142,7 @@ export function parseData(json: string | null): Data | null {
     coach: validCoach(d.coach), taught: d.taught.filter(t => texts(t, ['from', 'to', 'source', 'native']) && num(t.at, 0, 1e15)).slice(-300),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
     signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$|^p:[a-z0-9-]{2,30}$/.test(s)))],
-    ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, 40) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),
+    ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, LEVELS) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),
     floater: num(d.floater.x, 0, 1) && num(d.floater.y, 0, 1) ? { x: d.floater.x, y: d.floater.y, hidden: d.floater.hidden === true } : EMPTY.floater,
     days: pick(Object.fromEntries(Object.entries(d.days).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).slice(-400)), v => isObject(v) && num(v.xp, 0, 1e5) && Array.isArray(v.done) && v.done.every(x => typeof x === 'string') && (v.best === undefined || num(v.best, 0, 1e5))),
     seen: pick<number>(d.seen, v => num(v, 0, 1e15)), hidden: d.hidden.filter(h => typeof h === 'string' && h.length <= 24).slice(-500),

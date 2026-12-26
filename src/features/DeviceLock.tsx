@@ -92,7 +92,11 @@ function Pad({ step, set, retry }: { step: Step; set: (s: Step) => void; retry: 
   const latest = useRef(press); latest.current = press
   useEffect(() => { carried = ''; return onKeys(key => latest.current(key)) }, [])
 
-  async function restart() { await app.erase(); await clearPin(); stayOpen(false); await saveItem('attempts', '{"count":0,"until":0}'); router.replace('/start'); retry() }
+  async function restart() {
+    // In a demo, starting over only resets the demo. Nothing of the person's own is touched.
+    if (demoAccount()) return app.erase()
+    await app.erase(); await clearPin(); stayOpen(false); await saveItem('attempts', '{"count":0,"until":0}'); router.replace('/start'); retry()
+  }
   if (step === 'checking') return <View style={{ flex: 1, backgroundColor: c.bg }} />
   const name = app.data.profile.name, side = small ? 58 : 72
   return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
