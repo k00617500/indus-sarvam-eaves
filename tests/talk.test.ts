@@ -109,3 +109,19 @@ it('keeps a blocked person away in Community too, and lets replies be reported a
   expect(view(['D', 'E', 'F'].reduce((x, w, i) => hi(x, w, { type: 'report', id, reply }, 5 + i) as Feed, g), 'Z').posts[0]!.replies).toEqual([])
   expect(hi(EMPTY_FEED, 'A', { type: 'post', text: 'ok', language: 'you bitch' }, 1)).toBe('harsh')
 })
+
+it('lets a person be reported after they removed, blocked or left first', () => {
+  const said = run(friends(), 'ana', { type: 'say', to: 'ben', text: 'something bad' })
+  for (const a of [{ type: 'unfriend', to: 'ben' }, { type: 'block', to: 'ben' }, { type: 'leave' }]) {
+    const t = run(said, 'ana', a), past = viewTalk(t, 'B', clock, tag).past
+    expect(past).toHaveLength(1)
+    const done = run(t, 'ben', { type: 'report', to: 'ana' })
+    expect(done.complaints[0]!.lines[0]!.text).toBe('something bad')
+    expect(viewTalk(done, 'B', clock, tag).past).toEqual([])
+  }
+})
+it('keeps a blocked person out of sight and out of challenges after a new handle', () => {
+  const f = apply(EMPTY_FEED, { type: 'post', handle: 'new_name', text: 'hello' }, 'B', 'v', 1) as Feed
+  expect(view(f, 'A', 2, ['B']).posts).toEqual([])
+  expect(view(f, 'A', 2).posts).toHaveLength(1)
+})

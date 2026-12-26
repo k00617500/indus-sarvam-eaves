@@ -121,7 +121,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   }
   if (a.type === 'answer') {
     const duel = next.duels!.find(d => d.id === a.id), score = count(a.score, 5)
-    if (!duel) return 'gone'
+    if (!duel || shut(duel.owner, owner)) return 'gone'
     if (score === null) return 'score'
     if (now > endOf(duel)) return 'ended'
     if (duel.owner === owner || (duel.toOwner && duel.toOwner !== owner)) return 'not-yours'
@@ -134,22 +134,22 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
 }
 
 /** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
-export function view(feed: Feed, owner: string, now = Date.now()) {
+export function view(feed: Feed, owner: string, now = Date.now(), blocked: readonly string[] = []) {
   const face = (o: string) => feed.faces?.[o] ?? ''
   return {
-    posts: feed.posts.filter(p => p.reports.length < 3).slice(0, 100).map(p => ({
+    posts: feed.posts.filter(p => p.reports.length < 3 && !blocked.includes(p.owner)).slice(0, 100).map(p => ({
       id: p.id, by: p.by, face: face(p.owner), text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
       likes: p.likes.length, liked: p.likes.includes(owner), reposts: p.reposts.length, reposted: p.reposts.includes(owner),
-      replies: p.replies.filter(r => (r.reports?.length ?? 0) < 3).map(r => ({ id: r.id, mine: r.owner === owner, by: r.by, face: face(r.owner), text: r.text, at: r.at })),
+      replies: p.replies.filter(r => (r.reports?.length ?? 0) < 3 && !blocked.includes(r.owner)).map(r => ({ id: r.id, mine: r.owner === owner, by: r.by, face: face(r.owner), text: r.text, at: r.at })),
     })),
     // The score to beat stays hidden until this person has played.
-    duels: (feed.duels ?? []).filter(d => !d.toOwner || d.owner === owner || d.toOwner === owner).slice(0, 50).map(d => {
+    duels: (feed.duels ?? []).filter(d => !blocked.includes(d.owner) && (!d.toOwner || d.owner === owner || d.toOwner === owner)).slice(0, 50).map(d => {
       const mine = d.owner === owner, played = d.answers.some(x => x.owner === owner)
       return { id: d.id, by: d.by, face: face(d.owner), to: d.to, lang: d.lang, ids: d.ids, at: d.at, ends: endOf(d), over: now > endOf(d), mine, forMe: d.toOwner === owner, played, score: mine || played || now > endOf(d) ? d.score : null,
         answers: mine || played || now > endOf(d) ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
     }),
     /** The tournament, by points earned since Monday. Monday starts earlier in the east, so each line names its week and the app shows the reader's own. */
-    week: feed.board.filter(s => s.points && s.week && now - Date.parse(s.week) < 7.6 * DAY).sort((x, y) => y.points! - x.points! || x.at - y.at).slice(0, 100).map(s => ({ week: s.week!, by: s.by, face: face(s.owner), points: s.points!, streak: s.streak, mine: s.owner === owner })),
+    week: feed.board.filter(s => s.points && s.week && now - Date.parse(s.week) < 7.6 * DAY).sort((x, y) => y.week!.localeCompare(x.week!) || y.points! - x.points! || x.at - y.at).filter((s, i, all) => i - all.findIndex(q => q.week === s.week) < 50).map(s => ({ week: s.week!, by: s.by, face: face(s.owner), points: s.points!, streak: s.streak, mine: s.owner === owner })),
     board: feed.board.slice(0, 50).map(s => ({ by: s.by, face: face(s.owner), xp: s.xp ?? 0, level: s.level ?? 0, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
   }
 }

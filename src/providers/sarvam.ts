@@ -87,7 +87,7 @@ export const isRough = (text: string) => rough.has(text)
 export const translate = (input: string, from: string, to: string) => {
   const data = { input: input.slice(0,1000), from, to }
   const direct = (from === 'auto' || from === 'en-IN' || canTranslate(from)) && (to === 'en-IN' || canTranslate(to))
-  const reply = direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text) : post<{translation:string; sure?:number}>('/world', data).then(o => { if (o.sure !== undefined && o.sure < .6) rough.add(o.translation); return o.translation })
+  const reply = direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text) : post<{translation:string; sure?:number}>('/world', data).then(o => { if ((o.sure ?? 0) < .6) rough.add(o.translation); return o.translation })
   return reply.then(out => {
     // An unchanged sentence is not a translation, so it is never shown as one.
     if (!out?.trim() || (from !== to && out.trim().toLowerCase() === data.input.trim().toLowerCase()))

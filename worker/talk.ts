@@ -29,19 +29,22 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: Asker, n
     const muted = t.people[owner]!.mutedUntil ?? 0
     delete t.people[owner]
     if (muted > now) t.people[owner] = { handle: '', face: '', friends: [], asks: [], blocked: [], strikes: [], mutedUntil: muted, at: 0 }
-    for (const all of [t.chats, t.removed!]) for (const k of Object.keys(all)) if (k.split('.').includes(owner)) delete all[k]
+    // What was written stays reportable for its week, so leaving first is no way out.
+    for (const k of Object.keys(t.chats)) if (k.split('.').includes(owner)) { t.removed![k] = [...(t.removed![k] ?? []), ...t.chats[k]!].slice(-30); delete t.chats[k] }
     return t
   }
   const partner = (k: string) => { const [x, y] = k.split('.'); return x === owner ? y! : y === owner ? x! : '' }
   const mine = t.people[owner], known = mine ? [...mine.friends, ...mine.asks.map(x => x.from), ...mine.blocked, ...[...Object.keys(t.chats), ...Object.keys(t.removed!)].map(partner)].filter(Boolean) : []
   const other = a.type === 'ask' ? who.find((a.to ?? '').normalize('NFKC').trim().replace(/^@/, '').toLowerCase()) : known.find(x => who.tag(owner, x) === a.who)
   // Saying the same thing twice changes nothing, so it is not counted.
-  if (mine && other && (a.type === 'block' && mine.blocked.includes(other) && !mine.friends.includes(other) || a.type === 'decline' && !mine.asks.some(x => x.from === other))) return old
+  if (mine && other && (a.type === 'block' && mine.blocked.includes(other) && !mine.friends.includes(other) || a.type === 'decline' && !mine.asks.some(x => x.from === other) || a.type === 'unfriend' && !mine.friends.includes(other))) return old
   // Getting away from someone works whatever the limits say, and never uses up what the others have. Each person and each address has its own limit.
   const safety = ['block', 'unfriend', 'report', 'decline', 'unsay'].includes(a.type), from = who.from ?? owner
-  const same = t.writes.filter(([, o, v, s]) => !!s === safety && (o === owner || v === from)), lately = same.filter(([at]) => now - at < 60_000).length
-  if (lately >= (safety ? 20 : 12)) return 'minute'
-  if (same.length >= (safety ? 100 : 60) || (!safety && t.writes.filter(x => !x[3]).length >= TALK_DAY)) return 'day'
+  const same = t.writes.filter(x => !!x[3] === safety), own = same.filter(x => x[1] === owner), near = same.filter(x => x[2] === from)
+  if (own.filter(([at]) => now - at < 60_000).length >= (safety ? 20 : 12)) return 'minute'
+  // People on one network share an address, so its limit is wider than a person's.
+  if (own.length >= (safety ? 100 : 60) || near.length >= (safety ? 500 : 90)) return 'enough'
+  if (!safety && same.length >= TALK_DAY) return 'day'
   t.writes = [...t.writes, safety ? [now, owner, from, 1] : [now, owner, from]]
   if (a.type === 'join') {
     if (!a.adult) return 'age'
@@ -73,7 +76,7 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: Asker, n
     if (!lines.some(l => l.owner === other) && !me.asks.some(x => x.from === other)) return 'gone'
     if (!t.complaints.some(x => x.by === owner && x.about === other)) t.complaints = [...t.complaints, { by: owner, about: other, at: now, lines: lines.slice(-10) }].slice(-500)
     if (them && new Set(t.complaints.filter(x => x.about === other).map(x => x.by)).size >= 3) edit(other, { mutedUntil: now + 7 * DAY })
-    part(owner, other); edit(owner, { blocked: [...new Set([...me.blocked, other])] }); delete t.chats[key]; delete t.removed![key]
+    part(owner, other); edit(owner, { blocked: [...new Set([...me.blocked, other])] }); stash(t.chats[key] ?? []); delete t.chats[key]
     return t
   }
   if ((me.mutedUntil ?? 0) > now) return 'muted'
@@ -118,7 +121,7 @@ export function applyTalk(old: Talk, a: TalkAction, owner: string, who: Asker, n
 /** Only this person's own friends, requests and messages. No owner id leaves the server. */
 export function viewTalk(t: Talk, owner: string, now: number, tag: Tag) {
   const me = t.people[owner]
-  if (!me?.at) return { joined: false as const, friends: [], asks: [], sent: [], blocked: [], muted: 0 }
+  if (!me?.at) return { joined: false as const, friends: [], asks: [], sent: [], past: [], blocked: [], muted: 0 }
   const card = (id: string) => ({ id: tag(owner, id), handle: t.people[id]?.handle ?? '', face: t.people[id]?.face ?? '' })
   return {
     joined: true as const, muted: (me.mutedUntil ?? 0) > now ? me.mutedUntil! : 0,
@@ -126,6 +129,11 @@ export function viewTalk(t: Talk, owner: string, now: number, tag: Tag) {
       .sort((a, b) => (b.lines.at(-1)?.at ?? 0) - (a.lines.at(-1)?.at ?? 0)),
     asks: me.asks.filter(x => t.people[x.from]?.at).map(x => ({ ...card(x.from), at: x.at })),
     sent: Object.entries(t.people).filter(([, p]) => p.asks.some(x => x.from === owner)).map(([id]) => card(id)),
+    /** People whose chat ended this week and who wrote something, so they can still be reported. */
+    past: Object.entries(t.removed ?? {}).flatMap(([k, lines]) => {
+      const [x, y] = k.split('.'), other = x === owner ? y! : y === owner ? x! : ''
+      return other && !me.friends.includes(other) && lines.some(l => l.owner === other && now - l.at < REPORT_DAYS * DAY) && !t.complaints.some(c => c.by === owner && c.about === other) ? [card(other)] : []
+    }),
     blocked: me.blocked.map(card).filter(x => x.handle),
   }
 }

@@ -113,6 +113,7 @@ export function Friends() {
         {face(f)}<View style={{ flex: 1, minWidth: 0 }}><T kind="strong" lines={1}>@{f.handle}</T><T kind="small" lines={1}>{last ? (last.mine ? 'You: ' : '') + last.text : 'Say hello'}</T></View>
         {unread > 0 ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: c.action, alignItems: 'center', justifyContent: 'center' }}><T kind="label" color="#12160A" style={{ fontSize: 13 }}>{unread}</T></View> : last && <T kind="small">{clock(last.at)}</T>}
       </Pressable> })}</View>
+    {view.past.length > 0 && <Card style={{ gap: 8 }}><T kind="label">Chats that ended this week</T>{view.past.map(b => <Row key={b.id} style={{ justifyContent: 'space-between' }}><T>{b.handle ? '@' + b.handle : 'Someone who left'}</T><Button kind="plain" icon="flag" label={sure === b.id ? 'Tap again to report' : 'Report'} disabled={busy} onPress={() => { if (sure !== b.id) return setSure(b.id); setSure(''); void send({ type: 'report', who: b.id }, 'Reported and blocked. Thank you.') }} /></Row>)}</Card>}
     {view.blocked.length > 0 && <Card style={{ gap: 8 }}><T kind="label">Blocked</T>{view.blocked.map(b => <Row key={b.id} style={{ justifyContent: 'space-between' }}><T>@{b.handle}</T><Button kind="plain" label="Unblock" disabled={busy} onPress={() => { app.update(d => ({ hidden: d.hidden.filter(h => h !== b.handle.toLowerCase()) })); void send({ type: 'unblock', who: b.id }) }} /></Row>)}</Card>}
   </View>
   const hello = PACKS[app.lang]?.[PHRASES[0]!.id]?.native

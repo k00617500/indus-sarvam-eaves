@@ -57,7 +57,20 @@ void main(){
 
 interface Painter { gl: WebGLRenderingContext; canvas: HTMLCanvasElement; ready: boolean; at: (name: string) => WebGLUniformLocation | null }
 let painter: Painter | null | undefined
+/** What every canvas still has to paint. One is painted per frame, the ones on screen longest first, so a page full of hands never stops the page. */
 const waiting = new Set<() => void>()
+let turning = false
+function turn() {
+  if (turning || !waiting.size) return
+  turning = true
+  requestAnimationFrame(() => {
+    turning = false
+    if (!canPaint()) { const all = [...waiting]; waiting.clear(); return all.forEach(tell => tell()) }
+    if (!painter!.ready) return
+    const next = [...waiting][0]!
+    waiting.delete(next); next(); turn()
+  })
+}
 function begin(): Painter | null {
   const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false })
   if (!gl) return null
@@ -71,7 +84,7 @@ function begin(): Painter | null {
   const look = () => {
     if (beside && !gl.isContextLost() && !gl.getProgramParameter(program, beside.COMPLETION_STATUS_KHR)) return void setTimeout(look, 30)
     if (gl.getProgramParameter(program, gl.LINK_STATUS)) { setUp(gl, program); made.ready = true } else if (painter === made) painter = null
-    const all = [...waiting]; waiting.clear(); all.forEach(tell => tell())
+    if (painter === made || !painter) turn()
   }
   setTimeout(look, 0)
   return made
@@ -81,10 +94,9 @@ function setUp(gl: WebGLRenderingContext, program: WebGLProgram) {
   const spot = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(spot); gl.vertexAttribPointer(spot, 2, gl.FLOAT, false, 0, 0)
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 }
-/** Calls back once when the painter is ready, or has turned out not to work here. */
+/** Calls back once, in its own frame, when the painter is ready or has turned out not to work here. */
 export function whenReady(tell: () => void): () => void {
-  if (!canPaint() || painter!.ready) { tell(); return () => {} }
-  waiting.add(tell)
+  waiting.add(tell); canPaint(); turn()
   return () => { waiting.delete(tell) }
 }
 /** False when this browser cannot paint in 3D. */
@@ -94,9 +106,10 @@ export function canPaint(): boolean {
   return !!painter
 }
 /** Paints the hands into a canvas on the page. The farther hand goes first. */
-export function paintHands(target: HTMLCanvasElement, hands: readonly Drawn[], width: number, height: number, sharp: number) {
+/** False when nothing could be painted yet. */
+export function paintHands(target: HTMLCanvasElement, hands: readonly Drawn[], width: number, height: number, sharp: number): boolean {
   const out = target.getContext('2d')
-  if (!canPaint() || !painter!.ready || !out) return
+  if (!canPaint() || !painter!.ready || !out) return false
   const { gl, canvas, at } = painter!, w = Math.max(1, Math.round(width * sharp)), h = Math.max(1, Math.round(height * sharp))
   if (target.width !== w || target.height !== h) { target.width = w; target.height = h }
   if (canvas.width < w || canvas.height < h) { canvas.width = Math.max(w, canvas.width); canvas.height = Math.max(h, canvas.height) }
@@ -108,4 +121,5 @@ export function paintHands(target: HTMLCanvasElement, hands: readonly Drawn[], w
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
   out.clearRect(0, 0, w, h); out.drawImage(canvas, 0, 0, w, h, 0, 0, w, h)
+  return true
 }

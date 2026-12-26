@@ -8,7 +8,7 @@ export type { TalkView } from '../../worker/talk'
 const WHY: Record<string, string> = {
   age: 'Messages are for people aged 13 and over.', handle: 'Choose a public handle first.', join: 'Join first.', nobody: 'Nobody has that handle.', yourself: 'That is your own handle.', away: 'This person is not taking friend requests.',
   already: 'You are already friends.', asked: 'You already asked. They can answer when they open Friends.', 'ask-limit': 'That is enough requests for today.', blocked: 'You blocked this person. Unblock them first.', 'not-friends': 'You can only write to friends.',
-  muted: 'Your messages are paused for a while because of the words used or reports from others.', gone: 'That is no longer there.', empty: 'Write something first.', minute: 'Slow down a little and try again in a minute.', day: 'Everyone’s messages for today are used up. They start again tomorrow.', full: 'That list is full.',
+  muted: 'Your messages are paused for a while because of the words used or reports from others.', gone: 'That is no longer there.', empty: 'Write something first.', enough: 'That is enough for today. It starts again tomorrow.', minute: 'Slow down a little and try again in a minute.', day: 'Everyone’s messages for today are used up. They start again tomorrow.', full: 'That list is full.',
 }
 export async function talk(secret: string, action?: TalkAction): Promise<TalkView> {
   if (isDemo) throw new Error('Messages are switched off in this preview.')

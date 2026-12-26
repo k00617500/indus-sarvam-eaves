@@ -21,9 +21,11 @@ async function handle(request: Request) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   const secret = request.headers.get('x-eaves-account') ?? ''
   const owner = secret ? hash(secret) : ''
+  /** The feed without the people this person blocked, whatever they call themselves now. */
+  const seen = async () => view(await feeds.read(), owner, Date.now(), owner ? (await talks.read()).people[owner]?.blocked ?? [] : [])
   try {
     if (talking && !/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
-    if (request.method === 'GET') return Response.json(talking ? viewTalk(await talks.read(), owner, Date.now(), tag) : view(await feeds.read(), owner), { headers })
+    if (request.method === 'GET') return Response.json(talking ? viewTalk(await talks.read(), owner, Date.now(), tag) : await seen(), { headers })
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
     if (!/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
     if (!(Number(request.headers.get('content-length')) <= 4000)) return fail(413, 'size')
@@ -40,7 +42,7 @@ async function handle(request: Request) {
     // Someone who takes everything down also leaves their friends and messages.
     if (action.type === 'leave') await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', tag, find: () => undefined }, Date.now()); return typeof next === 'string' || 'reason' in next ? { result: '' } : { next, result: '' } })
     // A block in Friends counts here too.
-    const people = ['like', 'repost', 'reply', 'challenge'].includes(action.type) ? (await talks.read()).people : {}
+    const people = ['like', 'repost', 'reply', 'challenge', 'answer'].includes(action.type) ? (await talks.read()).people : {}
     let handle = '', face = '', renamed = false
     const nameIn = (names: Record<string, string>) => Object.keys(names).find(k => names[k] === owner) ?? ''
     const out = await feeds.change<string>(old => {
@@ -50,7 +52,7 @@ async function handle(request: Request) {
       return { next, result: '' }
     })
     if (!out && renamed && handle) await talks.change(old => ({ next: renameTalk(old, owner, handle, face), result: '' })).catch(() => '')
-    return out ? refuse(out) : Response.json(view(await feeds.read(), owner), { headers })
+    return out ? refuse(out) : Response.json(await seen(), { headers })
   } catch (e) { return (e as Error).message === 'busy' ? fail(503, 'busy') : fail(503, 'unavailable') }
 }
 
