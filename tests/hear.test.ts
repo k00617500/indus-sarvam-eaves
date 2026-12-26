@@ -76,3 +76,14 @@ it('lists the park people mean before a hotel named after it', () => {
   expect(rank('Parque Rizal, Manila', rows)[0]!.category).toBe('leisure')
   expect(rank('Rizal Park, Manila', rows).map(r => r.name).slice(0, 2)).toEqual(['Parque Rizal', 'Rizal Park'])
 })
+it('asks again after an empty answer, counts the retry, and keeps the words when every try fails', async () => {
+  vi.stubEnv('SARVAM_KEY', 's')
+  const blank = { language: '', confidence: 0, transcript: '', roman: '', english: '' }, good = { language: 'tl', confidence: .9, transcript: 'Kumain ka na ba?', roman: '', english: 'Have you eaten?' }
+  let answers: object[] = [], units = 0, chats = 0, status = 200
+  vi.stubGlobal('fetch', async (url: string) => { if (!url.includes('chat')) return Response.json({ transcript: 'କୁମାଇନ କା ନା ବା', language_code: 'od-IN', language_probability: .95 }); chats++; return Response.json({ choices: [{ message: { content: JSON.stringify(answers.shift() ?? blank) } }] }, { status }) })
+  const run = async (list: object[]) => { answers = list; units = chats = 0; const out = await (await hear(2, async (_, n) => { units += n ?? 1; return 'ok' })).json() as { sarvam: object; second: { transcript: string } | null }; return [out.second?.transcript, chats, units, !!out.sarvam] }
+  expect(await run([blank, good])).toEqual([good.transcript, 2, 3, true])
+  expect(await run([])).toEqual([undefined, 3, 4, true])
+  status = 402
+  expect(await run([])).toEqual([undefined, 1, 2, true])
+})
