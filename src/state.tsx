@@ -58,12 +58,16 @@ function useStore() {
   const goalScenes = data.profile.purposes.flatMap(p => PURPOSES[p]?.scenes ?? [])
   const mine = data.attempts.filter(a => a.lang === lang)
 
-  function recommend(random = Math.random): { scene: Scene; why: string } {
+  /** What the scene choice looks at. */
+  function sceneInfo() {
     const last = mine.at(-1)?.scene
-    const info = SCENE_IDS.map(scene => {
+    return SCENE_IDS.map(scene => {
       const inScene = PHRASES.filter(p => p.scene === scene)
       return { scene, due: inScene.filter(p => due(p.id)).length, total: inScene.length, goal: goalScenes.includes(scene), last: scene === last }
     })
+  }
+  function recommend(random = Math.random): { scene: Scene; why: string } {
+    const info = sceneInfo()
     // Every third episode, go straight to whatever is weakest so easy scenes cannot crowd it out.
     const weakest = [...info].sort((a, b) => b.due - a.due)[0]!
     const scene = weakest.due && mine.length % 3 === 2 ? weakest.scene : pickScene(info, data!.scenes[lang] ?? {}, random)
@@ -74,7 +78,7 @@ function useStore() {
   }
 
   return {
-    data, update, belief, lang, storageError, mastery, said, due, recommend,
+    data, update, belief, lang, storageError, mastery, said, due, recommend, sceneInfo,
     introduced: new Set(mine.map(a => a.id)).size,
     mastered: PHRASES.filter(p => mastery(p.id, 'produce') >= MASTERED || mastery(p.id, 'recognise') >= MASTERED).length,
     dueCount: PHRASES.filter(p => due(p.id)).length,

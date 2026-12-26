@@ -4,15 +4,16 @@ import type { Icon } from './Glyph'
 export interface Place { path: string; label: string; icon: Icon }
 export interface Group { name: string; icon: Icon; places: Place[] }
 
-/** Every page in the app, in the five groups shown in the menu. */
+/** Every page in the app, in the six groups shown in the menu. */
 export const GROUPS: Group[] = [
   { name: 'Discover', icon: 'compass', places: [
     { path: '/app', label: 'Home', icon: 'home' }, { path: '/app/listen', label: 'Listen', icon: 'mic' },
     { path: '/app/scan', label: 'Scan', icon: 'camera' }, { path: '/app/translate', label: 'Translate', icon: 'repeat' }, { path: '/app/assistant', label: 'Assistant', icon: 'message-square' }] },
   { name: 'Learn', icon: 'book-open', places: [
     { path: '/app/learn', label: 'Practice', icon: 'book-open' }, { path: '/app/phrasebook', label: 'Phrasebook', icon: 'bookmark' },
-    { path: '/app/signs', label: 'Signs', icon: 'thumbs-up' },
-    { path: '/app/progress', label: 'Progress', icon: 'bar-chart-2' }] },
+    { path: '/app/signs', label: 'Signs', icon: 'thumbs-up' }] },
+  { name: 'Progress', icon: 'bar-chart-2', places: [
+    { path: '/app/progress', label: 'Analytics', icon: 'activity' }, { path: '/app/algorithms', label: 'Algorithms', icon: 'cpu' }] },
   { name: 'Maps', icon: 'map', places: [
     { path: '/app/maps', label: 'Map', icon: 'map-pin' }, { path: '/app/guide', label: 'New to this place', icon: 'life-buoy' }, { path: '/app/explore', label: 'Places and languages', icon: 'globe' }] },
   { name: 'Community', icon: 'users', places: [

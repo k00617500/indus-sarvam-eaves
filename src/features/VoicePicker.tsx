@@ -33,7 +33,7 @@ export function VoicePicker() {
   const now = usePlayer()
   const list = (['man', 'woman'] as const).filter(k => group === 'all' || group === k).flatMap(k => VOICES[k].map(id => ({ id, kind: k }))).filter(v => v.id.includes(q.trim().toLowerCase()))
   const hear = (id: string) => {
-    if (now.track?.title === voiceName(id) && now.state === 'playing') return player.toggle()
+    if (now.track?.title === voiceName(id) && (now.state === 'playing' || now.state === 'paused')) return player.toggle()
     const live = speechOf(sampleLine(id), 'en-IN', true, id)
     // Samples come with the app, so they play at once and use no calls. Sarvam is asked only if one is missing.
     void playTrack({ ...live, title: voiceName(id), load: async () => { const uri = await sampleOf(id); return uri ? { sound: { uri }, note: 'Sample, AI voice by Sarvam' } : live.load() } })
@@ -45,7 +45,7 @@ export function VoicePicker() {
       {list.map(({ id, kind }, i) => { const on = voice === id, playing = now.track?.title === voiceName(id) && now.state === 'playing'
         const radio = <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: on ? c.action : c.muted, backgroundColor: on ? c.action : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Glyph name="check" size={16} color="#111" />}</View>
         return <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: c.rim, backgroundColor: on ? '#22577A66' : c.panel }}>
-          <Pressable accessibilityRole="radio" aria-checked={on} accessibilityLabel={`Choose ${voiceName(id)}`} onPress={() => { if (!on) hear(id); app.update(d => ({ profile: { ...d.profile, voice: on ? undefined : id } })) }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+          <Pressable accessibilityRole="radio" aria-checked={on} accessibilityLabel={`Choose ${voiceName(id)}`} onPress={() => { if (!on && !playing) hear(id); app.update(d => ({ profile: { ...d.profile, voice: on ? undefined : id } })) }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
             {radio}<View style={{ flex: 1 }}><T kind="strong">{voiceName(id)}</T><T kind="small">{kind === 'man' ? 'Male' : 'Female'} voice</T></View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={playing ? `Pause ${voiceName(id)}` : `Hear a sample of ${voiceName(id)}`} onPress={() => hear(id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingRight: 8 }}>

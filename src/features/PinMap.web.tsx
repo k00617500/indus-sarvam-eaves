@@ -150,7 +150,7 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
       </div>
       {card && <div style={{ ...over, left: wide ? 14 : 8, right: wide ? undefined : 8, bottom: wide ? 14 : 8, width: wide ? 330 : undefined, maxHeight: height - (wide ? 100 : 190), overflow: 'auto', borderRadius: 16 }}>{card}</div>}
       {ask && !card && <div role="dialog" aria-label="Use your location?" style={{ ...over, left: 14, right: 14, bottom: 34, maxWidth: 380, margin: '0 auto', background: '#0E0F13F5', border: '1px solid #FFFFFF2E', borderRadius: 18, padding: 18, display: 'grid', gap: 10 }}>
-        <T kind="heading">Show where you are?</T><T kind="small">Your position stays on this device. OpenFreeMap sees only the area on screen. Allow it once and the map finds you each time you open it.</T>
+        <T kind="heading">Show where you are?</T><T kind="small">Your position stays on this device. OpenFreeMap, which draws the streets, sees the area on screen and your IP address. Allow it once and the map finds you each time you open it.</T>
         <Row><Button kind="primary" icon="navigation" label="Allow" onPress={() => answer(true)} /><Button label="Not now" onPress={() => answer(false)} /></Row></div>}
       {streets === 'loading' && <div role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
     </div>

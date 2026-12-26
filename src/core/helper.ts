@@ -6,7 +6,7 @@ import { LANGUAGES } from './places'
 export interface Step { action: string; value: string }
 export const PAGES: Record<string, [path: string, name: string]> = {
   home: ['/app', 'Home'], listen: ['/app/listen', 'Listen'], scan: ['/app/scan', 'Scan'], translate: ['/app/translate', 'Translate'], learn: ['/app/learn', 'Practice'], phrasebook: ['/app/phrasebook', 'Phrasebook'],
-  signs: ['/app/signs', 'Signs'], progress: ['/app/progress', 'Progress'], maps: ['/app/maps', 'Map'], guide: ['/app/guide', 'New to this place'], explore: ['/app/explore', 'Places and languages'], community: ['/app/community', 'Feed'],
+  signs: ['/app/signs', 'Signs'], progress: ['/app/progress', 'Progress'], algorithms: ['/app/algorithms', 'Algorithms'], maps: ['/app/maps', 'Map'], guide: ['/app/guide', 'New to this place'], explore: ['/app/explore', 'Places and languages'], community: ['/app/community', 'Feed'],
   challenges: ['/app/challenges', 'Challenges'], leaderboard: ['/app/leaderboard', 'Leaderboard'], journal: ['/app/journal', 'On this device'], profile: ['/app/settings', 'Profile'], voice: ['/app/voice', 'Your voice'], privacy: ['/privacy', 'Help and privacy'],
 }
 const SCENES = ['greet', 'way', 'ride', 'market', 'food', 'stay', 'follow', 'help']

@@ -39,19 +39,22 @@ function gamma(k: number, random: () => number): number {
 
 export interface SceneInfo<S> { scene: S; due: number; total: number; goal: boolean; last: boolean }
 
+export interface Draw<S> { scene: S; theta: number; score: number }
+/** One round of the choice below, with every score, so the Algorithms page can show it. */
+export function drawScenes<S extends string>(scenes: SceneInfo<S>[], posteriors: Partial<Record<S, Beta>>, random = Math.random): Draw<S>[] {
+  return scenes.map(s => {
+    const p = posteriors[s.scene] ?? { a: 1, b: 1 }
+    const x = gamma(p.a, random), theta = x / (x + gamma(p.b, random))
+    return { scene: s.scene, theta, score: 1 - theta + (s.total ? (0.6 * s.due) / s.total : 0) + (s.goal ? 0.35 : 0) - (s.last ? 0.5 : 0) }
+  })
+}
+
 /**
  * Thompson sampling over scenes. theta is a draw of how often you succeed there;
  * low draws rank first, nudged by weak phrases, your goals and variety.
  */
 export function pickScene<S extends string>(scenes: SceneInfo<S>[], posteriors: Partial<Record<S, Beta>>, random = Math.random): S {
-  let best = scenes[0]!.scene, top = -Infinity
-  for (const s of scenes) {
-    const p = posteriors[s.scene] ?? { a: 1, b: 1 }
-    const x = gamma(p.a, random), theta = x / (x + gamma(p.b, random))
-    const score = 1 - theta + (s.total ? (0.6 * s.due) / s.total : 0) + (s.goal ? 0.35 : 0) - (s.last ? 0.5 : 0)
-    if (score > top) { top = score; best = s.scene }
-  }
-  return best
+  return drawScenes(scenes, posteriors, random).reduce((a, b) => (b.score > a.score ? b : a)).scene
 }
 
 export interface Hearing { language: string; probability: number }

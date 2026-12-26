@@ -86,6 +86,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
 | **Signs** | American Sign Language alphabet: spell your name, check your hand with the camera (web) | |
 | **Challenges** | 40 levels in 4 tiers, three hearts, a clock, stars and points | Matches against other people and a shared leaderboard |
+| **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
 | **Profile** | A photo, or one of 49 moving 3D animals from 7 regions, each with its own call | |
 | **Learn** | Say it, understand it, match, in 25 languages | AI voices, spoken answers |
 
@@ -174,7 +175,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 65 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 66 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign

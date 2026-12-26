@@ -1,0 +1,94 @@
+{
+ "language": {
+  "accuracy": 0.969,
+  "pieces": 2580,
+  "languages": 33,
+  "recall": {
+   "ar": 1.0,
+   "as-IN": 1.0,
+   "bho": 0.833,
+   "bn-IN": 1.0,
+   "ceb": 0.931,
+   "de": 0.986,
+   "en": 0.985,
+   "es": 0.962,
+   "fa": 1.0,
+   "fi": 1.0,
+   "fr": 0.977,
+   "ha": 0.989,
+   "hi-IN": 0.955,
+   "hil": 1.0,
+   "id": 0.887,
+   "ilo": 1.0,
+   "it": 0.986,
+   "mai-IN": 1.0,
+   "mr-IN": 1.0,
+   "ms": 0.333,
+   "nl": 0.955,
+   "pcm": 0.917,
+   "pl": 1.0,
+   "pnb": 1.0,
+   "pt": 0.951,
+   "ru": 0.986,
+   "sv": 0.985,
+   "sw": 1.0,
+   "tl": 0.973,
+   "tr": 0.947,
+   "uk": 1.0,
+   "ur-IN": 0.97,
+   "vi": 0.986
+  },
+  "mixed": [
+   [
+    "id as en",
+    8
+   ],
+   [
+    "ms as id",
+    8
+   ],
+   [
+    "pt as es",
+    6
+   ],
+   [
+    "id as ms",
+    6
+   ],
+   [
+    "hi-IN as bho",
+    5
+   ],
+   [
+    "tr as en",
+    4
+   ],
+   [
+    "ceb as tl",
+    3
+   ],
+   [
+    "fr as en",
+    3
+   ]
+  ]
+ },
+ "signs": {
+  "hands": 1874,
+  "models": {
+   "nearest neighbours": {
+    "accuracy": 0.9632,
+    "macroF1": 0.9645
+   },
+   "logistic regression": {
+    "accuracy": 0.9461,
+    "macroF1": 0.948
+   },
+   "small neural network": {
+    "accuracy": 0.9664,
+    "macroF1": 0.9671
+   }
+  },
+  "shipped": "small neural network"
+ }
+}
