@@ -63,7 +63,7 @@ export default function Listen() {
       let guesses = await decideLanguage(heard)
       const words = (heard.sarvam?.transcript || heard.second?.transcript || '').trim()
       // A close call gets a second opinion from Sarvam Prism and Sarvam's language check.
-      if (told === 'auto' && guesses[0] && guesses[0].share < .8 && heardBySarvam(guesses[0].code) && words.split(/\s+/).length > 2) {
+      if (told === 'auto' && guesses[0] && (guesses[0].share < .8 && heardBySarvam(guesses[0].code) || !heard.second && !!heard.sarvam && !fits(sameCode(heard.sarvam.code), words)) && words.split(/\s+/).length > 2) {
         const [prism, check] = await Promise.all([decide(words).then(d => d.language.probabilities, () => null), identifyOnline(words).catch(() => '')])
         if (!fresh()) return
         guesses = await decideLanguage({ ...heard, prism, check })
@@ -77,7 +77,7 @@ export default function Listen() {
       const parts = mixed ? split : await pieces(native)
       let english = code === 'en' ? native : heard.second?.english?.trim() ?? ''
       const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
-      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own ? 'Sarvam Saaras' : 'Sarvam Saaras and Sarvam 105B' })
+      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own || !heard.second ? 'Sarvam Saaras' : 'Sarvam Saaras and Sarvam 105B' })
       show(english)
       setSettled(told !== 'auto')
       if (!english) { setBusy('Translating…'); english = await translate(native, sarvamCode(code), 'en-IN').catch(() => ''); if (!fresh()) return; show(english) }

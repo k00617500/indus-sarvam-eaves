@@ -51,3 +51,12 @@ it('keeps Indian languages typed or heard in Latin letters', async () => {
   const tl = 'Kumain ka na ba kanina? Saan po ang sakayan?'
   expect((await decideLanguage({ sarvam: { transcript: 'କୁମାଇନ କା ନା', code: 'od-IN', sure: .95 }, second: { transcript: tl, languages: [{ code: 'tl', confidence: .9 }] } }))[0]!.code).toBe('tl')
 })
+it('does not let an echoed "Odia" beat words that are plainly Tagalog', async () => {
+  const words = 'Kumain ka na ba kanina? Saan po ang sakayan ng jeep?'
+  for (const confidence of [.05, .3, .9])
+    expect((await decideLanguage({ sarvam: { transcript: words, code: 'od-IN', sure: .95 }, second: { transcript: words, languages: [{ code: 'od', confidence }] } }))[0]!.code).toBe('tl')
+})
+it('keeps Hindi in Latin letters when only the text check answers', async () => {
+  const words = 'mera naam rahul hai aur main dilli mein rehta hoon'
+  expect((await decideLanguage({ sarvam: { transcript: words, code: 'hi-IN', sure: .95 }, second: null, check: 'hi-IN' }))[0]!.code).toBe('hi-IN')
+})

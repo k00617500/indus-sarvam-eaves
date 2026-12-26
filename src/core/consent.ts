@@ -11,9 +11,10 @@ function shared(a: string[], b: string[]) {
 const REFUSES = /\b(not|never|no|none|nobody|cannot|unable|refuse[ds]?|disagree|without|back|dont|cant|wont|didnt|doesnt|isnt|\w+n['\u2019]t)\b/i
 /** Longest recording that may count as permission: about the time the sentence takes, so other speech cannot be joined to it. */
 export const CONSENT_SECONDS = 15
-/** Both promises word for word, nearly the whole sentence, almost nothing else, and no word that turns it around. */
+/** Both promises word for word, nearly the whole sentence, nothing after it, and no word that turns it around. */
 export function agreed(said: string) {
   const a = words(CONSENT), b = words(said.replace(/\bI['\u2019]m\b/gi, 'I am')), text = b.join(' ')
   if (REFUSES.test(said) || !text.startsWith('i am the owner of this voice') || !/\bi agree that\b/.test(text)) return false
+  if (!/\bmy own translations?$/.test(text)) return false
   return shared(a, b) / a.length >= .8 && b.length <= a.length + 2
 }

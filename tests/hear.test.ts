@@ -28,11 +28,11 @@ it('cuts a long recording into parts that together last as long as the original'
 it('uses Saaras alone when it is sure, and Sarvam 105B when the words are in another language', async () => {
   vi.stubEnv('SARVAM_KEY', 's')
   const fixed = { language: 'tl', confidence: .9, transcript: 'Kumain ka na ba kanina?', roman: '', english: 'Did you eat earlier?' }
-  let said: object = { transcript: 'मुझे स्टेशन जाना है', language_code: 'hi-IN', language_probability: .97 }, asked: string[] = [], units = 0
+  let said: object = { transcript: 'Where is the train station, please?', language_code: 'en-IN', language_probability: .97 }, asked: string[] = [], units = 0
   vi.stubGlobal('fetch', async (url: string) => { asked.push(new URL(url).host + (url.includes('chat') ? ' chat' : ' speech')); return url.includes('chat') ? Response.json({ choices: [{ message: { content: JSON.stringify(fixed) } }] }) : Response.json(said) })
-  expect(await (await hear(40, async (_, n) => { units = n ?? 0; return 'ok' })).json()).toMatchObject({ sarvam: { code: 'hi-IN' }, second: null })
+  expect(await (await hear(40, async (_, n) => { units = n ?? 0; return 'ok' })).json()).toMatchObject({ sarvam: { code: 'en-IN' }, second: null })
   expect([asked, units]).toEqual([['api.sarvam.ai speech', 'api.sarvam.ai speech'], 3])
-  asked = []; said = { transcript: 'କୁମାଇନ କା ନା ବା କାନିନା', language_code: 'od-IN', language_probability: .55 }
+  asked = []; said = { transcript: 'କୁମାଇନ କା ନା ବା କାନିନା', language_code: 'od-IN', language_probability: .95 }
   const out = await (await hear(2)).json() as { second: { transcript: string; languages: { code: string }[] } }
   expect([out.second.transcript, out.second.languages[0]!.code, asked.length]).toEqual([fixed.transcript, 'tl', 2])
   vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
@@ -57,7 +57,7 @@ it('copies a voice only after that same recording said the permission sentence',
 it('needs most of the permission sentence, in order', () => {
   expect(agreed(CONSENT)).toBe(true)
   expect(agreed('I\'m the owner of this voice and I agree that eves may make an A.I. copy of it for my own translation')).toBe(true)
-  for (const x of ['', 'I agree', 'I do not know this voice', CONSENT.replace('I am', 'He is'), CONSENT.replace('I agree', 'I refused to agree'), CONSENT + ' I take that back.', CONSENT.replace('I am the', 'I am not the'), CONSENT.replace('I agree', 'I do not agree'), CONSENT.replace('I agree', 'I don’t agree'), CONSENT + ' And here is somebody else talking about the weather in the city today.', 'Here is somebody else talking about the weather in the city. ' + CONSENT, CONSENT.split(' ').reverse().join(' ')]) expect(agreed(x)).toBe(false)
+  for (const x of ['', 'I agree', 'I do not know this voice', CONSENT.replace('I am', 'He is'), CONSENT.replace('I agree', 'I refused to agree'), CONSENT + ' I take that back.', CONSENT + ' I withdraw.', CONSENT + ' I lied.', CONSENT.replace(/\.$/, ' for scams.'), CONSENT.replace('I am the', 'I am not the'), CONSENT.replace('I agree', 'I do not agree'), CONSENT.replace('I agree', 'I don’t agree'), CONSENT + ' And here is somebody else talking about the weather in the city today.', 'Here is somebody else talking about the weather in the city. ' + CONSENT, CONSENT.split(' ').reverse().join(' ')]) expect(agreed(x)).toBe(false)
 })
 it('has only real phrase ids and complete signs in the offline guide', () => {
   const ids = new Set(PHRASES.map(p => p.id))

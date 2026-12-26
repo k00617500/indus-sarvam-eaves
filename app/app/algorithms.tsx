@@ -104,7 +104,7 @@ export default function Algorithms() {
       </Card>
       <Card>
         <T kind="heading">Three models for hand signs</T>
-        <T kind="small">Each was tested on the same hands. The best one ships in Signs.</T>
+        <T kind="small">Each was tested on the same hands. The best one ships in Signs. One person's hand can be in both training and test, so a new hand may score lower.</T>
         {Object.entries(metrics.signs.models).sort((a, b) => b[1].accuracy - a[1].accuracy).map(([name, r]) => <Line1 key={name} wide={150} label={name[0]!.toUpperCase() + name.slice(1)} value={r.accuracy} figure={one(r.accuracy)} />)}
         <Row><Button icon="thumbs-up" label="Try Signs" onPress={() => router.push('/app/signs')} /><Button icon="activity" label="Your analytics" onPress={() => router.push('/app/progress')} /></Row>
       </Card>

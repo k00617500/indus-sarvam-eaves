@@ -105,6 +105,7 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
   const vote = (code: string, weight: number) => { if (code && weight > 0) votes.set(code, (votes.get(code) ?? 0) + weight) }
   const words = second?.transcript || sarvam?.transcript || ''
   const read = await identify(words), first = read[0]
+  const filipino = !!first && first.share > .9 && ['tl', 'ceb'].includes(first.code)
   const count = words.trim().split(/\s+/).length
   // A word or two says little; a sentence says a lot.
   for (const g of read) vote(g.code, g.share * Math.min(1, count / 6))
@@ -114,10 +115,13 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
     // Its "English" is trusted only if the words it wrote read as English too.
     const own = first && !second ? read.find(g => g.code === code)?.share ?? 0 : 1
     const other = second?.languages[0] && !SAARAS.has(sameCode(second.languages[0].code))
-    vote(code, sarvam.sure * (other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
+    // Hindi in Latin letters looks foreign to this device, so Sarvam's own check of the words can back Saaras up.
+    const backed = !second && code !== 'en' && !!check && sameCode(check) === code && !filipino
+    if (backed) vote(code, .5)
+    vote(code, sarvam.sure * (backed ? 1 : other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
   }
-  // Hindi in Latin letters is still Hindi when a second opinion says so.
-  const agreedBy = new Set([...(second?.languages ?? []).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
+  // Hindi in Latin letters is still Hindi when a confident second opinion says so, unless the words are plainly Tagalog or Cebuano.
+  const agreedBy = new Set(filipino ? [] : [...(second?.languages ?? []).filter(l => l.confidence >= .6).map(l => sameCode(l.code)), ...(check ? [sameCode(check)] : [])])
   // Words the device reads clearly as Tagalog, say, cannot be Odia only because one listener has no name for Tagalog.
   if (first && first.share > .7 && count > 2 && !SAARAS.has(first.code)) for (const [code, v] of votes) if (!fits(code, words) && !agreedBy.has(code)) votes.set(code, v * .25)
   // These two know Indian languages and English only, so they speak up only when the answer is already one of those.

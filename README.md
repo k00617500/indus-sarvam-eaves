@@ -130,7 +130,6 @@ flowchart LR
   A[Tap record, with permission] --> B[Noise gate on device]
   B --> C[Sarvam Saaras]
   C --> L[On-device language check picks one]
-  P --> L
   L --> D[Bayes: place guess + evidence]
   L --> E[Translation and useful words]
   E --> F[Practice]
@@ -175,7 +174,7 @@ There is no account or analytics. Progress stays on your device. Speech, transla
 
 ## Status
 
-- [x] 68 unit tests and browser walkthroughs at phone, foldable and desktop sizes
+- [x] 70 unit tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
 - [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign

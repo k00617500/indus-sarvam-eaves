@@ -29,7 +29,7 @@ async function saaras(clip: Clip, key: string) {
     const body = new FormData()
     body.set('file', new Blob([part as BlobPart], { type: clip.type }), 'clip.' + clip.type.split('/')[1])
     body.set('mode', 'transcribe'); body.set('model', 'saaras:v4'); body.set('language_code', clip.lang === 'en' ? 'en-IN' : sarvamHears(clip.lang) ? clip.lang : 'unknown')
-    const r = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(40_000), headers: { 'api-subscription-key': key }, body })
+    const r = await fetch('https://api.sarvam.ai/speech-to-text', { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(32_000), headers: { 'api-subscription-key': key }, body })
     if (!r.ok) throw new Error('speech ' + r.status)
     return r.json() as Promise<{ transcript: string; language_code: string | null; language_probability?: number }>
   }))
@@ -45,13 +45,15 @@ async function listen(clip: Clip, key: string) {
   const sarvam = await saaras(clip, key), words = sarvam.transcript
   if (!words) return { sarvam, second: null }
   const told = clip.lang === 'unknown' ? '' : clip.lang, seen = (await identify(words).catch(e => { console.error('identify', (e as Error).name); return [] }))[0]?.code ?? '', named = sameCode(sarvam.code)
-  if (told ? sarvamHears(told) : sarvam.sure >= .9 && seen === named) return { sarvam, second: null }
-  const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 1800, reasoning_effort: null, messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 1500), listener_said: sarvam.code, listener_sure: sarvam.sure, person_said: told ? nameOf(told) : '' }) }],
+  // Indian letters prove nothing: Saaras writes Tagalog in them too. Only words in Latin letters can settle it here.
+  if (told ? sarvamHears(told) : sarvam.sure >= .9 && seen === named && /^[\p{Script=Latin}\P{L}]+$/u.test(words)) return { sarvam, second: null }
+  const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 3500, reasoning_effort: null, messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 2500), listener_said: sarvam.code, listener_sure: sarvam.sure, person_said: told ? nameOf(told) : '' }) }],
     response_format: { type: 'json_schema', json_schema: { name: 'restored', strict: true, schema: { type: 'object', additionalProperties: false, required: ['language', 'confidence', 'transcript', 'roman', 'english'], properties: { language: { type: 'string' }, confidence: { type: 'number' }, transcript: { type: 'string' }, roman: { type: 'string' }, english: { type: 'string' } } } } } }
   try {
-    const once = async () => await answer('/restore', await chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': keyFor('/assist') ?? key }, body, 10_000)) as unknown as Restored
-    // Now and then an answer comes back cut short or badly formed, so it is asked up to three times.
-    const again = (e: unknown) => { console.error('restore', (e as Error).name, String((e as Error).message).slice(0, 40)); return once() }
+    const began = Date.now()
+    const once = async () => await answer('/restore', await chat('https://api.sarvam.ai/v2/chat/completions', { 'api-subscription-key': keyFor('/assist') ?? key }, body, 12_000)) as unknown as Restored
+    // Now and then an answer comes back empty or badly formed, so it is asked up to three times while there is time left.
+    const again = (e: unknown) => { console.error('restore', (e as Error).name, String((e as Error).message).slice(0, 40)); if (Date.now() - began > 12_000) throw e; return once() }
     const r = await once().catch(again).catch(again)
     return { sarvam, second: { transcript: r.transcript, roman: r.roman, english: r.english, languages: [{ code: told || r.language, confidence: Math.max(0, Math.min(1, r.confidence)) }], segments: [] } }
   } catch (e) { console.error('restore gave up', (e as Error).name); return { sarvam, second: null } }
