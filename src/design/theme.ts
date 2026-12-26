@@ -1,7 +1,7 @@
 export const dark = {
-  bg: '#000000', page: '#000000', panel: '#0E0F13', card: '#151620', soft: '#212232', ink: '#FFFFFF', muted: '#C6C6D6', line: '#282A3D',
-  action: '#DFFA56', accent: '#E0F960', onAccent: '#100B2E', danger: '#FF8A73', glass: '#000000BB', signal: '#DCF555', tint: '#212615', land: '#9DF2D1',
-  sky: '#17296F', lilac: '#431F69', mint: '#083D49', pane: '#FFFFFF12', rim: '#FFFFFF2E', blue: '#A4CDFF', violet: '#DCC6FF', purple: '#E6B6FF',
+  bg: '#060D10', page: '#060D10', panel: '#0B151B', card: '#102129', soft: '#193641', ink: '#FFFFFF', muted: '#B2CACB', line: '#274149',
+  action: '#80ED99', accent: '#57CC99', onAccent: '#05231D', danger: '#FF8A73', glass: '#060D10BB', signal: '#80ED99', tint: '#12382F', land: '#9DF2D1',
+  sky: '#124170', lilac: '#26667F', mint: '#083D49', pane: '#FFFFFF12', rim: '#FFFFFF2E', blue: '#94D9DF', violet: '#DFF5E9', purple: '#66C299',
 }
 export type Palette = typeof dark
 

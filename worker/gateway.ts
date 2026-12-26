@@ -1,3 +1,4 @@
+import { topicFor, generateLesson } from './lesson'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { nameOf } from '../src/core/languages'
 import { isExtra } from '../src/core/languages'
@@ -204,18 +205,22 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
-  const key = keyFor(path)
+  const key = path === '/lesson' ? process.env.GEMINI_KEY || keyFor('/assist') : keyFor(path)
   if (!key) return fail(503, 'configuration')
   const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
   if (!(length > 0 && length <= (audio || voice ? 4_200_000 : ['/scan', '/document', '/see'].includes(path) ? 1_910_000 : 16_000))) return fail(413, 'size')
+  let topic: ReturnType<typeof topicFor>
   let task: { path: string; body: unknown } | undefined, clip: Clip | undefined, data: Record<string, string> = {}
   try {
     if (audio) clip = await clipOf(request)
     else {
       data = await request.json() as Record<string, string>
       if (['input', 'from', 'to', 'sample', 'pass', 'voice'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
-      if (voice) {
+      if (path === '/lesson') {
+        topic = topicFor(data.to, data.input)
+        if (topic) task = { path, body: topic }
+      } else if (voice) {
         const w = data.sample
         if (w && w.length <= 2_000_000 && WAV.test(w) && plainWav(Buffer.from(w, 'base64')) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && CLONES.has(data.to ?? '')))) task = { path, body: data }
       } else if (path === '/text-to-speech' && data.to && !speaks(data.to) && nameOf(data.to)) {
@@ -244,6 +249,12 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (clip && path === '/dictate') return Response.json(await dictate(clip, key), { headers })
     if (clip) return Response.json(await listen(clip, key, retry), { headers })
     if (!task) return fail(400, 'input')
+    if (path === '/lesson') {
+      if (!topic) return fail(400, 'input')
+      const out = await generateLesson(topic, process.env.GEMINI_KEY, keyFor('/assist'), () => take(visitor, 1))
+      if (typeof out === 'string') return fail(429, out)
+      return Response.json(out, { headers })
+    }
     if (path === '/enrol') {
       const bytes = new Uint8Array(Buffer.from(data.sample!, 'base64'))
       const { transcript } = await saaras({ bytes, type: 'audio/wav', lang: 'en', parts: [bytes] }, key)

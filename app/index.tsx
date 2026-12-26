@@ -1,3 +1,4 @@
+import { Signals } from '../src/features/Signals'
 import { Preview } from '../src/features/Preview'
 import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
@@ -14,7 +15,8 @@ import { HelloTicker } from '../src/motion/Hello'
 import { Cross } from '../src/motion/Cross'
 import { Reveal } from '../src/motion/Reveal'
 import { WorldMap } from '../src/motion/WorldMap'
-import { animalOf } from '../src/core/animals'
+import { ScrollStrip } from '../src/design/ScrollStrip'
+import { ANIMALS, REGIONS, animalOf } from '../src/core/animals'
 import { Creature, Portrait } from '../src/features/Creature'
 import { InstallButton } from '../src/features/Install'
 import { callOf } from '../src/platform/calls'
@@ -28,8 +30,6 @@ const TOOLS = [
   ['Learn', 'Short practice that brings back what you miss and picks the next scene for you.'],
 ] as const
 
-/** One animal from each region. */
-const SHOWN = ['elephant-asia', 'lion', 'fox', 'owl', 'macaw', 'dolphin-oceania', 'emperor-penguin']
 
 export default function Landing() {
   const router = useRouter()
@@ -41,6 +41,9 @@ export default function Landing() {
   const pad = width < 390 ? 14 : 24
   const page = Math.min(1180, width) - pad * 2
   const [pet, setPet] = useState('fox')
+  const region = animalOf(pet)!.region
+  const choices = ANIMALS.filter(a => a.region === region)
+  const choosePet = (id: string) => { setPet(id); callOf(animalOf(id)!); setCall(n => n + 1) }
   const [call, setCall] = useState(0)
   const [tool, setTool] = useState(0)
   const [city, setCity] = useState(-1)
@@ -76,12 +79,22 @@ export default function Landing() {
     </View>
     <HelloTicker />
     <Reveal><Preview width={page} /></Reveal>
+    <Reveal><Signals /></Reveal>
     <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: wide ? 48 : 20 }}>
       <View style={{ alignItems: 'center', flex: wide ? 1 : undefined }}><Creature id={pet} size={wide ? 380 : Math.min(290, page)} call={call} onPress={() => { callOf(animalOf(pet)!); setCall(call + 1) }} /><T kind="heading">{animalOf(pet)!.name}</T><T kind="small">{animalOf(pet)!.fact}</T></View>
       <View style={{ flex: wide ? 1 : undefined, gap: 18 }}>
-        <T kind="title" style={wide ? { fontSize: 50, lineHeight: 54 } : undefined}>Learn with an animal that has a voice</T>
-        <T color={c.muted}>Pick one from your part of the world. Drag it to turn it, tap it to hear it.</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{SHOWN.map(id => { const a = animalOf(id)!, r = a.region; return <Pressable key={r} accessibilityRole="button" accessibilityLabel={`${a.name}, ${r}`} aria-pressed={pet === a.id} onPress={() => { setPet(a.id); callOf(a); setCall(call + 1) }} style={{ borderRadius: 38, padding: 3, borderWidth: 2, borderColor: pet === a.id ? c.action : 'transparent' }}><Portrait id={a.id} size={62} /></Pressable> })}</View>
+        <T kind="title" style={wide ? { fontSize: 50, lineHeight: 54 } : undefined}>Seven continents. Who’s your learning buddy?</T>
+        <T color={c.muted}>Meet 49 animals from around the world. Pick a continent, then tap an animal to hear its call.</T>
+        <ScrollStrip label="continents" selected={REGIONS.indexOf(region)}>
+          {REGIONS.map(r => <Button key={r} label={r} selected={r === region} onPress={() => choosePet(ANIMALS.find(a => a.region === r)!.id)} />)}
+        </ScrollStrip>
+        <ScrollStrip key={region} label="animals" selected={choices.findIndex(a => a.id === pet)}>
+          {choices.map(a => <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={a.name}
+            accessibilityState={{selected:pet === a.id}} aria-pressed={pet === a.id} onPress={() => choosePet(a.id)}
+            style={{ alignItems:'center', width:102, gap:6, paddingVertical:10, borderRadius:16, backgroundColor:pet===a.id?c.tint:'transparent', borderWidth:1, borderColor:pet === a.id ? c.action : 'transparent' }}>
+            <Portrait id={a.id} size={62} /><T kind="small" center lines={2} style={{minHeight:42}}>{a.name}</T>
+          </Pressable>)}
+        </ScrollStrip>
       </View>
     </View>
     <View style={{ gap: 18 }}>
@@ -115,7 +128,7 @@ export default function Landing() {
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
         <T kind="heading">Yours stays yours</T>
-        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam. Community posts are public. Street maps come from OpenFreeMap and OpenStreetMap.</T>
+        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam. Community posts are public. Street maps come from CARTO and OpenStreetMap.</T>
       </View>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>

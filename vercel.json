@@ -10,6 +10,7 @@
   ],
   "rewrites": [
     { "source": "/ocr/paddle/:file(.*_onnx_infer.tar)", "destination": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/:file" },
+    { "source": "/api/tiles", "destination": "/api/tiles" },
     { "source": "/api/social", "destination": "/api/social" },
     { "source": "/api/:path", "destination": "/api/gateway?path=:path" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }

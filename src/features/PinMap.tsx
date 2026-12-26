@@ -8,6 +8,7 @@ import { watchGps } from '../platform/gps'
 
 export interface MapPlace extends Point { label: string; lang?: string; /** Shown in the bubble when there is no photo. */ hello?: string; photo?: string; icon?: 'home' | 'work' | 'study' | 'star'; kind?: 'city' | 'post' | 'spot' }
 export interface MapProps {
+  streetStyle?: 'dark'|'light'
   pin?: Point; onPin: (p?: Point) => void; places?: MapPlace[]; tall?: boolean; /** Moves the map here when it changes. */ focus?: Point & { zoom?: number }
   onPlace?: (p: MapPlace) => void; onHold?: (p: MapPlace) => void; /** Sits on the top left, such as a search box. */ top?: ReactNode; /** About the chosen place. */ card?: ReactNode; /** The person's own bubble. */ me?: { name: string; photo?: string }
 }

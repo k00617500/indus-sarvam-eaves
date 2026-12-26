@@ -11,10 +11,11 @@ import type { Action } from '../../worker/social'
 
 type Duel = FeedView['duels'][number]
 const shuffle = <X,>(x: X[]) => x.map(v => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1])
-const playable = (lang: string, ids: string[]) => isLang(lang) && ids.every(id => PACKS[lang]?.[id] && PHRASES.some(p => p.id === id))
+const playable = (lang: string, ids: string[], book: Record<string, unknown>) => isLang(lang) && ids.every(id => (PACKS[lang]?.[id] || book[lang + ":" + id]) && PHRASES.some(p => p.id === id))
 
 /** Five phrases, four meanings each. */
-function Round({ lang, ids, onDone }: { lang: Lang; ids: string[]; onDone: (score: number) => void }) {
+export function Round({ lang, ids, onDone }: { lang: Lang; ids: string[]; onDone: (score: number) => void }) {
+  const { data } = useApp()
   const [quiz] = useState(() => ids.map(id => {
     const right = PHRASES.find(p => p.id === id)!
     return { right, options: shuffle([right, ...shuffle(PHRASES.filter(p => p.id !== id)).slice(0, 3)]) }
@@ -22,7 +23,7 @@ function Round({ lang, ids, onDone }: { lang: Lang; ids: string[]; onDone: (scor
   const [at, setAt] = useState(0)
   const [score, setScore] = useState(0)
   const [picked, setPicked] = useState('')
-  const q = quiz[at]!, line = PACKS[lang]![q.right.id]!
+  const q = quiz[at]!, line = PACKS[lang]?.[q.right.id] ?? data.book[lang + ":" + q.right.id]!
   const next = () => { if (at + 1 === quiz.length) { play('done'); onDone(score) } else { setAt(at + 1); setPicked('') } }
   return <Card>
     <Row><Bar value={at / quiz.length} label="Questions answered" /><T kind="small">{at + 1} of {quiz.length}</T></Row>
@@ -48,7 +49,7 @@ export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolea
   const [round, setRound] = useState<{ duel?: Duel; lang: Lang; ids: string[] }>()
   /** A finished round that is not on the server yet, so a lost connection does not lose the score. */
   const [ready, setReady] = useState<{ action: Omit<Action, 'handle'>; score: number }>()
-  const pack = PHRASES.filter(p => PACKS[app.lang]?.[p.id])
+  const pack = PHRASES.filter(app.said)
   const start = () => setRound({ lang: app.lang, ids: shuffle(pack).slice(0, 5).map(p => p.id) })
   if (round) return <Round key={round.ids.join()} lang={round.lang} ids={round.ids} onDone={score => {
     setReady({ score, action: round.duel ? { type: 'answer', id: round.duel.id, score } : { type: 'challenge', to: rival.trim(), lang: round.lang, ids: round.ids, score } })
@@ -67,7 +68,7 @@ export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolea
     </Card> : <Card>
       <T kind="heading">Play against someone</T>
       <T>Answer five {LANGUAGES[app.lang]} phrases, then send them to one person or to everyone. They see your score only after they play.</T>
-      {pack.length >= 5 ? <Button kind="primary" icon="play" label="Start" onPress={start} /> : <Note text={`There are no built-in ${LANGUAGES[app.lang]} phrases to play with yet. Choose another language in Places and languages.`} />}
+      {pack.length >= 5 ? <Button kind="primary" icon="play" label="Start" onPress={start} /> : <Note text={`Open a ${LANGUAGES[app.lang]} topic in Learn to save at least five phrases first.`} />}
     </Card>}
     <T kind="heading">Open matches</T>
     {duels?.length === 0 && <T kind="small">No open matches. Send the first one.</T>}
@@ -78,7 +79,7 @@ export function Challenges({ duels, busy, send }: { duels?: Duel[]; busy: boolea
         {mine && d.score !== null && <T kind="heading">{outcome(mine.score, d.score)}, {mine.score} to {d.score}</T>}
         {d.mine && <T kind="small">You scored {d.score} of 5.</T>}
         {d.answers.filter(a => !a.mine).map((a, i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T kind="small">@{a.by}</T><T kind="small">{a.score} of 5</T></View>)}
-        {!d.mine && !d.played && !d.over && (playable(d.lang, d.ids) ? <Button kind="primary" icon="play" label="Play" disabled={busy || !!ready} onPress={() => setRound({ duel: d, lang: d.lang as Lang, ids: d.ids })} /> : <T kind="small">This one needs a newer version of eaves.</T>)}
+        {!d.mine && !d.played && !d.over && (playable(d.lang, d.ids, app.data.book) ? <Button kind="primary" icon="play" label="Play" disabled={busy || !!ready} onPress={() => setRound({ duel: d, lang: d.lang as Lang, ids: d.ids })} /> : <T kind="small">Open the matching topics in Learn to save these phrases first.</T>)}
       </Card>
     })}
   </>

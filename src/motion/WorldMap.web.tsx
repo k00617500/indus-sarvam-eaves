@@ -25,7 +25,7 @@ export function WorldMap({ width }: { width: number }) {
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     const at = (lon: number, lat: number) => { const p = mercator(lon, lat); return { x: p.x * width, y: (p.y - TOP) * width } }
     const block = (x: number, y: number, s: number, color: string) => { g.fillStyle = color; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s) }
-    const cell = width < 500 ? 4 : 7, land: [number, number][] = []
+    const cell = width < 500 ? 3 : 4.5, land: [number, number][] = []
     for (let y = 0; y < height; y += cell) for (let x = 0; x < width; x += cell) {
       const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * ((y + cell / 2) / width + TOP)))) * 180 / Math.PI
       if (isLand((x + cell / 2) / width * 360 - 180, lat)) land.push([x, y])
@@ -40,7 +40,7 @@ export function WorldMap({ width }: { width: number }) {
       if (mouse) { spot.x += (mouse.x - spot.x) * (reduced ? 1 : .25); spot.y += (mouse.y - spot.y) * (reduced ? 1 : .25) }
       for (const [x, y] of land) {
         const away = glow > .03 ? Math.hypot(x - spot.x, y - spot.y) / (reach * glow) : 1
-        g.fillStyle = away < 1 ? RAMP[Math.round(away * 60)]! : '#fff'
+        g.fillStyle = away < 1 ? RAMP[Math.round(away * 34)]! : '#21363D'
         g.fillRect(x, y, cell - 1.5, cell - 1.5)
       }
       CITIES.forEach(([, lon, lat], i) => {
@@ -72,5 +72,6 @@ export function WorldMap({ width }: { width: number }) {
   }, [width, reduced, c, height])
   return <div role="img" aria-label="A pixel world map with routes between cities worldwide" style={{ position: 'relative', width, height, overflow: 'hidden', background: '#000', borderRadius: 16 }}>
     <canvas ref={ref} style={{ width, height, display: 'block', position: 'relative' }} />
+    <span style={{position:'absolute',left:'50%',top:'50%',transform:'translate(-50%,-50%)',color:'#081820',background:'#DFF5E9',display:'flex',alignItems:'center',paddingRight:14,font:'16px Urbanist_500Medium,sans-serif',whiteSpace:'nowrap',pointerEvents:'none'}}><span style={{display:'grid',placeItems:'center',width:40,height:40,marginRight:12,background:'#80ED99'}}>◆</span>{CITIES.length} featured cities</span>
   </div>
 }

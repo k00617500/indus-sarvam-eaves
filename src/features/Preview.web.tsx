@@ -1,46 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { useTheme } from '../design/theme'
 import { Button, Row, T } from '../design/ui'
-import { RAMP } from '../motion/landPixels'
-import { useReducedMotion } from '../motion/useReducedMotion'
 import { isDemo } from '../platform/demo'
 
-/** Quiet greys. Colour comes only from the pointer. */
-const NIGHT = ['#0B0B0D', '#101013', '#15161A', '#1B1C21', '#22242A', '#2A2C34', '#343741', '#40444F']
-
-/** Woven squares that drift slowly and light up under the pointer. */
 function Mosaic({ width, height }: { width: number; height: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const reduced = useReducedMotion()
-  useEffect(() => {
-    const canvas = ref.current!, g = canvas.getContext('2d')!, ratio = Math.min(2, devicePixelRatio || 1), cell = 14
-    canvas.width = width * ratio; canvas.height = height * ratio; g.scale(ratio, ratio)
-    const tones = NIGHT
-    let mx = -999, my = -999, frame = 0, last = 0, visible = true
-    const draw = (now: number) => {
-      const t = now / 2600
-      for (let y = 0; y * cell < height; y++) for (let x = 0; x * cell < width; x++) {
-        const grain = Math.abs(Math.sin(x * 127.1 + y * 311.7) * 43758.5) % 1
-        const wave = Math.sin(x * .23 + t) + Math.sin(y * .31 - t * .7) + Math.sin((x + y) * .13 + t * .5)
-        const glow = Math.max(0, 1 - Math.hypot(x * cell + 12 - mx, y * cell + 12 - my) / 170)
-        const i = Math.floor(((wave + 3) / 6 * .8 + grain * .2) * tones.length)
-        g.fillStyle = tones[Math.min(tones.length - 1, i)]!
-        g.fillRect(x * cell, y * cell, cell - 2, cell - 2)
-        if (glow > 0) { g.globalAlpha = glow; g.fillStyle = RAMP[Math.round((1 - glow) * 50)]!; g.fillRect(x * cell, y * cell, cell - 2, cell - 2); g.globalAlpha = 1 }
-      }
-    }
-    const move = (e: PointerEvent) => { const box = canvas.getBoundingClientRect(); mx = e.clientX - box.left; my = e.clientY - box.top }
-    const leave = () => { mx = my = -999 }
-    const tick = (now: number) => { if (visible && now - last > 50) { last = now; draw(now) } frame = requestAnimationFrame(tick) }
-    const seen = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting })
-    seen.observe(canvas)
-    const area = canvas.parentElement!
-    area.addEventListener('pointermove', move); area.addEventListener('pointerleave', leave)
-    draw(0); if (!reduced) frame = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(frame); seen.disconnect(); area.removeEventListener('pointermove', move); area.removeEventListener('pointerleave', leave) }
-  }, [width, height, reduced])
-  return <canvas ref={ref} aria-hidden style={{ width, height, display: 'block', position: 'absolute', inset: 0 }} />
+  return <div aria-hidden style={{width, height, position:'absolute', inset:0, background:
+    'radial-gradient(ellipse at 18% 8%, #38a3a563, transparent 53%), radial-gradient(ellipse at 86% 97%, #57cc9955, transparent 54%), linear-gradient(127deg,#124170,#081820 54%,#22577a)'}} />
 }
 
 /** The real app in a frame, with an invented learner. Saving and sending are switched off inside it. */

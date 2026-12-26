@@ -14,7 +14,7 @@ input, textarea { transition: border-color .2s ease }
 input:hover, textarea:hover { border-color: #38A3A5 !important }
 @media (hover:hover) { [role=link]:hover { background-color: #22577A66 } [data-fx=card]:hover, [data-fx=tilt]:hover { border-color: #38A3A5B3 !important } [role=button][aria-pressed=true]:not(:has(canvas,img)):hover { background-color: #DEF4E8 !important } }
 [data-fx=card] { transition: border-color .25s ease }
-[data-fx=card]::after, [data-fx=tilt]::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease; background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(56,163,165,.24), rgba(34,87,122,.1) 55%, transparent) }
+[data-fx=card]::after, [data-fx=tilt]::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease; background: radial-gradient(76px circle at var(--mx, 50%) var(--my, 50%), rgba(56,163,165,.24), rgba(34,87,122,.1) 55%, transparent) }
 [data-fx=tilt] { transition: transform .35s cubic-bezier(.2,.8,.2,1) }
 @media (hover:hover) {
   [data-fx=card]:hover::after, [data-fx=tilt]:hover::after { opacity: 1 }
@@ -36,18 +36,18 @@ input:hover, textarea:hover { border-color: #38A3A5 !important }
 .eaves-pin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50% }
 .eaves-pin .name { margin-top: 11px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 13px; line-height: 16px; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 4px #000 }
 .eaves-pin:hover .face, .eaves-pin:focus-visible .face, .eaves-pin[data-chosen] .face { transform: scale(1.14) translateY(-3px) }
-.eaves-pin:focus-visible .face { outline: 3px solid #DFFA56; outline-offset: 2px }
+.eaves-pin:focus-visible .face { outline: 3px solid #80ED99; outline-offset: 2px }
 .eaves-pin[data-chosen] { z-index: 2 }
-.eaves-pin[data-chosen] .face, .eaves-pin[data-kind=me] .face { border-color: #DFFA56 }
-.eaves-pin[data-chosen] .face::after, .eaves-pin[data-kind=me] .face::after { border-top-color: #DFFA56 }
+.eaves-pin[data-chosen] .face, .eaves-pin[data-kind=me] .face { border-color: #80ED99 }
+.eaves-pin[data-chosen] .face::after, .eaves-pin[data-kind=me] .face::after { border-top-color: #80ED99 }
 .eaves-pin[data-kind=spot] .face { background: #6C4DF6; font-size: 20px; padding: 0 }
 .eaves-pin[data-kind=post] .face { background: #E2447F; padding: 0 }
-.eaves-pin[data-kind=many] .face { background: #DFFA56; color: #12160A; font-size: 17px }
+.eaves-pin[data-kind=many] .face { background: #80ED99; color: #12160A; font-size: 17px }
 .eaves-pin[data-kind=me] { position: relative; z-index: 3 }
-.eaves-pin[data-kind=me] .face { box-shadow: 0 0 0 5px #DFFA5640, 0 0 26px #DFFA5680 }
+.eaves-pin[data-kind=me] .face { box-shadow: 0 0 0 5px #80ED9940, 0 0 26px #80ED9980 }
 .eaves-pin[data-kind=me] .face::after { display: none }
-.eaves-pin .wave { position: absolute; left: 50%; top: 23px; width: 46px; height: 46px; margin: -23px 0 0 -23px; box-sizing: border-box; border-radius: 50%; border: 2px solid #DFFA56; background: radial-gradient(circle, transparent 45%, #DFFA5633); pointer-events: none; opacity: 0; animation: eaves-wave 3.2s cubic-bezier(.15,.55,.45,1) infinite }
-@keyframes eaves-wave { 0% { transform: scale(1); opacity: .95; border-width: 3px } 100% { transform: scale(6.5); opacity: 0; border-width: .4px } }
+.eaves-pin .wave { position: absolute; left: 50%; top: 23px; width: 46px; height: 46px; margin: -23px 0 0 -23px; box-sizing: border-box; border-radius: 50%; border: 2px solid #80ED99; background: radial-gradient(circle, transparent 45%, #80ED9933); pointer-events: none; opacity: 0; animation: eaves-wave 3.2s cubic-bezier(.15,.55,.45,1) infinite }
+@keyframes eaves-wave { 0% { transform: scale(1); opacity: .95; border-width: 3px } 100% { transform: scale(3.2); opacity: 0; border-width: .4px } }
 @media (prefers-reduced-motion: reduce) { .eaves-pin .wave { animation: none; opacity: .5; transform: scale(1.8) } }
 .maplibregl-ctrl-attrib { font: 12px system-ui }
 /* Scanning light */
@@ -80,7 +80,7 @@ input:hover, textarea:hover { border-color: #38A3A5 !important }
 .eaves-cam button:active { transform: scale(.9) } .eaves-cam button:focus-visible { outline: 3px solid #80ED99; outline-offset: 2px }
 .eaves-cam .shutter, .eaves-cam .shutter:hover { width: 78px; height: 78px; background: transparent; border: 4px solid #fff; padding: 5px }
 .eaves-cam .shutter span { width: 100%; height: 100%; border-radius: 50%; background: #fff; transition: transform .15s, background .2s } .eaves-cam .shutter:hover span { background: #80ED99 } .eaves-cam .shutter:active span { transform: scale(.8) } .eaves-cam .shutter:disabled { opacity: .4 }
-.eaves-cam .spot { position: absolute; width: 66px; height: 66px; margin: -33px; border: 2px solid #DFFA56; border-radius: 12px; pointer-events: none; animation: cam-spot .9s ease-out forwards }
+.eaves-cam .spot { position: absolute; width: 66px; height: 66px; margin: -33px; border: 2px solid #80ED99; border-radius: 12px; pointer-events: none; animation: cam-spot .9s ease-out forwards }
 @keyframes cam-spot { 0% { transform: scale(1.5); opacity: 0 } 30%, 70% { transform: none; opacity: 1 } 100% { opacity: 0 } }
 .eaves-cam .flash { position: absolute; inset: 0; background: #fff; animation: cam-flash .25s ease-out forwards } @keyframes cam-flash { from { opacity: .95 } to { opacity: 0 } }
 /* Arrow relay */

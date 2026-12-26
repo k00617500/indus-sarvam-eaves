@@ -1,3 +1,4 @@
+import { ModuleSetup, Preferences } from '../../src/features/ModuleSetup'
 import { sameCode } from '../../src/core/identify'
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -27,7 +28,8 @@ interface Out { native: string; roman: string; builtIn: boolean; lang: string; f
 const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, '').trim()
 const line = (code: string, id: string) => isLang(code) ? PACKS[code]?.[id] : undefined
 
-export default function Translate() {
+export default function TranslatePage() { return <ModuleSetup name="translateSetup"><Translate /></ModuleSetup> }
+function Translate() {
   const app = useApp()
   const router = useRouter()
   const c = useTheme()
@@ -36,7 +38,7 @@ export default function Translate() {
   const [given] = useState(peek)
   useEffect(taken, [])
   const [from, setFrom] = useState(given && nameOf(given.from) ? (given.from === 'en-IN' ? 'en' : given.from) : 'auto')
-  const [to, setTo] = useState<string>(() => given && given.from !== 'en' ? 'en' : app.lang)
+  const [to, setTo] = useState<string>(() => given ? (given.from !== 'en' ? 'en' : app.lang) : app.data.profile.translateSetup?.direction === 'english' ? 'en' : app.lang)
   const [text, setText] = useState(given?.text ?? '')
   /** What the words look like, worked out on this device. */
   const [found, setFound] = useState('')
@@ -148,7 +150,13 @@ export default function Translate() {
   const isSaved = !!out && app.data.saved.some(s => s.native === out.native && s.lang === out.lang)
   const half = { flex: two ? 1 : undefined, minWidth: 0, minHeight: 360 } as const
   const words = { fontFamily: sans, fontSize: 24, lineHeight: 34 } as const
+  useEffect(()=>{
+    if (!out || out.roman || !isIndian(out.lang) || app.data.profile.translateSetup?.sound !== 'both') return
+    const t=setTimeout(()=>void romanise(out.native,out.lang).then(roman=>setOut(old=>old===out?{...out,roman}:old),()=>setNote('Pronunciation unavailable.')),600)
+    return ()=>clearTimeout(t)
+  },[out])
   return <Screen title="Translate" width={1080}>
+    <Preferences />
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Button label={from === 'auto' ? (found && text.trim() ? `${nameOf(found)}, detected` : 'Detect language') : nameOf(from)!} icon="chevron-down" onPress={() => setPicking(picking === 'from' ? '' : 'from')} style={{ flex: 1 }} />
       <IconButton icon="repeat" label="Swap languages" onPress={swap} />

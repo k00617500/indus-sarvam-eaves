@@ -20,6 +20,9 @@ export const KEEP = 60
 /** A place the person named on the map. It never leaves the device. */
 export interface Spot { name: string; icon: 'home' | 'work' | 'study' | 'star'; lat: number; lon: number; at: number }
 export interface Profile {
+  learnSetup?: {mode:'cards'|'recall'|'choose'|'match'; start:'recommended'|'greet'}
+  translateSetup?: {direction:'learn'|'english'; sound:'script'|'both'}
+  mapSetup?: {style:'dark'|'light'; show:'all'|'cities'|'spots'}
   name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
   /** A small photo kept on this device. */
@@ -93,6 +96,9 @@ export function parseData(json: string | null): Data | null {
   }
   const d = out as unknown as Data
   const profile = { ...EMPTY.profile, ...d.profile }
+  if (!['cards','recall','choose','match'].includes(profile.learnSetup?.mode??'') || !['recommended','greet'].includes(profile.learnSetup?.start??'')) delete profile.learnSetup
+  if (!['learn','english'].includes(profile.translateSetup?.direction??'') || !['script','both'].includes(profile.translateSetup?.sound??'')) delete profile.translateSetup
+  if (!['dark','light'].includes(profile.mapSetup?.style??'') || !['all','cities','spots'].includes(profile.mapSetup?.show??'')) delete profile.mapSetup
   if (!Object.hasOwn(PLACES, profile.place)) profile.place = EMPTY.profile.place
   if (typeof profile.target !== 'string' || (profile.target && !isLang(profile.target))) profile.target = ''
   const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter(isLang) : []

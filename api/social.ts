@@ -27,7 +27,7 @@ async function handle(request: Request) {
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   const secret = request.headers.get('x-eaves-account') ?? ''
-  const owner = secret ? hash(secret) : ''
+  const owner = /^[a-f0-9]{48}$/.test(secret) ? hash(secret) : ''
   try {
     if (request.method === 'GET') return Response.json(view((await read()).feed, owner), { headers })
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')

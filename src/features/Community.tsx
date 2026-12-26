@@ -1,3 +1,4 @@
+import { Friends, Daily } from './Friends'
 import { useCallback, useEffect, useState } from 'react'
 import Feather from '@expo/vector-icons/Feather'
 import { Linking, Pressable, Text, TextInput, View } from 'react-native'
@@ -50,6 +51,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const [reply, setReply] = useState('')
   const latest = app.data.history[0]
   const [attach, setAttach] = useState(false)
+  const [friends, setFriends] = useState(false)
   const [talking, setTalking] = useState(false)
 
   const refresh = useCallback(() => { setNote(''); loadFeed(account).then(setFeed, e => setNote((e as Error).message)) }, [account])
@@ -64,7 +66,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
     setBusy(true); setNote('')
     try {
       setFeed(await act(secret, { ...action, handle: who, animal: animal ?? '' }))
-      app.update(d => ({ profile: { ...d.profile, handle: who, account: secret } }))
+      app.update(d => ({ profile: { ...d.profile, handle: action.type === "leave" ? "" : who, account: action.type === "leave" ? undefined : secret } }))
       setNaming(false); setNote(done); return true
     } catch (e) { setNote((e as Error).message); return false }
     finally { setBusy(false) }
@@ -96,6 +98,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const count = (icon: Icon, n: number, label: string, on: boolean, run: () => void, tint = c.action) => <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${n}`} aria-pressed={on} disabled={busy} onPress={run} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 58, minHeight: 44, transform: [{ scale: pressed ? .9 : 1 }] })}>
     <Feather name={icon} size={18} color={on ? tint : c.muted} /><T kind="small" color={on ? tint : c.muted}>{n || ''}</T></Pressable>
   if (tab === 'duels') return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
+    <Daily feed={feed} send={send} busy={busy} />
     <Ladder onShare={share} sharing={busy} start={play === '1'} />
     {(!handle || naming) && <Card>{me}</Card>}
     <Note text={note} />
@@ -117,6 +120,12 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
         <View style={{ flex: 1, minWidth: 0 }}><T kind="strong" lines={1}>@{s.by}{s.mine ? ' (you)' : ''}</T><T kind="small">{s.level} levels · {s.streak} day streak</T></View><T kind="heading">{s.xp}</T></View>)}</View>
     </View>
   }
+  const tabs = <Row><Button icon="message-square" label="Posts" selected={!friends} onPress={()=>setFriends(false)} />
+    <Button icon="users" label="Friends" selected={friends} onPress={()=>{setFriends(true); refresh()}} />
+    <Button icon="award" label="Daily challenge" onPress={()=>router.push('/app/challenges')} /></Row>
+  if (friends) return <View style={{gap:14,width:'100%',maxWidth:660,alignSelf:'center'}}>
+    {tabs}{me}<Note text={note} /><Friends feed={feed} busy={busy} send={send} refresh={refresh} />
+  </View>
   const line = { borderBottomWidth: 1, borderColor: c.rim, paddingVertical: 16, paddingHorizontal: wide ? 20 : 4 } as const
   const main = <View style={wide ? { borderWidth: 1, borderColor: c.rim, borderRadius: 18, overflow: 'hidden' } : undefined}>
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: c.rim }}>{([['new', 'Latest'], ['top', 'Popular']] as const).map(([k, l]) => <Pressable key={k} accessibilityRole="tab" aria-selected={sort === k} onPress={() => setSort(k)} style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' }}>
@@ -154,6 +163,8 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
           p.mine ? { label: 'Delete post', icon: 'trash-2', danger: true, confirm: 'The post and its replies are removed for everyone. This cannot be undone.', run: () => void send({ type: 'delete', id: p.id }, 'Deleted.') }
             : { label: 'Report post', icon: 'flag', danger: true, run: () => void send({ type: 'report', id: p.id }, 'Reported.') }]}>
           <Row style={{ gap: 6 }}><T kind="strong">@{p.by}</T><T kind="small">{ago(p.at)}</T></Row></Hold>
+        {!p.mine && <Row><Button kind="plain" label="Add friend" icon="user-plus" onPress={()=>void send({type:'invite',to:p.by},'Request sent.')} />
+          <Button kind="plain" label="Block" onPress={()=>void send({type:'block',to:p.by},'Blocked.')} /></Row>}
         {!!p.text && <Rich text={p.text} onTag={setQuery} />}
         {!!p.phrase && <View style={{ borderWidth: 1, borderColor: c.rim, borderRadius: 14, padding: 14, gap: 4, marginTop: 8 }}><T kind="small">{p.language}</T><T kind="script">{p.phrase}</T></View>}
         <View style={{ flexDirection: 'row', gap: 14, marginLeft: -2 }}>
@@ -173,8 +184,8 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
     {popular.length > 0 && <><T kind="heading">Trending</T>{popular.slice(0, 5).map(t => <Pressable key={t} accessibilityRole="button" accessibilityLabel={t} aria-pressed={query === t} onPress={() => setQuery(query === t ? '' : t)} style={{ paddingVertical: 8 }}><T kind="strong">{t}</T><T kind="small">{uses(t)} {uses(t) === 1 ? 'post' : 'posts'}</T></Pressable>)}</>}
     {people.length > 0 && <><T kind="heading">Most active</T>{people.map(([by, n]) => { const x = feed!.posts.find(p => p.by === by)!; return <Pressable key={by} accessibilityRole="button" accessibilityLabel={`@${by}`} onPress={() => setQuery(query === by.toLowerCase() ? '' : by.toLowerCase())} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48 }}>{face(x, 34)}<T style={{ flex: 1 }} lines={1}>@{by}</T><T kind="small">{n}</T></Pressable> })}</>}
   </Card>
-  return wide ? <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}><View style={{ flex: 1, minWidth: 0, maxWidth: 680 }}>{main}</View><View style={{ width: 320, gap: 16 }}>{find}{trends}<ChallengeRail feed={feed} /></View></View>
-    : <>{find}{main}{trends}<ChallengeRail feed={feed} /></>
+  return <>{tabs}{wide ? <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}><View style={{ flex: 1, minWidth: 0, maxWidth: 680 }}>{main}</View><View style={{ width: 320, gap: 16 }}>{find}{trends}<ChallengeRail feed={feed} /></View></View>
+    : <>{find}{main}{trends}<ChallengeRail feed={feed} /></>}</>
 }
 /** Short, the way feeds write it. */
 const ago = (at: number, now = Date.now()) => { const m = Math.floor((now - at) / 60_000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : m < 10080 ? `${Math.floor(m / 1440)}d` : new Date(at).toLocaleDateString() }

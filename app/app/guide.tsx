@@ -12,7 +12,7 @@ import { PhraseRow } from '../../src/features/PhraseRow'
 import { say } from '../../src/features/useSay'
 import { useApp } from '../../src/state'
 
-const HERE = [...new Set([...Object.keys(PACKS), ...Object.keys(EXTRA), ...Object.keys(SIGNS)])].filter(l => l !== 'en') as Lang[]
+const HERE = Object.keys(LANGUAGES).filter(l => l !== 'en') as Lang[]
 
 /** Help for someone who does not know a place. Every word on it is stored in the app. */
 export default function Guide() {
@@ -24,7 +24,7 @@ export default function Guide() {
   const [picking, setPicking] = useState(false)
   const [id, setId] = useState('')
   const now = SITUATIONS.find(s => s.id === id)
-  const line = (pid: string) => PACKS[lang]?.[pid] ?? (EXTRA[lang]?.[pid] ? { native: EXTRA[lang]![pid]!, roman: EXTRA[lang]![pid]! } : undefined)
+  const line = (pid: string) => PACKS[lang]?.[pid] ?? app.data.book[lang + ":" + pid] ?? (EXTRA[lang]?.[pid] ? { native: EXTRA[lang]![pid]!, roman: EXTRA[lang]![pid]! } : undefined)
   const has = (native: string) => app.data.saved.some(s => s.native === native && s.lang === lang)
   const rows = (ids: string[]) => ids.flatMap(pid => { const p = PHRASES.find(x => x.id === pid), l = line(pid); return p && l ? [<PhraseRow key={pid} {...l} meaning={p.en} saved={has(l.native)} onHear={() => void say(l.native, lang)}
     onSave={() => app.update(d => ({ saved: has(l.native) ? d.saved.filter(s => !(s.native === l.native && s.lang === lang)) : [...d.saved, { ...l, meaning: p.en, lang, at: Date.now() }] }))} />] : [] })
@@ -44,7 +44,7 @@ export default function Guide() {
       <Card style={{ flexGrow: 1 }}><T kind="heading">Good to know</T>{now.tips.map(t => <View key={t} style={{ flexDirection: 'row', gap: 10 }}><T color={c.muted}>•</T><T style={{ flex: 1 }}>{t}</T></View>)}
         {CUSTOMS[lang] && <><T kind="label">Where {LANGUAGES[lang]} is spoken</T><T>{CUSTOMS[lang]}</T><T kind="small">Customs differ by place and person. Follow what people around you do.</T></>}</Card>
     </>}>
-      <Card style={{ flexGrow: 1 }}><T kind="heading">Say this</T>{say_.length ? say_ : <T kind="small">There are no built-in {LANGUAGES[lang]} phrases for this yet. Point at the signs, or use Translate when you are online.</T>}
+      <Card style={{ flexGrow: 1 }}><T kind="heading">Say this</T>{say_.length ? say_ : <><T kind="small">No saved {LANGUAGES[lang]} phrases for this situation. Download a topic in Learn or use Translate.</T><Button label="Open Learn" onPress={() => router.push('/app/learn')} /></>}
         {hear.length > 0 && <><T kind="heading" style={{ marginTop: 12 }}>You may hear</T>{hear}</>}</Card>
     </Columns>}
     <Card>

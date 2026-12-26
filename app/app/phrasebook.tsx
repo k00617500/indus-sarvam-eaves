@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { LANGUAGES } from '../../src/core/places'
@@ -8,6 +9,7 @@ import { useApp } from '../../src/state'
 
 export default function Phrasebook() {
   const app = useApp()
+  const router = useRouter()
   const { say, error } = useSay()
   const [q, setQ] = useState('')
   const [onlySaved, setOnlySaved] = useState(false)
@@ -39,6 +41,6 @@ export default function Phrasebook() {
             {rows.map(p => { const line = app.said(p)!; return <PhraseRow key={p.id} {...line} meaning={`${p.en} · ${p.fil}`} saved={has(line.native)} onSave={() => flip(line.native, line.roman, p.en)} onHear={() => say(line.native, lang)} /> })}
           </Card> : null
         }).filter(Boolean)}</Grid>}
-      {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>No built-in {LANGUAGES[lang]} pack. Open Learn to translate scenes with Sarvam.</T></Card>}
+      {!onlySaved && !PHRASES.some(p => app.said(p)) && <Card><T>Choose a topic to save your first {LANGUAGES[lang]} phrases for offline practice.</T><Button kind="primary" label="Learn a topic" onPress={() => router.push('/app/learn')} /></Card>}
     </Screen>)
 }

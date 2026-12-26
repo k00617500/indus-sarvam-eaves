@@ -17,3 +17,12 @@ export function eachLand(f: (lon: number, lat: number) => void) {
 }
 /** Flat map position in 0..1 for both axes. */
 export const flat = (lon: number, lat: number) => ({ x: (lon + 180) / 360, y: (80 - lat) / 138 })
+
+/** Magnify angular distance on the sphere so the horizon stays curved at every zoom. */
+export function lens(x: number, y: number, z: number, zoom: number) {
+  if (zoom === 1 || z <= 0) return { x, y, z }
+  const distance = Math.acos(Math.min(1, z))
+  if (distance * zoom >= Math.PI / 2) return { x: 0, y: 0, z: -1 }
+  const scale = distance < 1e-6 ? zoom : Math.sin(distance * zoom) / Math.sin(distance)
+  return { x: x * scale, y: y * scale, z: Math.cos(distance * zoom) }
+}

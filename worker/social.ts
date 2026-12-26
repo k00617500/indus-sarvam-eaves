@@ -1,3 +1,4 @@
+import { allowed, connect, inbox, blocked, forget, type Network } from './network'
 import { isAnimal } from '../src/core/animals'
 /** Rules for the public feed and leaderboard. Pure, so they can be tested; storage is in api/social.ts. */
 export interface Reply { id: string; by: string; owner: string; text: string; at: number }
@@ -5,7 +6,7 @@ export interface PublicPost { id: string; by: string; owner: string; text: strin
 export interface Score { owner: string; by: string; solid: number; answers: number; streak: number; /** Points from challenge levels, all languages together. */ xp?: number; level?: number; at: number }
 /** Five phrases one person answered and dares another to beat. `to` is empty when anyone may play. */
 export interface Duel { id: string; by: string; owner: string; to: string; toOwner: string; lang: string; ids: string[]; score: number; at: number; /** When it closes. Older ones have none and stay open a week. */ ends?: number; answers: { by: string; owner: string; score: number; at: number }[] }
-export interface Feed { /** The animal each person chose, by owner. */ faces?: Record<string, string>; duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
+export interface Feed extends Network { /** The animal each person chose, by owner. */ faces?: Record<string, string>; duels?: Duel[]; names: Record<string, string>; posts: PublicPost[]; board: Score[]; writes: [number, string][] }
 export const EMPTY_FEED: Feed = { names: {}, posts: [], board: [], writes: [] }
 
 export interface Action { type: string; animal?: string; xp?: number; level?: number; handle?: string; text?: string; language?: string; phrase?: string; id?: string; to?: string; lang?: string; ids?: string[]; days?: number; score?: number; solid?: number; answers?: number; streak?: number }
@@ -19,6 +20,7 @@ const endOf = (d: Duel) => d.ends ?? d.at + 7 * DAY
 
 /** Returns the new feed, or a short reason it was refused. `owner` is derived from the device secret, `visitor` from the address. */
 export function apply(feed: Feed, a: Action, owner: string, visitor: string, now: number): Feed | string {
+  if (!a || typeof a.type !== 'string' || !owner) return 'account'
   const writes = feed.writes.filter(([t]) => now - t < 86_400_000)
   // Taking your own things down is never refused for being over a limit.
   const removing = a.type === 'delete' || a.type === 'leave'
@@ -29,7 +31,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   // Nothing of theirs is stored, so nothing is written.
   if (a.type === 'leave' && !Object.values(feed.names).includes(owner) && !feed.posts.some(p => p.owner === owner) && !(feed.duels ?? []).some(d => d.owner === owner || d.answers.some(x => x.owner === owner))) return feed
   if (a.type === 'leave') return {
-    writes,
+    ...forget(feed,owner), writes,
     posts: feed.posts.filter(p => p.owner !== owner).map(p => ({ ...p, replies: p.replies.filter(r => r.owner !== owner), likes: p.likes.filter(x => x !== owner), reposts: p.reposts.filter(x => x !== owner) })),
     board: feed.board.filter(s => s.owner !== owner),
     duels: (feed.duels ?? []).filter(d => d.owner !== owner && d.toOwner !== owner).map(d => ({ ...d, answers: d.answers.filter(x => x.owner !== owner) })),
@@ -43,6 +45,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   // NFKC folds look-alike forms such as full-width letters onto the plain ones.
   const handle = clean(a.handle, 24).normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/^@/, '')
   if (!/^[\p{L}\p{M}\p{N}_]{2,24}$/u.test(handle)) return 'handle'
+  if (![handle, a.text, a.language, a.phrase].every(allowed)) return 'unsafe'
   const key = handle.toLowerCase()
   // Latin mixed with Cyrillic or Greek is how look-alike names are made.
   if (/\p{Script=Latin}/u.test(key) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(key)) return 'handle'
@@ -54,17 +57,19 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   const names = Object.fromEntries(Object.entries(feed.names).filter(([, o]) => o !== owner))
   // A new name carries over to what was already shared, so the old one cannot be used to pose as its author.
   const renamed = <T extends { owner: string; by: string }>(x: T): T => (x.owner === owner && x.by !== handle ? { ...x, by: handle } : x)
-  const next: Feed = { names: { ...names, [key]: owner }, posts: feed.posts.map(p => renamed({ ...p, replies: p.replies.map(renamed) })), board: feed.board.map(renamed),
+  const next: Feed = { ...feed, names: { ...names, [key]: owner }, posts: feed.posts.map(p => renamed({ ...p, replies: p.replies.map(renamed) })), board: feed.board.map(renamed),
     duels: (feed.duels ?? []).map(d => renamed({ ...d, to: d.toOwner === owner ? handle : d.to, answers: d.answers.map(renamed) })), writes: [...writes, [now, visitor]] }
   const face = typeof a.animal === 'string' && isAnimal(a.animal) ? a.animal : ''
   next.faces = Object.fromEntries([...Object.entries(feed.faces ?? {}).filter(([o]) => o !== owner), ...(face ? [[owner, face]] : [])])
   if (Object.keys(next.names).length > 5000) return 'full'
   const change = (fn: (p: PublicPost) => PublicPost | null) => {
-    if (!next.posts.some(p => p.id === a.id)) return 'gone'
+    if (!next.posts.some(p => p.id === a.id && !blocked(next,owner,p.owner))) return 'gone'
     next.posts = next.posts.flatMap(p => (p.id === a.id ? [fn(p)].filter((x): x is PublicPost => !!x) : [p]))
     return next
   }
   const id = now.toString(36) + owner.slice(0, 6)
+  const social = connect(next,a,owner,now,id)
+  if (social) return social
   if (a.type === 'post') {
     const text = clean(a.text, 500), phrase = clean(a.phrase, 300)
     if (!text && !phrase) return 'empty'
@@ -88,7 +93,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   }
   if (a.type === 'challenge') {
     const rival = clean(a.to, 25).normalize('NFKC').replace(/^@/, '').toLowerCase(), toOwner = rival ? next.names[rival] : ''
-    if (toOwner === undefined) return 'nobody'
+    if (typeof toOwner !== 'string' || blocked(next, owner, toOwner)) return 'nobody'
     if (toOwner === owner) return 'yourself'
     const score = count(a.score, 5), ids = a.ids
     if (score === null || typeof a.lang !== 'string' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(a.lang) || !Array.isArray(ids) || new Set(ids).size !== 5 || ids.length !== 5 || !ids.every(x => typeof x === 'string' && /^[a-z]{2,10}\d{1,2}$/.test(x))) return 'score'
@@ -98,7 +103,7 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
   }
   if (a.type === 'answer') {
     const duel = next.duels!.find(d => d.id === a.id), score = count(a.score, 5)
-    if (!duel) return 'gone'
+    if (!duel || blocked(next,owner,duel.owner)) return 'gone'
     if (score === null) return 'score'
     if (now > endOf(duel)) return 'ended'
     if (duel.owner === owner || (duel.toOwner && duel.toOwner !== owner)) return 'not-yours'
@@ -112,20 +117,22 @@ export function apply(feed: Feed, a: Action, owner: string, visitor: string, now
 
 /** What anyone may see. Owner ids and reports stay on the server; three reports hide a post. */
 export function view(feed: Feed, owner: string, now = Date.now()) {
+  const visible = (other: string) => !blocked(feed, owner, other)
   const face = (o: string) => feed.faces?.[o] ?? ''
   return {
-    posts: feed.posts.filter(p => p.reports.length < 3).slice(0, 100).map(p => ({
+    ...inbox(feed,owner,now),
+    posts: feed.posts.filter(p => p.reports.length < 3 && visible(p.owner) && [p.by,p.text,p.phrase,p.language].every(allowed)).slice(0, 100).map(p => ({
       id: p.id, by: p.by, face: face(p.owner), text: p.text, phrase: p.phrase, language: p.language, at: p.at, mine: p.owner === owner,
       likes: p.likes.length, liked: p.likes.includes(owner), reposts: p.reposts.length, reposted: p.reposts.includes(owner),
-      replies: p.replies.map(r => ({ id: r.id, by: r.by, face: face(r.owner), text: r.text, at: r.at })),
+      replies: p.replies.filter(r=>visible(r.owner) && allowed(r.text) && allowed(r.by)).map(r => ({ id: r.id, by: r.by, face: face(r.owner), text: r.text, at: r.at })),
     })),
     // The score to beat stays hidden until this person has played.
-    duels: (feed.duels ?? []).filter(d => !d.toOwner || d.owner === owner || d.toOwner === owner).slice(0, 50).map(d => {
+    duels: (feed.duels ?? []).filter(d => visible(d.owner) && (!d.toOwner || d.owner === owner || d.toOwner === owner)).slice(0, 50).map(d => {
       const mine = d.owner === owner, played = d.answers.some(x => x.owner === owner)
       return { id: d.id, by: d.by, face: face(d.owner), to: d.to, lang: d.lang, ids: d.ids, at: d.at, ends: endOf(d), over: now > endOf(d), mine, forMe: d.toOwner === owner, played, score: mine || played || now > endOf(d) ? d.score : null,
-        answers: mine || played || now > endOf(d) ? d.answers.map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
+        answers: mine || played || now > endOf(d) ? d.answers.filter(x=>visible(x.owner)).map(x => ({ by: x.by, score: x.score, mine: x.owner === owner })) : [], count: d.answers.length }
     }),
-    board: feed.board.slice(0, 50).map(s => ({ by: s.by, face: face(s.owner), xp: s.xp ?? 0, level: s.level ?? 0, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
+    board: feed.board.filter(s=>visible(s.owner)).slice(0, 50).map(s => ({ by: s.by, face: face(s.owner), xp: s.xp ?? 0, level: s.level ?? 0, solid: s.solid, answers: s.answers, streak: s.streak, mine: s.owner === owner })),
   }
 }
 export type FeedView = ReturnType<typeof view>

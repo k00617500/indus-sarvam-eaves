@@ -105,3 +105,6 @@ interface Choice { choice: string; confidence: number; probabilities: Record<str
 export interface Decision { language: Choice; scene: Choice }
 /** Prism: a probability for each language and situation, judged from the words alone. */
 export const decide = (transcript: string) => post<{ answers: Decision }>('/decide', { input: transcript.slice(0, 1000) }).then(o => o.answers)
+
+export const lesson = (to: string, input: string, signal?: AbortSignal) =>
+  post<{ lines: Record<string, { native: string; roman: string }>; by: string }>('/lesson', { to, input }, signal)

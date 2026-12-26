@@ -6,7 +6,7 @@ import { useTheme } from '../design/theme'
 import { Glyph, type Icon } from '../design/Glyph'
 import { Button, Note, Row, T } from '../design/ui'
 import { isDemo } from '../platform/demo'
-import { loadEngine, loadStreets, offlineStyle } from '../platform/mapStyle'
+import { loadEngine, streetMap, pixelStyle, offlineStyle } from '../platform/mapStyle'
 import { gpsState, watchGps } from '../platform/gps'
 import type { MapPlace, MapProps } from './PinMap'
 
@@ -29,8 +29,8 @@ function bubble(p: MapPlace, count: number, chosen: boolean, me = false) {
   return el
 }
 
-/** Streets from OpenFreeMap, with country shapes stored in the app for when there is no connection. */
-export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me }: MapProps) {
+/** Streets from CARTO, with country shapes stored in the app for when there is no connection. */
+export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me }: MapProps) {
   const c = useTheme()
   const { height: screen } = useWindowDimensions()
   const [width, setWidth] = useState(0)
@@ -41,6 +41,8 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
   const pins = useRef(new Map<string, Marker>()), mine = useRef<Marker>(undefined), drop = useRef<Marker>(undefined)
   const [ready, setReady] = useState(false)
   const [streets, setStreets] = useState<'loading' | 'on' | 'off'>('loading')
+  const [style, setStyle] = useState(streetStyle)
+  const [pixels, setPixels] = useState(false)
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point & { metres: number }>()
   const [ask, setAsk] = useState(false)
@@ -87,17 +89,36 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
       if (gone || !box.current) return
       lib.current = L
       const start = now.current.pin
-      m = map.current = new L.Map({ container: box.current, style: offlineStyle, center: start ? [start.lon, start.lat] : [96, 16], zoom: start ? 13 : 1.6, minZoom: .8, maxZoom: 19, renderWorldCopies: true, attributionControl: false, dragRotate: false, pitchWithRotate: false, cooperativeGestures: false })
+      m = map.current = new L.Map({ container: box.current, style: offlineStyle, center: start ? [start.lon, start.lat] : [96, 16], zoom: start ? 13 : 1.6, minZoom: .8, maxZoom: 19, renderWorldCopies: false, attributionControl: false, dragRotate: false, pitchWithRotate: false, cooperativeGestures: false })
       m.touchZoomRotate.disableRotation()
-      m.addControl(new L.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · OpenFreeMap' }), 'bottom-right')
+      m.addControl(new L.AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors · CARTO' }), 'bottom-right')
       m.on('load', () => { if (!gone) { setReady(true); sync() } })
       m.on('zoomend', sync); m.on('zoom', () => sync())
       m.on('click', e => { const p = e.lngLat.wrap(); now.current.onPin({ lat: p.lat, lon: p.lng }) })
       if (isDemo) { m.setMaxZoom(6.5); return setStreets('off') }
-      void loadStreets().then(style => { if (!gone) { m!.setStyle(style, { diff: false }); setStreets('on') } }, () => { if (gone) return; setStreets('off'); m!.setMaxZoom(6.5) }) // Country shapes have nothing to show closer than this.
     }, e => { if (!gone) { setError((e as Error).message); setStreets('off') } })
     return () => { gone = true; pins.current.forEach(x => x.remove()); pins.current.clear(); mine.current = drop.current = undefined; m?.remove(); map.current = undefined }
   }, [])
+  useEffect(()=>{
+    const m=map.current
+    if (!ready || !m || isDemo) return
+    if (pixels) {
+      m.setMaxZoom(4); m.setStyle(pixelStyle(),{diff:false}); setStreets('on')
+      return
+    }
+    m.setMaxZoom(19)
+    setStreets('loading')
+    let failed=false
+    const fail=()=>{
+      if(failed)return
+      failed=true
+      m.setStyle(offlineStyle,{diff:false}); m.setMaxZoom(6.5); setStreets('off')
+    }
+    const done=()=>{ if (!failed) setStreets('on') }
+    m.on('error',fail); m.on('idle',done)
+    m.setStyle(streetMap(style),{diff:false})
+    return ()=>{m.off('error',fail);m.off('idle',done)}
+  },[ready,pixels,style])
   useEffect(() => { if (ready) sync() }, [ready, places, pin])
   useEffect(() => { map.current?.resize() }, [width, height])
   const fly = (p: Point, zoom: number) => { const m = map.current; if (!m) return; const to = { center: [p.lon, p.lat] as [number, number], zoom, padding: wide && card ? { left: 330, top: 0, right: 0, bottom: 0 } : { left: 0, top: 0, right: 0, bottom: 0 } }; if (calm) m.jumpTo(to); else m.flyTo({ ...to, duration: 1400 }) }
@@ -139,7 +160,7 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
     style={{ width: 46, height: 46, display: 'grid', placeItems: 'center', border: 0, borderRadius: 23, background: on ? c.action : '#0E0F13F2', boxShadow: '0 2px 10px #0006', cursor: 'pointer' }}><Glyph name={icon} size={19} color={on ? '#12160A' : c.ink} /></button>
   const over: CSSProperties = { position: 'absolute', zIndex: 3 }
   return <View style={{ gap: 10 }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
-    <div style={{ position: 'relative', height, borderRadius: 16, overflow: 'clip', isolation: 'isolate', background: '#1C3D70' }}>
+    <div style={{ position: 'relative', height, borderRadius: 16, overflow: 'clip', isolation: 'isolate', background: '#0C202B' }}>
       <div ref={box} role="application" aria-label="Map. Drag to move, tap to choose a place, plus and minus to zoom." style={{ position: 'absolute', inset: 0 }} />
       {top && <div style={{ ...over, left: 14, top: 14, width: wide ? 330 : 'calc(100% - 88px)' }}>{top}</div>}
       <div style={{ ...over, right: 14, top: 14, display: 'grid', gap: 10 }}>
@@ -150,10 +171,16 @@ export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, 
       </div>
       {card && <div style={{ ...over, left: wide ? 14 : 8, right: wide ? undefined : 8, bottom: wide ? 14 : 8, width: wide ? 330 : undefined, maxHeight: height - (wide ? 100 : 190), overflow: 'auto', borderRadius: 16 }}>{card}</div>}
       {ask && !card && <div role="dialog" aria-label="Use your location?" style={{ ...over, left: 14, right: 14, bottom: 34, maxWidth: 380, margin: '0 auto', background: '#0E0F13F5', border: '1px solid #FFFFFF2E', borderRadius: 18, padding: 18, display: 'grid', gap: 10 }}>
-        <T kind="heading">Show where you are?</T><T kind="small">Your position stays on this device. OpenFreeMap, which draws the streets, sees the area on screen and your IP address. Allow it once and the map finds you each time you open it.</T>
+        <T kind="heading">Show where you are?</T><T kind="small">Your position stays on this device. Eaves requests street tiles from CARTO for the area on screen. Allow it once and the map finds you each time you open it.</T>
         <Row><Button kind="primary" icon="navigation" label="Allow" onPress={() => answer(true)} /><Button label="Not now" onPress={() => answer(false)} /></Row></div>}
       {streets === 'loading' && <div role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
     </div>
+    <Row style={{justifyContent:'center'}}>
+      {tool(style==='dark'?'sun':'moon',style==='dark'?'CARTO light':'CARTO dark',()=>{setStyle(style==='dark'?'light':'dark');setPixels(false)})}
+      {tool('grid','Pixel map',()=>{if(!pixels) map.current?.jumpTo({center:[0,20],zoom:Math.log2(Math.max(width,512)/512)}); setPixels(!pixels)},pixels)}
+      {tool('crosshair','Pin center',()=>{const p=map.current?.getCenter();if(p)onPin({lat:p.lat,lon:p.lng})})}
+      {tool('trash-2','Remove pin',()=>onPin(undefined))}
+    </Row>
     {streets === 'off' && !isDemo && <T kind="small">Street detail needs a connection. This is the map stored in the app.</T>}
     {live && fix && <T kind="small">You are here, to within about {fix.metres < 1000 ? `${Math.max(5, Math.round(fix.metres / 5) * 5)} metres` : `${Math.round(fix.metres / 1000)} km`}.</T>}
     {live && !fix && <T kind="small">Finding your location…</T>}

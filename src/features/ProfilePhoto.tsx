@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 import { animalOf, ANIMALS, regionOf, REGIONS } from '../core/animals'
 import { useTheme } from '../design/theme'
-import { Button, Chips, Note, Row, T } from '../design/ui'
+import { ScrollStrip } from '../design/ScrollStrip'
+import { Button, Note, Row, T } from '../design/ui'
 import { callOf } from '../platform/calls'
 import { useApp } from '../state'
 import { Creature, Portrait } from './Creature'
@@ -47,10 +48,10 @@ export function ProfilePhoto({ big = 230 }: { big?: number }) {
       </Row>
     </View>
     {!avatar && <>
-      <Chips>{REGIONS.map(r => <Button key={r} label={r} selected={r === region} onPress={() => { setRegion(r); set({ animal: ANIMALS.find(a => a.region === r)!.id }) }} />)}</Chips>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>{here.map(a => { const on = a.id === now.id; return <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={a.name} accessibilityState={{ selected: on }} aria-pressed={on} onPress={() => { set({ animal: a.id }); speak(a) }}
-        style={{ width: '23%', minWidth: 78, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? c.action : c.rim, backgroundColor: on ? c.tint : c.pane }}>
-        <Portrait id={a.id} size={66} /><T kind="small" center lines={2} color={on ? c.ink : c.muted} style={{ fontSize: 13, lineHeight: 17, minHeight: 34 }}>{a.name}</T></Pressable> })}</View>
+      <ScrollStrip label="continents" selected={REGIONS.indexOf(region)}>{REGIONS.map(r => <Button key={r} label={r} selected={r === region} onPress={() => { setRegion(r); set({ animal: ANIMALS.find(a => a.region === r)!.id }) }} />)}</ScrollStrip>
+      <ScrollStrip key={region} label="animals" selected={here.indexOf(now)}>{here.map(a => { const on = a.id === now.id; return <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={a.name} accessibilityState={{ selected: on }} aria-pressed={on} onPress={() => { set({ animal: a.id }); speak(a) }}
+        style={{ width: 116, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? c.action : c.rim, backgroundColor: on ? c.tint : c.pane }}>
+        <Portrait id={a.id} size={66} /><T kind="small" center lines={2} color={on ? c.ink : c.muted} style={{ fontSize: 13, lineHeight: 17, minHeight: 34 }}>{a.name}</T></Pressable> })}</ScrollStrip>
     </>}
     <Note text={error} bad />
   </View>

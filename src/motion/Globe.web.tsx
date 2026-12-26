@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { countryAt } from '../core/map'
-import { project } from './geo'
+import { lens, project } from './geo'
 import { isLand, landPixels, RAMP } from './landPixels'
 import { PINS } from './pins'
 import { useReducedMotion } from './useReducedMotion'
 
-const RAD = Math.PI / 180, STEP = 1.25, CLOSE = 2.8
+const RAD = Math.PI / 180, STEP = .87, CLOSE = 2.8
 const wrap = (d: number) => ((d % 360) + 540) % 360 - 180
 interface Place { lon: number; lat: number }
 
@@ -32,47 +32,59 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
     canvas.width = canvas.height = Math.round(size * ratio)
     const c = size / 2, r = size * .44, land = makeGrains()
     let { angle, tilt } = kept.current
-    let born = 0, form = reduced ? 1 : 0, zoom = 1, ox = 0, oy = 0, glow = 0, spin = 0, lift = 0, frame = 0, last = 0, visible = true, dirty = true, rest = 0
+    let born = 0, form = reduced ? 1 : 0, zoom = 1, glow = 0, spin = 0, lift = 0, frame = 0, last = 0, visible = true, dirty = true, rest = 0
     let seen = props.current.show, seenHome = props.current.home
     /** Where it is flying to, and what is coloured. */
     let goal: Place | null = PINS[seen] ?? null, arrived = false, tint: Place | null = goal
     let mouse: { x: number; y: number } | null = null, over = -1
     let held: { id: number; x: number; y: number; at: number } | null = null, travelled = 0
 
-    const see = (p: Place) => { const q = project(p.lon, p.lat, angle, r * zoom, tilt); return { x: c + ox + q.x, y: c + oy + q.y, z: q.z } }
+    const surface = (p: Place) => {
+      const q = project(p.lon, p.lat, angle, r, tilt)
+      return lens(q.x, q.y, q.z, zoom)
+    }
+    const see = (p: Place) => { const q = surface(p); return { x: c + q.x, y: c + q.y, z: q.z } }
     /** The place on the globe under a point of the picture. */
     const under = (x: number, y: number): Place | null => {
-      const u = (x - c - ox) / (r * zoom), v = -(y - c - oy) / (r * zoom), s = 1 - u * u - v * v
+      const dx = (x - c) / r, dy = -(y - c) / r, s = 1 - dx * dx - dy * dy
       if (s <= 0 || Math.hypot(x - c, y - c) > r) return null
-      const w = Math.sqrt(s), up = v * Math.cos(tilt) + w * Math.sin(tilt), out = w * Math.cos(tilt) - v * Math.sin(tilt)
+      const { x: u, y: v, z: w } = lens(dx, dy, Math.sqrt(s), 1 / zoom)
+      const up = v * Math.cos(tilt) + w * Math.sin(tilt), out = w * Math.cos(tilt) - v * Math.sin(tilt)
       return { lat: Math.asin(Math.max(-1, Math.min(1, up))) / RAD, lon: wrap(Math.atan2(u, out) / RAD - angle) }
     }
     const pinNear = (x: number, y: number, reach: number) => {
       let best = reach, found = -1
-      PINS.forEach((p, i) => { const q = see(p), d = Math.hypot(q.x - x, q.y - y); if (q.z > .1 && d < best && Math.hypot(q.x - c, q.y - c) < r) { best = d; found = i } })
+      PINS.forEach((p, i) => { const q = see(p), d = Math.hypot(q.x - x, q.y - y); if (q.z > .22 && d < best && Math.hypot(q.x - c, q.y - c) < r) { best = d; found = i } })
       return found
     }
 
     const draw = (now: number) => {
       g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, size, size)
       g.save(); g.beginPath(); g.arc(c, c, zoom > 1.15 ? r : size, 0, 7); g.clip()
+      const sea = g.createRadialGradient(c - r*.32, c - r*.37, 0, c, c, r)
+      sea.addColorStop(0, '#14363A'); sea.addColorStop(.62, '#0B2028')
+      sea.addColorStop(.94, '#041015'); sea.addColorStop(1, '#12353E')
+      g.fillStyle = sea; g.beginPath(); g.arc(c,c,r,0,Math.PI*2); g.fill()
       const f = tint, a = f ? f.lat * RAD : 0, fx = f ? Math.cos(a) * Math.cos(f.lon * RAD) : 0, fy = f ? Math.cos(a) * Math.sin(f.lon * RAD) : 0, fz = Math.sin(a)
       const reach = (goal ? 34 : 24) * glow
       if (f && glow > .02) {
-        const q = see(f), light = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * zoom * .62)
+        const q = see(f), light = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * .88)
         light.addColorStop(0, `rgba(87,204,153,${.3 * glow})`); light.addColorStop(.5, `rgba(56,163,165,${.16 * glow})`); light.addColorStop(1, 'rgba(34,87,122,0)')
         g.fillStyle = light; g.fillRect(0, 0, size, size)
       }
       // Whole device pixels keep every square sharp.
       g.setTransform(1, 0, 0, 1, 0, 0)
-      const edge = r + 6, beat = now / 1000, side = Math.max(1.5, STEP * RAD * r * zoom * .46)
+      const edge = r + 6, beat = now / 1000, side = Math.min(2.65, Math.max(1.3, STEP * RAD * r * zoom * .42))
       // Without a chosen place, the strands wander slowly over the globe.
       const wander = { lon: -angle + Math.sin(beat * .21) * 34, lat: 18 + Math.sin(beat * .16) * 30 }, w = f && glow > .3 ? f : wander
       const wa = w.lat * RAD, wx = Math.cos(wa) * Math.cos(w.lon * RAD), wy = Math.cos(wa) * Math.sin(w.lon * RAD), wz = Math.sin(wa), span = (f && glow > .3 ? 26 : 38) / Math.sqrt(zoom)
       const cn = Math.cos(tilt), sn = Math.sin(tilt)
       const strands = new Path2D(), lit = new Path2D()
+      const limit = Math.cos(Math.PI / (2 * zoom))
       for (let i = 0; i < land.length; i++) {
-        const p = land[i]!, q = project(p.lon, p.lat, angle, r * zoom, tilt)
+        const p = land[i]!, raw = project(p.lon,p.lat,angle,r,tilt)
+        if (form >= 1 && raw.z <= limit) continue
+        const q = lens(raw.x,raw.y,raw.z,zoom)
         // Each pixel arrives in its own time, so the continents gather instead of fading in.
         const own = form >= 1 ? 1 : Math.max(0, Math.min(1, form * 1.7 - p.hair * .7)), m = own * own * (3 - 2 * own)
         if (m >= 1 && q.z <= .02) continue
@@ -81,22 +93,25 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
         const wave = reduced ? 0 : Math.sin(beat * 1.5 + p.beat) * .004 + Math.sin(away * .16 - beat * 2.2) * .006 + near * .035 * (.5 + .5 * Math.sin(beat * 2.4 + p.beat))
         let x = q.x * (1 + wave), y = q.y * (1 + wave), z = q.z
         if (m < 1) { const k = 1 - m, turn = k * 2.4, cx = Math.cos(turn), sx = Math.sin(turn), ax = p.x * cx - p.z * sx, az = p.x * sx + p.z * cx, ay = p.y * cn - az * sn * .4; x = x * m + ax * r * k; y = y * m + ay * r * k; z = z * m + (az * .5 + .5) * k }
-        const px = c + ox + x, py = c + oy + y
+        const px = c + x, py = c + y
         if (Math.abs(px - c) > edge || Math.abs(py - c) > edge || z <= .02) continue
         const far = f && reach > 1 ? Math.acos(Math.max(-1, Math.min(1, cb * (Math.cos(p.lon * RAD) * fx + Math.sin(p.lon * RAD) * fy) + Math.sin(b) * fz))) / RAD : 999
-        const color = far < reach ? RAMP[Math.round(far / reach * 60)]! : '#fff'
+        const color = far < reach ? RAMP[Math.round(far / reach * 60)]! : p.coast ? '#DFF5E9' : '#66C299'
         const d = Math.max(ratio > 1.4 ? 2 : 1, Math.round(side * (p.coast ? 1.12 : .86) * (.55 + .45 * z) * ratio))
         g.globalAlpha = Math.min(1, (p.coast ? 1.1 : .66 + .2 * Math.sin(beat * 1.1 + p.beat)) * (.3 + z * .85) + near * .5); g.fillStyle = color
-        g.fillRect(Math.round(px * ratio - d / 2), Math.round(py * ratio - d / 2), d, d)
+        g.beginPath(); g.ellipse(px * ratio, py * ratio, d * .53 * Math.max(.16,z), d * .53, Math.atan2(y,x), 0, Math.PI * 2); g.fill()
         // Fine strands stand up from the surface, longest at the middle.
         if (near > .03 && m >= 1 && p.hair > .3) {
           const long = 1 + wave + near * (.14 + p.hair * .3) * (reduced ? .8 : .75 + .25 * Math.sin(beat * 1.7 + p.beat)), path = p.hair > .9 ? lit : strands
-          path.moveTo(px * ratio, py * ratio); path.lineTo((c + ox + q.x * long) * ratio, (c + oy + q.y * long) * ratio)
+          path.moveTo(px * ratio, py * ratio); path.lineTo((c + q.x * long) * ratio, (c + q.y * long) * ratio)
         }
       }
       g.globalAlpha = 1; g.lineWidth = Math.max(.6, ratio * .5); g.strokeStyle = f && glow > .3 ? 'rgba(128,237,153,.34)' : 'rgba(255,255,255,.4)'; g.stroke(strands)
       g.lineWidth = Math.max(1, ratio * .75); g.strokeStyle = f && glow > .3 ? 'rgba(222,244,232,.75)' : 'rgba(255,255,255,.8)'; g.stroke(lit)
       g.globalAlpha = 1; g.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const shade = g.createRadialGradient(c,c,r*.45,c,c,r)
+      shade.addColorStop(0, 'rgba(0,5,12,0)'); shade.addColorStop(.87,'rgba(0,5,12,.28)'); shade.addColorStop(1,'rgba(0,5,12,.66)')
+      g.fillStyle = shade; g.beginPath(); g.arc(c,c,r,0,Math.PI*2); g.fill()
       const label = (text: string, x: number, y: number, strong: boolean) => {
         g.font = `500 ${strong ? 15 : 13}px Urbanist_500Medium, system-ui`
         const w = g.measureText(text).width + 20, half = Math.sqrt(Math.max(0, r * r - (y - c) ** 2)) - 6, left = Math.max(c - half, Math.min(c + half - w, x - w / 2))
@@ -106,15 +121,15 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
       const named = over >= 0 ? over : props.current.show
       if (form >= .8) PINS.forEach((pin, i) => {
         const q = see(pin)
-        if (q.z <= .1) return
+        if (q.z <= .22) return
         const on = i === named, s = on ? 7 : zoom > 1.3 ? 4.5 : 3
-        if (!reduced) { const beat = (now / 2600 + i * .37) % 1; g.globalAlpha = (1 - beat) * .55 * q.z; g.strokeStyle = '#DFFA56'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.x, q.y, s + beat * 13, 0, 7); g.stroke(); g.globalAlpha = 1 }
+        if (!reduced) { const beat = (now / 2600 + i * .37) % 1; g.globalAlpha = (1 - beat) * .55 * q.z; g.strokeStyle = '#80ED99'; g.lineWidth = 1.5; g.beginPath(); g.arc(q.x, q.y, s + beat * 13, 0, 7); g.stroke(); g.globalAlpha = 1 }
         g.fillStyle = '#000'; g.beginPath(); g.arc(q.x, q.y, s + 3, 0, 7); g.fill()
-        g.fillStyle = '#DFFA56'; g.beginPath(); g.arc(q.x, q.y, s, 0, 7); g.fill()
-        if (!on && zoom > 2 && q.z > .75) label(pin.city, q.x, q.y + 26, false)
+        g.fillStyle = '#80ED99'; g.beginPath(); g.arc(q.x, q.y, s, 0, 7); g.fill()
+        if (!on && zoom > 2 && q.z > .58) label(pin.city, q.x, q.y + 26, false)
       })
       const pin = PINS[named]
-      if (pin) { const q = see(pin); if (q.z > .1) label(`${pin.hello} · ${pin.city}`, q.x, Math.max(c - r * .82, q.y - 32), true) }
+      if (pin) { const q = see(pin); if (q.z > .22) label(`${pin.hello} · ${pin.city}`, q.x, Math.max(c - r * .82, q.y - 32), true) }
       g.restore()
       g.strokeStyle = `rgba(255,255,255,${.07 + .2 * Math.min(1, Math.max(0, zoom - 1))})`; g.lineWidth = 1; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke()
     }
@@ -162,10 +177,9 @@ export function Globe({ size, show = -1, onPick, onArea, home = 0 }: { size: num
         if (form < 1) { born ||= now; form = Math.min(1, (now - born) / 2600); dirty = true }
         const quick = reduced ? 1 : 1 - Math.exp(-dt / 170), soft = reduced ? 1 : 1 - Math.exp(-dt / 260)
         const look = !goal && !held && mouse
-        const aim = goal ? CLOSE : look ? 1.45 : 1
+        const aim = goal ? CLOSE : 1
         zoom += (aim - zoom) * soft
-        // While pointing, what is under the pointer stays under it.
-        ox += ((look ? (mouse!.x - c) * (1 - zoom) : 0) - ox) * quick; oy += ((look ? (mouse!.y - c) * (1 - zoom) : 0) - oy) * quick
+        // Hover lights the point under the cursor without moving the target.
         if (look) { const p = under(mouse!.x, mouse!.y); if (p) tint = tint && glow > .05 ? { lon: tint.lon + wrap(p.lon - tint.lon) * quick, lat: tint.lat + (p.lat - tint.lat) * quick } : p }
         glow += ((goal || look ? 1 : 0) - glow) * soft
         if (goal && !arrived && !held) {
