@@ -60,3 +60,7 @@ it('keeps Hindi in Latin letters when only the text check answers', async () => 
   const words = 'mera naam rahul hai aur main dilli mein rehta hoon'
   expect((await decideLanguage({ sarvam: { transcript: words, code: 'hi-IN', sure: .95 }, second: null, check: 'hi-IN' }))[0]!.code).toBe('hi-IN')
 })
+it('keeps clear Tagalog when the language model says Cebuano', async () => {
+  const words = 'Magandang umaga po, saan po ang sakayan ng jeep papuntang palengke?'
+  expect((await decideLanguage({ sarvam: { transcript: words, code: 'en-IN', sure: .99 }, second: { transcript: words, languages: [{ code: 'ceb', confidence: .99 }] } }))[0]!.code).toBe('tl')
+})

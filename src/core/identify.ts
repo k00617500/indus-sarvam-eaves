@@ -99,6 +99,8 @@ const OWN_SCRIPT = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN'
 /** False when words are written in Latin letters although the language has its own. */
 export const fits = (code: string, words: string) => !OWN_SCRIPT.has(code) || /[^\p{Script=Latin}\P{L}]/u.test(words)
 
+const PHILIPPINE = new Set(['tl', 'ceb', 'ilo', 'hil', 'war', 'pam', 'bcl', 'pag'])
+
 /** Weighs every opinion. The shares add up to 1, and two that disagree leave a low share for the winner. */
 export async function decideLanguage({ sarvam, second, prism, check }: Reports): Promise<Guess[]> {
   const votes = new Map<string, number>()
@@ -109,7 +111,9 @@ export async function decideLanguage({ sarvam, second, prism, check }: Reports):
   const count = words.trim().split(/\s+/).length
   // A word or two says little; a sentence says a lot.
   for (const g of read) vote(g.code, g.share * Math.min(1, count / 6))
-  for (const l of second?.languages.slice(0, 5) ?? []) vote(sameCode(l.code), 1.4 * Math.max(0, Math.min(1, l.confidence)))
+  // Philippine languages share many words. The device has counted real sentences of each, so there its clear reading weighs more.
+  const close = (code: string) => !!first && first.share > .8 && code !== first.code && PHILIPPINE.has(code) && PHILIPPINE.has(first.code)
+  for (const l of second?.languages.slice(0, 5) ?? []) vote(sameCode(l.code), (close(sameCode(l.code)) ? .5 : 1.4) * Math.max(0, Math.min(1, l.confidence)))
   if (sarvam?.code) {
     const code = sameCode(sarvam.code)
     // Its "English" is trusted only if the words it wrote read as English too.
