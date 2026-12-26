@@ -72,7 +72,7 @@ export async function pieces(text: string): Promise<Piece[]> {
 /** One shape for every service's code: "fil-PH" and "tgl" are both "tl", "hi" is "hi-IN". */
 export function sameCode(raw: string): string {
   const code = raw.trim(), short = code.toLowerCase().split(/[-_]/)[0]!
-  const alias: Record<string, string> = { fil: 'tl', tgl: 'tl', cmn: 'zh', yue: 'yue', iw: 'he', in: 'id', or: 'od-IN', od: 'od-IN', msa: 'ms', arb: 'ar', swh: 'sw', eng: 'en', spa: 'es', fra: 'fr', deu: 'de', por: 'pt', ita: 'it', jpn: 'ja', kor: 'ko' }
+  const alias: Record<string, string> = { fil: 'tl', tgl: 'tl', cmn: 'zh', yue: 'yue', iw: 'he', in: 'id', or: 'od-IN', od: 'od-IN', msa: 'ms', arb: 'ar', swh: 'sw', eng: 'en', nb: 'no', nob: 'no', spa: 'es', fra: 'fr', deu: 'de', por: 'pt', ita: 'it', jpn: 'ja', kor: 'ko' }
   const indian = ['hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'as', 'ur', 'ne', 'kok', 'ks', 'sd', 'sa', 'sat', 'mni', 'brx', 'mai', 'doi']
   return alias[short] ?? (indian.includes(short) ? short + '-IN' : short)
 }

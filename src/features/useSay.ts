@@ -1,14 +1,14 @@
 import { nameOf } from '../core/languages'
 import { sarvamCode } from '../core/support'
 import { tts } from '../providers/sarvam'
-import { canMine, sayMine } from './myVoice'
+import { canMine, ownMade, sayMine } from './myVoice'
 import { playTrack, type Loaded, type Track } from './tracks'
 
 const cache = new Map<string, Loaded>()
 const keep = (id: string, value: Loaded) => { cache.set(id, value); if (cache.size > 40) cache.delete(cache.keys().next().value!); return value }
 /** Text read aloud: the person's own voice when it is on, then a standard voice, then the device itself. It always says which. */
 export function speechOf(text: string, lang: string, standard = false): Track {
-  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' : 'std'}|${lang}|${text}`
+  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' + ownMade() : 'std'}|${lang}|${text}`
   return { id, title: text, load: async () => {
     const old = cache.get(id)
     if (old) return old

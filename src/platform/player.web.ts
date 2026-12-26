@@ -26,7 +26,7 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
     say.onerror = e => { if (speaking === mine && !['interrupted', 'canceled'].includes(e.error)) tell({ state: 'error' }) }
     speechSynthesis.speak(say)
   }
-  const quiet = () => { if (speaking) { speaking = null; speechSynthesis.cancel() } audio.pause(); audio.removeAttribute('src'); if (blob) URL.revokeObjectURL(blob); blob = '' }
+  const quiet = () => { if (speaking) { speaking = null; speechSynthesis.cancel(); speechSynthesis.resume() /* A paused browser voice would stay silent for the next words. */ } audio.pause(); audio.removeAttribute('src'); if (blob) URL.revokeObjectURL(blob); blob = '' }
   return {
     async load(sound) {
       quiet()

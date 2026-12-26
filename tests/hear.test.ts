@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { EMERGENCY, EXTRA, SIGNS, SITUATIONS } from '../src/content/guide'
 import { PHRASES } from '../src/content/phrases'
-import { handle } from '../worker/gateway'
+import { handle, passFor } from '../worker/gateway'
 import { cutWav } from '../worker/wav'
 
 /** Mono 16-bit speech-shaped silence. */
@@ -32,7 +32,7 @@ it('asks both services at once, counts every part, and survives one failing', as
     return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(heard) }] } }] })
   })
   const out = await (await hear(40, async (_, n) => { units = n ?? 0; return 'ok' })).json() as { sarvam: { code: string }; gemini: typeof heard }
-  expect([sarvam, units, out.sarvam.code, out.gemini.languages[0]!.code]).toEqual([2, 2, 'en-IN', 'tl'])
+  expect([sarvam, units, out.sarvam.code, out.gemini.languages[0]!.code]).toEqual([2, 3, 'en-IN', 'tl'])
   vi.stubGlobal('fetch', async (url: string) => url.includes('sarvam') ? new Response('', { status: 500 }) : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(heard) }] } }] }))
   expect(await (await hear(2)).json()).toMatchObject({ sarvam: null, gemini: { transcript: 'Magandang umaga' } })
   vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
@@ -44,6 +44,22 @@ it('never says a voice was enrolled unless the provider returned a key', async (
   vi.stubGlobal('fetch', async () => Response.json({}))
   const out = await handle(new Request('https://eaves.test/api/gateway?path=enrol', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => 'ok')
   expect(out.status).toBe(502)
+})
+it('copies a voice only after Google accepted the consent for that same recording', async () => {
+  vi.stubEnv('GEMINI_KEY', 'g'); vi.stubEnv('SARVAM_KEY', 's')
+  const mine = Buffer.from(wav(3)).toString('base64'), other = Buffer.from(wav(4)).toString('base64')
+  let cloned = 0, spent = 0
+  vi.stubGlobal('fetch', async (url: string) => { if (url.includes('sarvam')) { cloned++; return Response.json({ audio_b64: 'UklGR' }) } return Response.json({ key: 'voicekey_1' }) })
+  const call = (path: string, data: object) => { const body = JSON.stringify(data); return handle(new Request('https://eaves.test/api/gateway?path=' + path, { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => { spent++; return 'ok' }) }
+  const ask = (sample: string, pass?: string) => call('my-voice', { input: 'Hi', to: 'en-IN', sample, ...(pass === undefined ? {} : { pass }) })
+  for (const pass of [undefined, '', 'x', `${Date.now() + 1e9}.${'0'.repeat(64)}`, passFor(other), passFor(mine, Date.now() - 8 * 86_400_000)]) expect((await ask(mine, pass)).status).toBe(403)
+  expect((await call('my-voice', { input: 'Hi', to: 'tl', sample: mine, voice: 'voicekey_1' })).status).toBe(403)
+  expect([cloned, spent]).toEqual([0, 0])
+  const { pass } = await (await call('enrol', { sample: mine, consent: mine })).json() as { pass: string }
+  expect((await ask(mine, pass)).status).toBe(200)
+  expect((await ask(other, pass)).status).toBe(403)
+  vi.stubGlobal('fetch', async () => new Response('', { status: 400 }))
+  expect(await (await call('enrol', { sample: mine, consent: other })).json()).not.toHaveProperty('pass')
 })
 it('has only real phrase ids and complete signs in the offline guide', () => {
   const ids = new Set(PHRASES.map(p => p.id))

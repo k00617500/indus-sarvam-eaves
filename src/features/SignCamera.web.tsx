@@ -27,7 +27,7 @@ export function SignCamera({ onHand, onClose }: SignProps) {
       v.srcObject = stream
       await v.play().catch(() => {})
       setState('model')
-      try { hands = await loadHands() } catch { return setError('The hand tracker could not load. Check your connection and try again.') }
+      try { hands = await loadHands() } catch { stream.getTracks().forEach(t => t.stop()); return setError('The hand tracker could not load. Check your connection and try again.') }
       if (gone) return
       setState('on')
       let last = -1

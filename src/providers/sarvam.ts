@@ -41,6 +41,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   if (!res.ok) {
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
     if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
+    if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
     if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
     if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
     throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
@@ -63,8 +64,9 @@ export interface Region { box: number[] | null; text: string; code: string; conf
 /** Finds each block of text in a photo, with its place, language and translation. */
 export const see = (input: string, to: string, signal?: AbortSignal) => post<{ regions: Region[]; about: string; by: string }>('/see', { input, to }, signal)
 /** Speech in the person's own voice. `voice` is the Google key, needed outside Indian languages and English. */
-export const myVoice = (text: string, to: string, sample: string, voice = '') => post<{ audio: string; by: string }>('/my-voice', { input: text.slice(0, 1000), to, sample, voice })
-export const enrolVoice = (sample: string, consent: string) => post<{ voice: string }>('/enrol', { sample, consent }).then(o => o.voice)
+export const myVoice = (text: string, to: string, sample: string, pass: string, voice = '') => post<{ audio: string; by: string }>('/my-voice', { input: text.slice(0, 1000), to, sample, pass, voice })
+export const enrolVoice = (sample: string, consent: string) => post<{ voice: string; pass: string }>('/enrol', { sample, consent })
+  .catch((e: SarvamError) => { throw e.status === 502 ? new SarvamError('Google did not accept the recordings. Read the permission sentence exactly as written, in a quiet room, in the same voice as the sample.', 502) : e })
 
 /** Language pairs outside Mayura use a constrained translation task. */
 export const translate = (input: string, from: string, to: string) => {

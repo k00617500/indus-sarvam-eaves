@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useRef, useState,  } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { PHRASES, SCENE_IDS, SCENES, type Phrase, type Scene } from '../../src/content/phrases'
 import { similarity } from '../../src/core/learn'
@@ -34,11 +34,14 @@ export default function Learn() {
   const missing = inScene.filter(p => !app.said(p))
   const pick = (s: Scene, reason: string) => { router.setParams({ scene: s }); setWhy(reason) }
 
+  const gone = useRef(false)
+  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
   async function load() {
     setBusy(true); setError('')
     try {
       // One at a time, to stay inside Sarvam's per-minute limit.
       for (const p of missing) {
+        if (gone.current) return
         const native = await translate(p.en, 'en-IN', app.lang)
         const roman = isIndian(app.lang) ? await romanise(native, app.lang).catch(() => native) : native
         app.update(d => ({ book: { ...d.book, [`${app.lang}:${p.id}`]: { native, roman } } }))

@@ -1,7 +1,6 @@
 import type { Term } from '../providers/sarvam'
 import type { Said, Scene } from '../content/phrases'
 import type { Beta, Hearing } from './learn'
-import { nameOf } from './languages'
 import { isLang, PLACES, type Lang } from './places'
 
 export type Mode = 'recognise' | 'produce'
@@ -97,7 +96,7 @@ export function parseData(json: string | null): Data | null {
     fixes: pick(Object.fromEntries(Object.entries(d.fixes).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     words: pick(Object.fromEntries(Object.entries(d.words).map(([k, v]) => [k, pick(v, n => num(n, 1, 1e9))])), isObject),
     saved: d.saved.filter(s => texts(s, ['native', 'roman', 'meaning', 'lang']) && isLang(s.lang)),
-    history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && !!nameOf(h.lang)),
+    history: d.history.filter(h => texts(h, ['native', 'roman', 'source', 'lang']) && typeof h.at === 'number' && /^[a-z]{2,4}(-[A-Z]{2})?$/.test(h.lang)),
     attempts: d.attempts.filter(a => isObject(a) && typeof a.at === 'number'),
     spots: d.spots.filter(s => isObject(s) && typeof s.name === 'string' && num(s.lat, -90, 90) && num(s.lon, -180, 180) && num(s.at, 0, 1e15) && ['home', 'work', 'study', 'star'].includes(s.icon)),
     signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$/.test(s)))],

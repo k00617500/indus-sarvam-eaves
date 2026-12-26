@@ -41,6 +41,7 @@ export default function Maps() {
   const [naming, setNaming] = useState<{ name: string; icon: Spot['icon'] }>()
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const spot = useRef<AbortController>(undefined)
   const job = useRef<AbortController>(undefined)
   useEffect(() => { void loadPosts().then(raw => setRows((JSON.parse(raw || '[]') as unknown[]).map(readPost).filter((p): p is Post => !!p))).catch(() => setNote('Your pinned posts could not be loaded.')); return () => job.current?.abort() }, [])
 
@@ -53,7 +54,7 @@ export default function Maps() {
 
   /** The address of a spot the person picked. A newer pick cancels the older question. */
   const lookUp = (p: Point) => {
-    job.current?.abort(); const stop = job.current = new AbortController()
+    spot.current?.abort(); const stop = spot.current = new AbortController()
     void addressAt(p, stop.signal).then(a => { if (a && !stop.signal.aborted) setChosen(now => now && now.lat === p.lat && now.lon === p.lon ? { ...now, address: [a.name, a.address].filter(Boolean).join(', '), title: now.title === 'Dropped pin' && a.name ? a.name : now.title } : now) }, () => {})
   }
   const open = (to: Chosen, zoom?: number) => { setChosen(to); setNaming(undefined); setNote(''); setQuery(''); setFound(null); if (zoom) setFocus({ lat: to.lat, lon: to.lon, zoom }) }

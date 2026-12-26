@@ -33,7 +33,7 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
   if (own && !redo) return <Card>
     <T kind="label">Your voice</T>
     <T kind="heading">Ready to read for you</T>
-    <T>{own.sarvam && own.key ? 'It works in English, Indian languages and the other languages Google can speak.' : own.sarvam ? 'It works in English and Indian languages. Google did not accept it for other languages, so those use a standard voice.' : 'It works through Google. Sarvam did not accept it, so English and Indian languages use a standard voice.'}</T>
+    <T>{own.sarvam ? 'It works in English, Indian languages and the other languages Google can speak.' : 'It works through Google. Sarvam did not accept it, so English and Indian languages use a standard voice.'}</T>
     <Player track={{ id: 'own-sample', title: 'Your own recording', seconds: own.seconds, load: async () => ({ sound: { base64: own.sample }, note: 'Your own recording' }) }} />
     {own.on && <><T kind="small">And your AI voice, saying something new</T><Player track={speechOf('Hello! This is my voice, speaking through eaves.', own.sarvam ? 'en' : 'tl')} /></>}
     <Check label="Read translations in my voice" checked={own.on} onPress={() => void useMine(!own.on)} />
@@ -59,7 +59,7 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
     <Card>
       <T kind="heading">1. Your permission</T>
       <Check label="This is my own voice. eaves may send it to Sarvam and Google to make speech for me." checked={yes} onPress={() => { setYes(!yes); setConsent(null); setSample(null) }} />
-      <T kind="small">Only record yourself. You can delete it at any time, and nobody else can use it.</T>
+      <T kind="small">Only record yourself. Google compares both recordings, and no voice is made if they are not the same person. You can delete it at any time.</T>
     </Card>
     {yes && <Card>
       <T kind="heading">2. Say that you agree</T>

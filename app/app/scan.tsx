@@ -20,14 +20,14 @@ import { scanPage, see, translate } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 /** `sure` is null when the reader gives no figure. */
-interface Block { box: number[] | null; text: string; code: string; sure: number | null; clear: boolean; translation: string }
+interface Block { box: number[] | null; text: string; code: string; sure: number | null; clear: boolean; translation: string; /** The words and the reader do not agree on the language. */ unsure?: boolean }
 const COLORS = ['#DFFA56', '#75EEFF', '#FFB37A', '#E6B6FF', '#9DF2D1', '#FF8FA3']
 
 /** The reader's language is checked against the words, on this device. Agreement raises trust and a clash lowers it. */
 async function settle(b: Block): Promise<Block> {
   const code = sameCode(b.code), words = (await identify(b.text))[0], long = b.text.trim().split(/\s+/).length >= 4
-  if (!nameOf(code)) return { ...b, code: words && words.share > .6 ? words.code : 'und', sure: words ? words.share * .7 : null }
-  if (words && long && words.code !== code && words.share > .9) return { ...b, code, sure: Math.min(b.sure ?? .5, .5) }
+  if (!nameOf(code)) return { ...b, code: words && words.share > .6 ? words.code : 'und', sure: words?.share ?? null }
+  if (words && long && words.code !== code && words.share > .9) return { ...b, code, sure: null, unsure: true }
   return { ...b, code }
 }
 
@@ -51,7 +51,9 @@ export default function Scan() {
   const [width, setWidth] = useState(0)
   const job = useRef<AbortController>(undefined)
   useEffect(() => () => job.current?.abort(), [])
-  const reset = () => { job.current?.abort(); setBlocks(null); setAbout(''); setBy(''); setChosen(0); setProgress(null); setBusy(''); setError(''); setPicking('') }
+  /** Goes up with each new photo or language, so a slow translation never lands on other words. */
+  const turn = useRef(0)
+  const reset = () => { turn.current++; job.current?.abort(); setBlocks(null); setAbout(''); setBy(''); setChosen(0); setProgress(null); setBusy(''); setError(''); setPicking('') }
 
   async function pick(camera: boolean) {
     try {
@@ -99,7 +101,7 @@ export default function Scan() {
         }
       }
       if (gone()) return
-      const likely = mode === 'offline' ? script.likely : undefined, checked = (await Promise.all(found.map(settle))).map(b => (likely && !nameOf(b.code) ? { ...b, code: likely, sure: .5 } : b))
+      const likely = mode === 'offline' ? script.likely : undefined, checked = (await Promise.all(found.map(settle))).map(b => (likely && !nameOf(b.code) ? { ...b, code: likely, sure: null, unsure: true } : b))
       if (gone()) return
       if (!checked.length) throw new Error('No readable text was found. Move closer, hold the camera straight and use good light.')
       setBlocks(checked); setAbout(scene); setBy(source)
@@ -110,8 +112,12 @@ export default function Scan() {
     const b = blocks![i]!
     setChosen(i); setError('')
     if (code === to) return
+    const mine = ++turn.current, fresh = () => turn.current === mine
     setBusy('Translating…')
-    try { change(i, { code, translation: await translate(b.text, sarvamCode(code), sarvamCode(to)) }) } catch (e) { setError(errorText(e)) } finally { setBusy('') }
+    try {
+      const translation = await translate(b.text, sarvamCode(code), sarvamCode(to))
+      if (fresh()) setBlocks(all => all?.map((x, k) => (k === i && x.text === b.text ? { ...x, code, translation } : x)) ?? null)
+    } catch (e) { if (fresh()) setError(errorText(e)) } finally { if (fresh()) setBusy('') }
   }
   const now = blocks?.[chosen]
   const height = photo && width ? Math.min(460, width * photo.height / photo.width) : 0, wide = photo && height ? height * photo.width / photo.height : 0
@@ -121,7 +127,7 @@ export default function Scan() {
         {!blocks || !now ? <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}><T kind="heading" color={c.muted}>{busy || 'What it says appears here'}</T><T kind="small">Each sign, label or paragraph gets its own box, language and translation.</T></View> : <>
           <Row style={{ justifyContent: 'space-between' }}><T kind="label">{blocks.length === 1 ? 'Text found' : `Text ${chosen + 1} of ${blocks.length}`}</T><T kind="small">{busy}</T></Row>
           <Row><T kind="heading">{nameOf(now.code) ?? 'Language unclear'}</T>{now.sure !== null && <T kind="small">{Math.round(now.sure * 100)}% sure</T>}</Row>
-          {(!now.clear || (now.sure !== null && now.sure < .6)) && <Note bad text={!now.clear ? 'Some letters are hard to read. Compare with the photo.' : 'The language is not certain. Change it below if it is wrong.'} />}
+          {(!now.clear || now.unsure || (now.sure !== null && now.sure < .6)) && <Note bad text={!now.clear ? 'Some letters are hard to read. Compare with the photo.' : 'The language is not certain. Change it below if it is wrong.'} />}
           <Field label="Exact words in the photo" value={now.text} multiline maxLength={1000} onChangeText={text => change(chosen, { text, translation: '' })} />
           {!!now.translation && now.code !== to && <><T kind="label">{nameOf(to)}</T><T style={{ fontSize: 20, lineHeight: 30 }}>{now.translation}</T><Player track={speechOf(now.translation, to)} /></>}
           <Row>
@@ -130,13 +136,13 @@ export default function Scan() {
             <IconButton icon="copy" label="Copy the words" onPress={() => void copyText(now.text)} />
             <Button icon="repeat" label="Open in Translate" onPress={() => { handOff(now.text.trim(), nameOf(now.code) ? now.code : 'unknown'); router.push('/app/translate') }} />
           </Row>
-          {picking === 'fix' ? <LanguagePicker label="What language is this?" value={now.code} onPick={code => { setPicking(''); change(chosen, { code, sure: null }); void explain(chosen, code) }} onClose={() => setPicking('')} /> : <Button kind="plain" label="Wrong language" onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
+          {picking === 'fix' ? <LanguagePicker label="What language is this?" value={now.code} onPick={code => { setPicking(''); change(chosen, { code, sure: null, unsure: false }); void explain(chosen, code) }} onClose={() => setPicking('')} /> : <Button kind="plain" label="Wrong language" onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
           <T kind="small">{by}. AI can misread. Check it against the photo.</T>
         </>}
       </Card>}>
       <Card style={{ flexGrow: 1, minHeight: 380, justifyContent: 'space-between' }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">{live ? 'Point at the words' : photo ? 'Your photo' : 'Photo reader'}</T>{mode !== 'offline' && <Button icon="chevron-down" label={`Into ${nameOf(to)}`} onPress={() => setPicking(picking === 'to' ? '' : 'to')} />}</Row>
-        {picking === 'to' && <LanguagePicker label="Translate into" value={to} onPick={l => { setTo(l); setPicking(''); setBlocks(b => b?.map(x => ({ ...x, translation: '' })) ?? null) }} onClose={() => setPicking('')} />}
+        {picking === 'to' && <LanguagePicker label="Translate into" value={to} onPick={l => { turn.current++; if (blocks) setBusy(''); setTo(l); setPicking(''); setBlocks(b => b?.map(x => ({ ...x, translation: '' })) ?? null) }} onClose={() => setPicking('')} />}
         {live ? <Camera onShot={use} onClose={() => setLive(false)} /> : photo ? <View key="photo" onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ minHeight: 120, alignItems: 'center' }}>
           {!!height && <View {...{ dataSet: busy && !blocks ? { scan: 'on' } : {} }} style={{ width: wide, height, borderRadius: 10, overflow: 'hidden' }}>
             <Image source={{ uri: photo.uri }} accessibilityLabel="Your photo" style={{ width: wide, height }} />

@@ -90,8 +90,8 @@ export default function Listen() {
   /** The person knows best. Their answer is kept, and the clip is heard again as that language. */
   function correct(actual: string) {
     const was = result!
-    setPicking(''); setSettled(true); app.correctHeard(was.code, actual, was.native); learn(actual)
-    if (clip) void understand(clip, actual, was); else { setResult({ ...was, code: actual }); app.update(d => ({ history: d.history.map(h => (h.at === was.at ? { ...h, lang: actual } : h)) })) }
+    setPicking(''); app.correctHeard(was.code, actual, was.native); learn(actual)
+    if (clip) void understand(clip, actual, was); else { setSettled(true); setResult({ ...was, code: actual }); app.update(d => ({ history: d.history.map(h => (h.at === was.at ? { ...h, lang: actual } : h)) })) }
   }
   function open(h: Translation) {
     turn.current++; setClip(null); setBusy(''); setError(''); setTerms([]); setSettled(true)

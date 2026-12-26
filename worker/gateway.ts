@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { nameOf } from '../src/core/languages'
 import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
@@ -45,6 +45,17 @@ async function listen(clip: Clip, key: string | undefined) {
   return { sarvam, gemini }
 }
 
+/**
+ * A voice may be copied only by its owner. Google compares the spoken consent with the sample, and only then is a pass made for that exact sample.
+ * It is signed with a server key, so it cannot be made or moved to another recording from outside.
+ */
+const PASS_DAYS = 7
+const sign = (sample: string, until: number) => createHmac('sha256', 'voice pass:' + process.env.GEMINI_KEY).update(until + ':' + createHash('sha256').update(sample).digest('hex')).digest('hex')
+export const passFor = (sample: string, now = Date.now()) => { const until = now + PASS_DAYS * 86_400_000; return until + '.' + sign(sample, until) }
+export function allowed(sample: string, pass: string | undefined, now = Date.now()) {
+  const [, until, mark] = /^(\d{13})\.([a-f0-9]{64})$/.exec(pass ?? '') ?? []
+  return !!process.env.GEMINI_KEY && !!until && !!mark && +until > now && timingSafeEqual(Buffer.from(mark), Buffer.from(sign(sample, +until)))
+}
 const WAV = /^UklGR[A-Za-z0-9+/]+=*$/
 /** Speech in the person's own voice. The sample comes from their device each time and is not kept here. */
 async function ownVoice(d: Record<string, string>, key: string | undefined) {
@@ -156,7 +167,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (audio) clip = await clipOf(request)
     else {
       data = await request.json() as Record<string, string>
-      if (['input', 'from', 'to', 'sample', 'consent', 'voice'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
+      if (['input', 'from', 'to', 'sample', 'consent', 'voice', 'pass'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
       if (voice) {
         const wavs = path === '/enrol' ? [data.sample, data.consent] : [data.sample]
         if (wavs.every(w => w && w.length <= 2_000_000 && WAV.test(w)) && (path === '/enrol' || (data.input?.trim() && data.input.length <= 1000 && nameOf(data.to ?? '')))) task = { path, body: data }
@@ -171,16 +182,17 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
   } catch { return fail(400, 'input') }
   if (!task && !clip) return fail(400, 'input')
+  if (path === '/my-voice' && !allowed(data.sample!, data.pass)) return fail(403, 'consent')
   const ip = request.headers.get('x-real-ip') ?? 'local'
   const visitor = createHash('sha256').update((process.env.SARVAM_KEY || process.env.SARVAM_API_KEY || key || 'eaves') + ':' + ip).digest('hex').slice(0, 32)
   try {
-    const quota = await take(visitor, clip?.parts.length ?? 1)
+    const quota = await take(visitor, clip ? (key && sarvamHears(clip.lang) ? clip.parts.length : 0) + Number(hasGemini()) || 1 : 1)
     if (quota !== 'ok') return fail(429, quota)
   } catch { return fail(503, 'counter') }
   try {
     if (clip) return Response.json(await listen(clip, key), { headers })
     if (!task) return fail(400, 'input')
-    if (path === '/enrol') return hasGemini() ? Response.json({ voice: await enrol(data.sample!, data.consent!) }, { headers }) : fail(503, 'configuration')
+    if (path === '/enrol') return hasGemini() ? Response.json({ voice: await enrol(data.sample!, data.consent!), pass: passFor(data.sample!) }, { headers }) : fail(503, 'configuration')
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key), { headers })
     if (path === '/text-to-speech' && !speaks(data.to!)) return hasGemini() ? Response.json({ audios: [await speak(data.input!, data.to!)], by: 'gemini' }, { headers }) : fail(503, 'configuration')

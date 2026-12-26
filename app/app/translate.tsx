@@ -118,7 +118,9 @@ export default function Translate() {
   const swap = () => {
     const was = out?.native
     setFrom(to); setTo(spoken); setClip(null); setOut(null)
-    if (was) { known.current.set([to, spoken, was].join('|'), { native: text.trim(), roman: '', builtIn: false, lang: spoken, from: to, source: was }); setText(was) }
+    // Words changed since the translation was made do not belong to it.
+    if (was && fresh) known.current.set([to, spoken, was].join('|'), { native: text.trim(), roman: '', builtIn: false, lang: spoken, from: to, source: was })
+    if (was) setText(was)
   }
   const pick = (code: string) => {
     if (picking === 'from') { if (code === to) setTo(spoken); setFrom(code) } else { if (code === spoken && from !== 'auto') setFrom(to); setTo(code) }
