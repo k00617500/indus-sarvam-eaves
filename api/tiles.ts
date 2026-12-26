@@ -7,6 +7,8 @@ export async function GET(request:Request) {
   const style=q.get('style')
   const value=(name:string)=>/^\d{1,6}$/.test(q.get(name)??'') ? Number(q.get(name)) : -1
   const x=value('x'),y=value('y'),z=value('z')
+  // Unknown extras would each count as a new tile and go past the cache.
+  if([...q.keys()].some(k=>!['style','x','y','z'].includes(k))) return new Response(null,{status:400})
   if((style!=='light' && style!=='dark') || z<0 || z>19 || x<0 || y<0 || x>=2**z || y>=2**z) return new Response(null,{status:400})
   if(!key)return new Response(null,{status:503})
   try {

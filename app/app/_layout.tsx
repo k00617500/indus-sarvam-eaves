@@ -123,8 +123,12 @@ export default function Shell() {
       {full && <Pages path={path} />}
       <View style={{ flex: 1, minWidth: 0, overflow: 'hidden', borderRadius: side ? 24 : 0, backgroundColor: side ? c.panel : c.bg }}>
         {app.storageError ? <T kind="small" color={c.danger} center>{app.storageError}</T> : null}
-        <Page key={path} from={before.current.from}><Slot /></Page>
-        {path !== '/app/assistant' && <AssistantButton />}
+        {/* The assistant floats over the page, never over the player. */}
+        <View style={{ flex: 1, minHeight: 0 }}>
+          <Page key={path} from={before.current.from}><Slot /></Page>
+          {/* In a chat it would cover the send button. */}
+          {path !== '/app/assistant' && !(path === '/app/friends' && !side) && <AssistantButton />}
+        </View>
         <PlayerBar />
       </View>
       {!side && <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingVertical: 4 }}>

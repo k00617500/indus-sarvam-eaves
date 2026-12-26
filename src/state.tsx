@@ -126,12 +126,12 @@ function useStore() {
     correctHeard(detected: string, actual: string, transcript: string) {
       update(d => ({
         heard: [...d.heard.slice(0, -1), { language: actual, probability: 0.99 }],
-        fixes: detected && detected !== actual ? addFix(d.fixes, detected, actual) : d.fixes,
+        fixes: detected ? addFix(d.fixes, detected, actual) : d.fixes,
         words: isLang(actual) && fits(actual, transcript) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
     /** The person said the detection was right, which counts as much as a correction. */
-    confirmHeard(code: string) { update(d => ({ fixes: addFix(d.fixes, code, code) })) },
+    confirmHeard(detected: string, actual: string) { update(d => ({ fixes: addFix(d.fixes, detected, actual) })) },
     async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }

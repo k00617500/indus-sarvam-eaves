@@ -140,7 +140,7 @@ export function parseData(json: string | null): Data | null {
     signs: [...new Set(d.signs.filter(s => typeof s === 'string' && /^[A-Z]$|^p:[a-z0-9-]{2,30}$/.test(s)))],
     ladder: pick<Climb>(d.ladder, v => isObject(v) && Number.isInteger(v.level) && num(v.level, 1, 40) && num(v.xp, 0, 1e6) && isObject(v.stars) && Object.values(v.stars).every(s => num(s, 0, 3))),
     floater: num(d.floater.x, 0, 1) && num(d.floater.y, 0, 1) ? { x: d.floater.x, y: d.floater.y, hidden: d.floater.hidden === true } : EMPTY.floater,
-    days: pick(Object.fromEntries(Object.entries(d.days).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).slice(-400)), v => isObject(v) && num(v.xp, 0, 1e5) && Array.isArray(v.done) && v.done.every(x => typeof x === 'string') && (v.best === undefined || num(v.best, 0, 5))),
+    days: pick(Object.fromEntries(Object.entries(d.days).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).slice(-400)), v => isObject(v) && num(v.xp, 0, 1e5) && Array.isArray(v.done) && v.done.every(x => typeof x === 'string') && (v.best === undefined || num(v.best, 0, 1e5))),
     seen: pick<number>(d.seen, v => num(v, 0, 1e15)), hidden: d.hidden.filter(h => typeof h === 'string' && h.length <= 24).slice(-500),
     visited: d.visited.filter(v => texts(v, ['place', 'lang']) && num(v.at, 0, 1e15)).slice(-50),
     heard: d.heard.filter(h => isObject(h) && typeof h.probability === 'number'),

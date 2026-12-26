@@ -108,6 +108,9 @@ describe('scripts and saved data', () => {
     expect(d.profile.place).toBe('Worldwide')
     expect(d.profile.target).toBe('')
     expect(parseData(JSON.stringify(EMPTY))).toEqual(EMPTY)
+    // A full day of play survives a reload.
+    const days = { "2026-12-26": { xp: 340, done: ["play", "catch", "drill"], best: 120, caught: true } }
+    expect(parseData(JSON.stringify({ ...EMPTY, days }))!.days).toEqual(days)
   })
 })
 

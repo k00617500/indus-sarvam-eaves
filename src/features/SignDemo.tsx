@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { View } from 'react-native'
-import Svg, { Circle, Ellipse, G, Path, Polyline } from 'react-native-svg'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { PanResponder, Platform, View } from 'react-native'
+import Svg, { Polyline } from 'react-native-svg'
+import { boundsOf, type Drawn } from '../core/handModel'
 import { formed, handAt, HAND, TRACE, type Sign } from '../core/signPhrases'
 import { typicalHand, type Points } from '../core/signs'
 import { useTheme } from '../design/theme'
-import { Button, Row } from '../design/ui'
+import { Button, IconButton, Row } from '../design/ui'
 import { useReducedMotion } from '../motion/useReducedMotion'
-import { HandArt } from './HandShape'
+import { Hands } from './Hands'
 
 /** A clock from 0 to 1 that rests at the end before it starts again. Stands still when the person asked for less motion. */
 function useClock(ms: number, key: string) {
@@ -27,7 +28,11 @@ function useClock(ms: number, key: string) {
   return { t, running, slow, setSlow, toggle: () => { if (!reduced) setOn(o => !o) }, reduced, step: () => { setOn(false); setT(v => v >= 1 ? 0 : Math.min(1, v + .125)) } }
 }
 type Clock = ReturnType<typeof useClock>
-function DemoControls({ clock }: { clock: Clock }) {
+function DemoControls({ clock, tight }: { clock: Clock; tight?: boolean }) {
+  if (tight) return <Row style={{ justifyContent: 'center', gap: 6 }}>
+    {!clock.reduced && <IconButton icon={clock.running ? 'pause' : 'play'} label={clock.running ? 'Pause' : 'Play'} onPress={clock.toggle} />}
+    <IconButton icon="skip-forward" label="Step" onPress={clock.step} />
+  </Row>
   return <Row style={{ justifyContent: 'center' }}>
     {!clock.reduced && <Button icon={clock.running ? 'pause' : 'play'} label={clock.running ? 'Pause' : 'Play'} onPress={clock.toggle} />}
     {!clock.reduced && <Button label="Slow" selected={clock.slow} onPress={() => clock.setSlow(s => !s)} />}
@@ -35,41 +40,60 @@ function DemoControls({ clock }: { clock: Clock }) {
   </Row>
 }
 
-/** Shoulder to elbow to wrist. The elbow always hangs out and down, so it never jumps while the hand moves. */
-function arm(sx: number, sy: number, wx: number, wy: number, out: number): string {
-  const reach = Math.hypot(wx - sx, wy - sy) / 2, h = Math.min(50, Math.sqrt(Math.max(0, 65 * 65 - reach * reach)))
-  return `${sx},${sy} ${((sx + wx) / 2 + out * h * .5).toFixed(1)},${((sy + wy) / 2 + h * .87).toFixed(1)} ${wx.toFixed(1)},${wy.toFixed(1)}`
+/** Which way the forearm goes: towards an elbow that hangs out and down from the shoulder. */
+function forearm(wrist: readonly number[], left: boolean): readonly [number, number, number] {
+  const sx = left ? 218 : 102, sy = 184, out = left ? 1 : -1, dx = wrist[0]! - sx, dy = wrist[1]! - sy
+  const h = Math.min(50, Math.sqrt(Math.max(0, 65 * 65 - (Math.hypot(dx, dy) / 2) ** 2)))
+  const x = sx + dx / 2 + out * h * .5 - wrist[0]!, y = sy + dy / 2 + h * .87 - wrist[1]!, long = Math.hypot(x, y) || 1
+  return [x / long, y / long, .25]
 }
+/** Both hands at one moment of a sign. */
+function handsOf(sign: Sign, t: number): Drawn[] {
+  const right = sign.right && handAt(sign.right, t, false, sign.hold), left = sign.left && handAt(sign.left, t, true, sign.right ? 9 : sign.hold)
+  return [...(right ? [{ points: right, unit: HAND, tone: 'coral' as const, arm: forearm(right[0]!, false) }] : []), ...(left ? [{ points: left, unit: HAND, tone: 'blue' as const, arm: forearm(left[0]!, true) }] : [])]
+}
+/** Puts hands into the picture, turned around like a mirror when asked. */
+const fit = (hands: readonly Drawn[], k: number, x: number, y: number, mirror?: boolean): Drawn[] => {
+  const flip = mirror ? -1 : 1
+  return hands.map(h => ({ ...h, unit: h.unit * k, points: h.points.map(p => [x + p[0]! * k * flip, y + p[1]! * k, p[2]!]), arm: h.arm && [h.arm[0] * flip, h.arm[1], h.arm[2]] }))
+}
+
+/** Turns hands around the upright middle of the picture, so every side can be seen. */
+const spin = (hands: Drawn[], angle: number, middle: number): Drawn[] => {
+  if (!angle) return hands
+  const cos = Math.cos(angle), sin = Math.sin(angle)
+  return hands.map(h => ({ ...h, points: h.points.map(p => { const x = p[0]! - middle, z = p[2]! * h.unit; return [middle + x * cos + z * sin, p[1]!, (z * cos - x * sin) / h.unit] }), arm: h.arm && [h.arm[0] * cos + h.arm[2] * sin, h.arm[1], h.arm[2] * cos - h.arm[0] * sin] }))
+}
+
 /** The moving demo with its buttons. It keeps its own clock, so the rest of the page is not drawn again for every step. */
-export function Demo({ sign, letter, size, mirror }: { sign?: Sign; letter: string; size: number; mirror?: boolean }) {
+export function Demo({ sign, letter, width, height, mirror, tight }: { sign?: Sign; letter: string; width: number; height: number; mirror?: boolean; /** Small buttons, for a narrow panel. */ tight?: boolean }) {
   const clock = useClock(sign ? sign.ms ?? 2400 : letter === 'J' || letter === 'Z' ? 4200 : 2800, sign?.id ?? letter)
+  const [angle, setAngle] = useState(0), began = useRef(0), held = useRef(0); held.current = angle
+  useEffect(() => setAngle(0), [sign?.id, letter])
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderGrant: () => { began.current = held.current },
+    onPanResponderMove: (_, g) => setAngle(began.current + g.dx / 90),
+    onPanResponderTerminationRequest: () => false,
+  })).current
   return <>
-    <View style={{ flex: 1, minHeight: size, alignItems: 'center', justifyContent: 'center' }}>
-      {sign ? <SignFigure sign={sign} t={clock.t} size={size} mirror={mirror} label={`A person signing ${sign.en}. ${sign.how}`} /> : <LetterFigure letter={letter} t={clock.t} size={size} mirror={mirror} label={`A hand forming the letter ${letter}`} />}
+    <View {...pan.panHandlers} style={[{ height, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', alignItems: 'center' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', cursor: 'grab' } as object)]}>
+      {sign ? <SignFigure sign={sign} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={`Hands signing ${sign.en}. ${sign.how}`} /> : <LetterFigure letter={letter} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={`A hand forming the letter ${letter}`} />}
     </View>
-    <DemoControls clock={clock} />
+    <DemoControls clock={clock} tight={tight} />
   </>
 }
-/** A calm figure that signs. `mirror` shows it the way a person sees themselves. */
-export function SignFigure({ sign, t, size, mirror, label }: { sign: Sign; t: number; size: number; mirror?: boolean; label: string }) {
-  const c = useTheme()
-  const right = sign.right && handAt(sign.right, t, false, sign.hold), left = sign.left && handAt(sign.left, t, true, sign.right ? 9 : sign.hold)
-  const sleeve = (p: Points | undefined, x: number, out: number) => {
-    const line = p ? arm(x, 184, p[0]![0]!, p[0]![1]!, out) : `${x},184 ${x + out * 14},250 ${x + out * 12},322`
-    return <G><Polyline points={line} fill="none" stroke={c.panel} strokeWidth={31} strokeLinecap="round" strokeLinejoin="round" /><Polyline points={line} fill="none" stroke={c.violet} strokeWidth={25} strokeLinecap="round" strokeLinejoin="round" /></G>
-  }
-  const hand = (p?: Points) => p && <HandArt points={p} size={HAND} fill={c.ink} edge={c.panel} tip={c.accent} />
-  return <Svg width={size} height={size} viewBox="20 24 280 280" {...(label ? { accessibilityRole: 'image', accessibilityLabel: label } : { 'aria-hidden': true })}>
-    <G transform={mirror ? 'translate(320 0) scale(-1 1)' : undefined}>
-      <Path d="M92 330 V206 Q92 164 134 160 H186 Q228 164 228 206 V330 Z" fill={c.purple} fillOpacity={.55} />
-      <Path d="M144 122 H176 V160 Q160 174 144 160 Z" fill={c.blue} fillOpacity={.75} />
-      <Ellipse cx={160} cy={90} rx={37} ry={45} fill={c.blue} />
-      <Circle cx={147} cy={86} r={3.2} fill={c.panel} /><Circle cx={173} cy={86} r={3.2} fill={c.panel} />
-      <Path d="M151 111 Q160 117 169 111" stroke={c.panel} strokeWidth={3} strokeLinecap="round" fill="none" />
-      {sleeve(left, 218, 1)}{hand(left)}{sleeve(right, 102, -1)}{hand(right)}
-    </G>
-  </Svg>
-}
+/** Only the hands, as large as the whole movement allows. `mirror` shows them the way a person sees themselves. */
+export const SignFigure = memo(function SignFigure({ sign, t, width, height, mirror, close, angle = 0, label }: { sign: Sign; t: number; width: number; height: number; mirror?: boolean; angle?: number; /** Frames this moment only, not the whole movement. */ close?: boolean; label: string }) {
+  const [l, top, r, b] = useMemo(() => {
+    if (close) return boundsOf(handsOf(sign, t))
+    const all = Array.from({ length: 13 }, (_, i) => boundsOf(handsOf(sign, i / 12)))
+    return [Math.min(...all.map(x => x[0])), Math.min(...all.map(x => x[1])), Math.max(...all.map(x => x[2])), Math.max(...all.map(x => x[3]))] as const
+  }, [sign, close ? t : 0])
+  const k = Math.min(width / (r - l), height / (b - top), height / 72) * .96
+  const hands = useMemo(() => spin(fit(handsOf(sign, t), k, width / 2 - (l + r) / 2 * k * (mirror ? -1 : 1), height / 2 - (top + b) / 2 * k, mirror), angle, width / 2), [angle, sign, t, k, width, height, mirror])
+  return <Hands hands={hands} width={width} height={height} label={label} />
+})
 
 const ease = (k: number) => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v) }
 const RELAXED = formed('five')
@@ -93,19 +117,23 @@ function along(path: readonly (readonly [number, number])[], k: number) {
   return [a[0] + (b[0] - a[0]) * (at - i), a[1] + (b[1] - a[1]) * (at - i)] as const
 }
 /** One letter forming on a hand. J and Z are then drawn in the air with a trail. */
-function LetterFigure({ letter, t, size, mirror, label }: { letter: string; t: number; size: number; mirror?: boolean; label: string }) {
+function LetterFigure({ letter, t, width, height, mirror, angle, label }: { letter: string; t: number; width: number; height: number; mirror?: boolean; angle: number; label: string }) {
   const c = useTheme()
   const drawn = letter === 'J' || letter === 'Z' ? letter : null
-  const goal = typicalHand(drawn ? (drawn === 'J' ? 'I' : 'D') : letter)!, { points, finger } = forming(goal, drawn ? t / .5 : t)
+  const goal = useMemo(() => typicalHand(drawn ? (drawn === 'J' ? 'I' : 'D') : letter)!, [letter])
   const k = drawn ? ease((t - .52) / .46) : 0, flip = mirror ? -1 : 1, tip = drawn === 'J' ? 20 : 8
   // The path is as the signer sees it, so the other person sees it turned around.
   const path = drawn ? TRACE[drawn].map(([x, y]) => [-x, y] as const) : [], [mx, my] = drawn ? along(path, k) : [0, 0]
-  const unit = size * (drawn ? .5 : .62), xs = goal.map(p => p[0]!), ys = goal.map(p => p[1]!), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2 + (drawn ? .22 : 0)
-  const put = (x: number, y: number) => [size / 2 + (x - cx) * unit * flip, size / 2 + (y - cy) * unit] as const
-  const placed = points.map(p => [...put(p[0]! + mx, p[1]! + my), p[2]!])
-  const trail = drawn ? Array.from({ length: 41 }, (_, i) => along(path, k * i / 40)).map(([x, y]) => put(goal[tip]![0]! + x, goal[tip]![1]! + y).map(v => v.toFixed(1)).join(',')).join(' ') : ''
-  return <View style={{ alignItems: 'center' }}><Svg width={size} height={size} accessibilityRole="image" accessibilityLabel={label}>
-    <HandArt points={placed} size={unit} fill={c.ink} edge={c.panel} tip={c.accent} active={finger} />
-    {!!trail && k > 0 && <Polyline points={trail} fill="none" stroke={c.accent} strokeWidth={size / 42} strokeLinecap="round" strokeLinejoin="round" />}
-  </Svg></View>
+  const pose = (at: number, x: number, y: number): Drawn => ({ points: forming(goal, at).points.map(p => [p[0]! + x, p[1]! + y, p[2]!]), unit: 1, tone: 'coral' })
+  const [l, top, r, b] = useMemo(() => {
+    const all = [...[0, .2, .5, .8, 1].map(at => boundsOf([pose(at, 0, 0)])), ...path.map(([x, y]) => boundsOf([pose(1, x, y)]))]
+    return [Math.min(...all.map(x => x[0])), Math.min(...all.map(x => x[1])), Math.max(...all.map(x => x[2])), Math.max(...all.map(x => x[3]))] as const
+  }, [letter])
+  const unit = Math.min(width / (r - l), height / (b - top)) * .94, ox = width / 2 - (l + r) / 2 * unit * flip, oy = height / 2 - (top + b) / 2 * unit
+  const hands = useMemo(() => spin(fit([pose(drawn ? t / .5 : t, mx, my)], unit, ox, oy, mirror), angle, width / 2), [angle, letter, t, unit, ox, oy, mirror])
+  const trail = drawn ? Array.from({ length: 41 }, (_, i) => along(path, k * i / 40)).map(([x, y]) => `${(ox + (goal[tip]![0]! + x) * unit * flip).toFixed(1)},${(oy + (goal[tip]![1]! + y) * unit).toFixed(1)}`).join(' ') : ''
+  return <View style={{ width, height }}>
+    <Hands hands={hands} width={width} height={height} label={label} />
+    {!!trail && k > 0 && !angle && <Svg width={width} height={height} aria-hidden style={{ position: 'absolute', left: 0, top: 0 }}><Polyline points={trail} fill="none" stroke={c.accent} strokeWidth={Math.max(4, height / 50)} strokeLinecap="round" strokeLinejoin="round" /></Svg>}
+  </View>
 }

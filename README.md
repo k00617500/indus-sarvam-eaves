@@ -22,23 +22,33 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 ## Tour
 
-[Watch the 29-second walkthrough](docs/media/eaves-walkthrough.mp4) of Sarvam translation, an Odia lesson, ASL and the avatar picker. The demo uses sample inputs and has no audio.
-
 | | |
 |---|---|
 | ![Landing page with a globe made of particles](docs/media/landing.png) | ![Challenge levels](docs/media/challenges.png) |
-| ![Choosing one of 49 animals](docs/media/animals.png) | ![Choosing a Sarvam voice](docs/media/voices.png) |
-| ![Reading a sample menu](docs/media/scan.png) | ![Your place on the map](docs/media/maps.png) |
+| ![Choosing one of 50 animals](docs/media/animals.png) | ![Choosing a Sarvam voice](docs/media/voices.png) |
+| ![Home with the streak flame](docs/media/home.png) | ![What Eaves learned about you](docs/media/learns.png) |
+| ![Analytics in tabs](docs/media/progress.png) | ![1,240 cities on the map](docs/media/maps.png) |
 
 ## The story
 
 You can look up how to ask a question. What happens when someone answers? Eaves helps you understand the reply, practice what to say next and remember the phrases that mattered. Keep a photo, a translation and an optional approximate pin in your timeline.
 
+## For the judges
+
+| What is scored | Where to see it |
+|---|---|
+| **Indian languages** | Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia are heard, translated, spoken and taught. Saaras and Sarvam Translate add 12 more, from Assamese to Urdu |
+| **Sarvam products** | Ten, each doing a real job. See [the table](#built-with-sarvam) |
+| **Does it work** | Open the site, tap **I am new here**, type 0000, choose a PIN, then try Listen, Scan or Learn. Practice also works with no network |
+| **Usefulness** | The words come from where you are: a voice, a sign or a menu becomes a lesson |
+| **Originality** | It learns from you on your own device. Reinforcement learning finds which kind of practice teaches you most, and your corrections change what it hears and translates |
+| **Polish** | Phone, foldable and desktop layouts, keyboard and screen reader labels, install button, offline practice |
+
 ## Try it
 
 [Open Eaves](https://eaves-main.vercel.app) · [Try Translate](https://eaves-main.vercel.app/app/translate)
 
-On first use, enter **0000**, choose a different four-digit PIN, then confirm it. Return in the same browser or installation with your new PIN. There is no email reset. Save a CSV in **Profile → Your data** before clearing browser storage.
+Tap **Open Eaves**, then **I am new here**. Type **0000**, choose your own four-digit PIN, then type it once more. The keyboard works too. Return in the same browser or installation with your new PIN. There is no email reset. Save a CSV in **Profile → Your data** before clearing browser storage.
 
 For a short walkthrough, choose Hindi, open Translate and try “Could you tell me when the next train leaves?” Listen to the result with **Hear**. Switch to Odia, open **Learn → Market and bargaining**, then try Match. Open **Signs → Phrases** for animated practice.
 
@@ -88,18 +98,19 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 |---|---|---|
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
 | **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
-| **Translate** | 42 built-in phrases, language detection as you type | More than 100 languages, typed or spoken |
+| **Translate** | 42 built-in phrases, language detection as you type | Sarvam for Indian languages, Gemini for the rest. Tap **Fix it** and Eaves uses your version from then on |
 | **Voice** | Your answer about gender and your recording stay here | Choose one of 37 Sarvam voices, or hear translations in your own |
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
 | **Signs** | Animated ASL practice for 26 letters and 40 signs, with a web camera guide. Recognition is an estimate and cannot confirm every movement or expression. | |
-| **Challenges** | Daily five and 40 levels in four tiers | Friend challenges, a public leaderboard and an optional weekly cup |
+| **Challenges** | Daily five and 40 levels in four tiers | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
-| **Profile** | A photo, or one of 49 moving 3D animals from 7 regions, each with its own call | |
-| **Learn** | Say it, understand it, match, in 25 languages | AI voices, spoken answers |
+| **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |
+| **Learn** | Four kinds of practice in 25 languages, opened by a coach that learns what works for you | Lessons for any language in the world list, voices, spoken answers |
 
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
-- 53 learning language choices with the available lesson type shown beside each. The offline world directory covers 7,861 entries across regions.
+- Any of the 7,861 languages in the world list can be opened. Outside the built-in packs, lessons and translations are made online by AI. How good they are depends on the language: small and extinct ones can be poor, so an unsure lesson is marked as a first draft and every line can be fixed.
+- 1,240 cities in 243 countries, each with a language heard there.
 - Maps shows CARTO streets in dark or light mode, or a pixel map, with picture pins, address search and saved places, and falls back to a country map stored in the app. Location is asked for once, then a radio wave marks where you are. The private journal stores photos, text and rounded pins. Community supports public threads, opt-in friend requests, messages, blocking and reporting. Scores are self-reported.
 
 ## Built with Sarvam
@@ -121,7 +132,7 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 
 **Not connected:** Voice Agents need an agent made in Sarvam's dashboard first, and we found no public API for Cowork. Dubbing for video does not fit a phrase app.
 
-**Other languages.** Saaras writes speech down as if it were Indian or English. When it is unsure, Sarvam 105B works out the language really spoken, restores its spelling and gives the meaning. 105B also translates pairs the translation models do not cover. For languages Bulbul does not speak, the voice on the device reads instead.
+**Beyond Sarvam's languages.** Sarvam goes first everywhere. When Saaras is unsure, Google Gemini listens to the same clip. If it hears another language that Saaras knows, Saaras writes the clip down again in that one. Gemini also translates and makes lessons for languages Sarvam does not list, and reads them aloud, or ElevenLabs does when its key is set ([`backup.ts`](worker/backup.ts)). Without a Gemini key, Sarvam 105B does this work.
 
 **Language detection** weighs Saaras, Sarvam 105B and, in close calls, Prism and Sarvam's language check, together with a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
 
@@ -147,7 +158,9 @@ flowchart LR
   E --> F[Practice]
   F --> G[Knowledge Tracing per phrase]
   G --> H[Thompson sampling picks the next scene]
+  G --> Q[Q-learning picks the kind of practice]
   H --> F
+  Q --> F
 ```
 
 <details>
@@ -158,6 +171,8 @@ flowchart LR
 | Can the noise be turned down? | Spectral gating over an FFT | [`denoise.ts`](src/core/denoise.ts) |
 | Which language is around me? | Bayes update of a place prior | [`learn.ts`](src/core/learn.ts) |
 | Do I know this phrase? | Bayesian Knowledge Tracing (assumed parameters) | [`learn.ts`](src/core/learn.ts) |
+| Which kind of practice teaches me most? | Q-learning, on the device. The reward is a right answer from memory, worth more when unexpected and most a day later | [`coach.ts`](src/core/coach.ts) |
+| Is that really the language I heard? | Your corrections and confirmations reweigh the detector | [`fixes.ts`](src/core/fixes.ts) |
 | What should I practice next? | Thompson sampling with due, goal and variety nudges | [`learn.ts`](src/core/learn.ts) |
 | Did I say it right? | Edit distance | [`learn.ts`](src/core/learn.ts) |
 | What is said most here? | Word-frequency mining, on the device | [`learn.ts`](src/core/learn.ts) |
@@ -188,9 +203,11 @@ Progress stays on your device. The PIN is a local screen lock. CSV files contain
 
 - [x] Automated tests and browser walkthroughs at phone, foldable and desktop sizes
 - [x] Independent security/privacy and code reviews, findings fixed
-- [x] Listen, Scan, Translate and Hear with a real Sarvam key, using synthetic clips and a sample sign
+- [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
 - [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign
+- [x] 26 December 2026, on the live site: Hindi and Vietnamese speech named and written down correctly from made clips, Cebuano translation, a Zulu lesson, a Vietnamese voice, and one photo with Thai, Hindi and Filipino signs
 - [ ] Cebuano and Ilocano speech with real keys
+- [ ] ElevenLabs voices with a real key
 - [ ] Own-voice speech with real keys
 - [ ] Document AI with a real key
 - [ ] A test with a real microphone and camera
@@ -206,4 +223,5 @@ Streets: [CARTO](https://carto.com/) with data from [OpenStreetMap](https://www.
 
 - The featured list includes 30 widely spoken languages, ten additional languages from India and Punjabi. Lessons are built in for most; the rest use Sarvam or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
 - The world language list (7,800+ entries) comes from [Glottolog](https://glottolog.org) via `glottolog-cldf`, licensed CC BY 4.0.
+- Cities come from [GeoNames](https://www.geonames.org) via `all-the-cities`, licensed CC BY 4.0. The language beside each is a guess from its country or region.
 - Fonts: Newsreader and Urbanist, both under the SIL Open Font License.

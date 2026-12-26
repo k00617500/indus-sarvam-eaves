@@ -19,11 +19,16 @@ export function alternatives(fixes: Fixes, detected: string, ranked: readonly st
   return [...new Set([...past, ...ranked])].filter(code => code !== detected && !(code === 'en' && detected === 'en-IN')).slice(0, n)
 }
 
+/** From this share on, the checks agree and earlier corrections may no longer change the answer. */
+export const AGREED = .8
+
 /**
  * Moves the shares toward what the person said before. `fixes[a][b]` counts how often "a" turned out to be "b",
  * and `fixes[a][a]` how often it was right. Two unseen answers in favour of the detector keep one correction from flipping it.
+ * It only settles close calls: Hindi that every check hears as Hindi stays Hindi, however often another clip was misheard.
  */
 export function applyFixes<G extends { code: string; share: number }>(guesses: G[], fixes: Fixes): G[] {
+  if (Math.max(0, ...guesses.map(g => g.share)) >= AGREED) return [...guesses].sort((a, b) => b.share - a.share)
   const out = new Map(guesses.map(g => [g.code, { ...g, share: 0 }]))
   for (const g of guesses) {
     const seen = fixes[g.code] ?? {}, total = Object.values(seen).reduce((a, b) => a + b, 2)

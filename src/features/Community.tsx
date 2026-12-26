@@ -103,7 +103,7 @@ export function Community({ tab }: { tab: 'feed' | 'board' | 'duels' }) {
   const count = (icon: Icon, n: number, label: string, on: boolean, run: () => void, tint = c.action) => <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${n}`} aria-pressed={on} disabled={busy} onPress={run} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 58, minHeight: 44, transform: [{ scale: pressed ? .9 : 1 }] })}>
     <Feather name={icon} size={18} color={on ? tint : c.muted} /><T kind="small" color={on ? tint : c.muted}>{n || ''}</T></Pressable>
   if (tab === 'duels') return <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center', gap: 16 }}>
-    <Today onDaily={() => setDaily(true)} />
+    {!daily && <Today onDaily={() => setDaily(true)} />}
     <Daily start={daily} onStart={() => setDaily(true)} onEnd={() => setDaily(false)} onShare={share} sharing={busy} />
     {!daily && <Ladder onShare={share} sharing={busy} start={play === '1'} />}
     {(!handle || naming) && <Card>{me}</Card>}

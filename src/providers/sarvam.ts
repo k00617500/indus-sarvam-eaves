@@ -43,7 +43,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   if (!res.ok) {
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
     if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
-    if (reason === 'voice') throw new SarvamError('This device has no voice for this language, and Sarvam does not speak it yet.', 503)
+    if (reason === 'voice') throw new SarvamError('The voice for this language did not answer. Try again in a moment.', 503)
     if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
     if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
     if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
