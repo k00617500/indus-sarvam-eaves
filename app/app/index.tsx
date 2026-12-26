@@ -59,13 +59,6 @@ export default function Discover() {
       {!!target && <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{targets.map(l => <Button key={l} label={LANGUAGES[l]} selected={target === l}
         onPress={() => app.update(d => ({ profile: { ...d.profile, target: l } }))} />)}<Button icon={adding ? 'x' : 'plus'} label={adding ? 'Close' : 'Add a language'} onPress={() => setAdding(!adding)} /></View>}
       {adding && <Card><T kind="heading">What else do you want to learn?</T><LearnPicker /></Card>}
-      <View accessibilityLabel="Quick actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {quick.map(([icon, label, href]) => <Pressable key={href as string} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)}
-          style={({ pressed }) => ({ width: content >= 860 ? '11%' : '22%', flexGrow: 1, minWidth: 0, height: 88, borderRadius: 14, borderWidth: 1, borderColor: c.rim, backgroundColor: c.pane, alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? .7 : 1 })}>
-          <Glyph name={icon} size={22} color={c.accent} /><T kind="label" lines={1} center style={{ fontSize: 13 }}>{label}</T></Pressable>)}
-      </View>
-      <StreakCard />
-      <Today />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: wide ? 26 : 10 }}>
         <View style={{ flex: 1, gap: 12 }}>
           <Text key={scene} accessibilityRole="header" accessibilityLabel={SCENES[scene]} style={{ fontFamily: thin, fontSize: big, lineHeight: big * 1.06, letterSpacing: -big * .035, color: c.ink }}>
@@ -88,6 +81,13 @@ export default function Discover() {
           {line && <T color={c.muted}>{line.roman !== line.native ? `${line.roman} · ` : ''}{phrase.en}</T>}
         </View>
         {line && <Button icon="volume-2" label="Hear" onPress={() => void say(line.native, app.lang)} />}
+      </View>
+      <StreakCard />
+      <Today />
+      <View accessibilityLabel="Quick actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {quick.map(([icon, label, href]) => <Pressable key={href as string} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href)}
+          style={({ pressed }) => ({ width: content >= 860 ? '11%' : '22%', flexGrow: 1, minWidth: 0, height: 88, borderRadius: 14, borderWidth: 1, borderColor: c.rim, backgroundColor: c.pane, alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? .7 : 1 })}>
+          <Glyph name={icon} size={22} color={c.accent} /><T kind="label" lines={1} center style={{ fontSize: 13 }}>{label}</T></Pressable>)}
       </View>
       <Note text={error} bad />
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'stretch' }}>

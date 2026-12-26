@@ -62,8 +62,10 @@ export function PlayerBar() {
   const c = useTheme()
   const now = usePlayer()
   if (!now.track || isShown(now.track.id)) return null
-  return <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
-    <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+  // Frosted: what is behind it stays visible, softened.
+  const glass = Platform.OS === 'web' ? { backdropFilter: 'blur(22px) saturate(1.6)', WebkitBackdropFilter: 'blur(22px) saturate(1.6)', boxShadow: '0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14)' } : {}
+  return <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+    <View style={[{ width: '100%', maxWidth: 760, alignSelf: 'center', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,.14)', backgroundColor: Platform.OS === 'web' ? 'rgba(52,56,74,.42)' : c.card, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }, glass as object]}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><T kind="label" style={{ flex: 1 }} lines={1}>{now.track.title}</T><Small icon="x" label="Close the player" onPress={() => player.stop()} /></View>
       <Player track={now.track} bar />
     </View>

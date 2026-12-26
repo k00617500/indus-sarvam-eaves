@@ -1,3 +1,5 @@
+import { usePlayer } from '../features/tracks'
+import { LiveCount } from '../features/LiveCount'
 import Svg, { Path } from 'react-native-svg'
 import mark from './mark.json'
 import { Surface, type Tone } from './Surface'
@@ -177,6 +179,8 @@ export function Columns({ children, side, sideFirst }: { children: ReactNode; si
 export function Screen({ children, title, lead, width = 720, sky }: { children: ReactNode; title: string; lead?: string; width?: number; sky?: boolean }) {
   const c = useTheme()
   const { content: room, short, full, side } = useLayout()
+  /** Room under the last item for the floating player. */
+  const playing = !!usePlayer().track
   const big = room >= 680 && !short
   const pad = big ? 36 : 18
   const maxWidth = width + pad * 2
@@ -189,10 +193,11 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
       <View style={{ flex: 1, gap: 3 }}>
         <T kind="title" style={{ fontSize: short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
       </View>
+      {path.startsWith('/app') && <LiveCount />}
       {path.startsWith('/app') && path !== '/app/scan' && <IconButton label="Scan text" icon="camera" onPress={() => router.push('/app/scan')} />}
       {path.startsWith('/app') && path !== '/app/listen' && <IconButton label="Listen to speech" icon="mic" onPress={() => router.push('/app/listen')} />}
     </View>
-  } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: short ? 24 : 64, gap: 16 }}>
+  } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: (short ? 24 : 64) + (playing ? 140 : 0), gap: 16 }}>
     {near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}
     {lead && <T color={c.muted} style={{ fontSize: big ? 18 : 16 }}>{lead}</T>}
     {Children.map(children, (child, i) => child ? <Reveal index={i} style={{ gap: 16 }}>{child}</Reveal> : null)}

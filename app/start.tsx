@@ -27,7 +27,7 @@ export default function Start() {
       const got = await Files.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/json', '*/*'], copyToCacheDirectory: true })
       if (got.canceled) return
       const data = fromBackup(await (got.assets[0]!.file ? got.assets[0]!.file.text() : new File(got.assets[0]!.uri).text()))
-      if (!data) return setNote('That is not an Eaves backup. Choose the CSV you saved in Profile.')
+      if (!data) return setNote('That is not an Eaves backup. Choose the CSV you saved in Settings.')
       // The secret behind a public handle is never in a backup, so the handle is chosen again.
       app.update(() => ({ ...data, onboarded: true, profile: { ...data.profile, handle: '' } })); router.push('/app')
     } catch { setNote('That file could not be opened. Try again.') }
@@ -45,7 +45,7 @@ export default function Start() {
       {back ? <View style={{ gap: 12 }}><Button kind="primary" icon="upload" label="Choose my backup" onPress={() => void restore()} /><Button label="I have no backup. Start fresh" onPress={() => router.push('/onboarding')} /><Note text={note} bad /></View>
         : <View style={{ gap: 14 }}>
           {here ? choice(null, `Continue as ${name || 'me'}`, open ? 'Already unlocked' : 'Enter your PIN', () => router.push('/app'), true) : choice('star', 'I am new here', 'Choose a PIN and set up your profile', () => router.push('/onboarding'), true)}
-          {here ? choice('user-plus', 'Someone else', 'Lock this profile, then start over from Profile', () => { lock(false); setNote('This device keeps one profile at a time. Save a CSV backup in Profile, delete the data there, and the next person can start.') }) : choice('log-in', 'I already have an account', 'Bring your progress from another device', () => setBack(true))}
+          {here ? choice('user-plus', 'Someone else', 'Lock this profile, then start over from Settings', () => { lock(false); setNote('This device keeps one profile at a time. Save a CSV backup in Settings, delete the data there, and the next person can start.') }) : choice('log-in', 'I already have an account', 'Bring your progress from another device', () => setBack(true))}
           {Platform.OS === 'web' && !!demoAccount() && choice('log-out', 'Leave the demo', 'Back to your own account', leaveDemo)}
           {Platform.OS === 'web' && <View style={{ gap: 8 }}>
             <T kind="heading">Demo accounts</T>

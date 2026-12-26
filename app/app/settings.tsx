@@ -1,13 +1,13 @@
 import { useLock } from '../../src/features/DeviceLock'
 import { ScrollStrip } from '../../src/design/ScrollStrip'
 import { ProfilePhoto } from '../../src/features/ProfilePhoto'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import * as Files from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import { fromBackup, toCsv } from '../../src/core/csv'
 import { act } from '../../src/providers/social'
-import { Button, Card, Check, Columns, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Check, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
 import { GenderFields, VoicePicker } from '../../src/features/VoicePicker'
@@ -15,14 +15,16 @@ import { InstallButton } from '../../src/features/Install'
 import { saveFile } from '../../src/platform/share'
 import { useApp } from '../../src/state'
 
-const SECTIONS = ['You', 'Avatar', 'Voice', 'Languages', 'Purposes', 'Place', 'Preferences'] as const
+/** Language comes first: every page follows it. */
+const SECTIONS = ['Language', 'You', 'Avatar', 'Voice', 'Purposes', 'Place', 'Preferences', 'Data', 'App'] as const
 
 export default function Settings() {
   const { lock } = useLock()
+  const { tab } = useLocalSearchParams<{ tab?: string }>()
   const [eraseError, setEraseError] = useState('')
   const app = useApp()
   const router = useRouter()
-  const [open, setOpen] = useState<(typeof SECTIONS)[number]>('Avatar')
+  const [open, setOpen] = useState<(typeof SECTIONS)[number]>(SECTIONS.find(x => x.toLowerCase() === tab) ?? 'Language')
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState('')
 
@@ -41,8 +43,11 @@ export default function Settings() {
     app.update(d => ({ ...data, profile: { ...data.profile, account: d.profile.account, handle: d.profile.account ? d.profile.handle : '' } })); setNote('Backup restored.')
   }
   return (
-    <Screen width={1080} title="Profile" lead="Your progress stays on this device.">
-      <Columns side={<>
+    <Screen width={760} title="Settings" lead="Your progress stays on this device.">
+      <ScrollStrip label="settings sections" selected={SECTIONS.indexOf(open)}>
+        {SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(s)} />)}
+      </ScrollStrip>
+      {open === 'Data' ? <>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}><T kind="heading">Your data</T>
           <Button icon="lock" label="Lock now" onPress={() => lock(false)} />
@@ -70,7 +75,7 @@ export default function Settings() {
         {eraseError ? <Button kind="danger" label="Delete from this device only (public posts stay)" onPress={() => void app.erase().then(() => { lock(false); router.replace('/') }, () => setEraseError('This device could not be cleared.'))} /> : null}
         <Note text={note} />
       </Card>
-
+      </> : open === 'App' ? <>
       <Card style={{ flexGrow: 1 }}>
         <T kind="heading">This device</T>
         <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map, New to this place and the sign alphabet. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
@@ -80,26 +85,20 @@ export default function Settings() {
           <Button label="Run setup again" onPress={() => router.push('/onboarding')} />
         </Row>
       </Card>
-      </>}>
-      <ScrollStrip label="profile sections" selected={SECTIONS.indexOf(open)}>
-        {SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(s)} />)}
-      </ScrollStrip>
-      <Card>
-        {open === 'Avatar' && <ProfilePhoto big={200} />}
-        {open === 'You' && <AboutFields />}
-        {open === 'Voice' && <><GenderFields /><VoicePicker /></>}
-        {open === 'Languages' && <LanguageFields />}
-        {open === 'Purposes' && <PurposeFields />}
-        {open === 'Place' && <PlacePicker />}
-        {open === 'Preferences' && <PreferenceFields />}
-      </Card>
-
       <Card tone="blue" style={{ flexGrow: 1 }}>
         <T kind="heading">Sarvam AI</T>
         <T>Built into Eaves. Online features share about 500 requests a day, with up to 30 a minute for each visitor.</T>
         <T kind="small">Recordings, text and photos you submit for AI processing go through the Eaves gateway to Sarvam. When Sarvam does not know a language, Google Gemini gets the same item, and ElevenLabs may read it aloud.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
-      </Columns>
+      </> : <Card>
+        {open === 'Language' && <><T kind="small">Choose what you are learning and what you already speak. Home, Practice, Phrasebook, Challenges, Translate, Scan and Progress all follow this.</T><LanguageFields /></>}
+        {open === 'Avatar' && <ProfilePhoto big={200} />}
+        {open === 'You' && <AboutFields />}
+        {open === 'Voice' && <><GenderFields /><VoicePicker /><Button icon="mic" label="Record your own voice" onPress={() => router.push('/app/voice')} /></>}
+        {open === 'Purposes' && <PurposeFields />}
+        {open === 'Place' && <PlacePicker />}
+        {open === 'Preferences' && <PreferenceFields />}
+      </Card>}
     </Screen>)
 }

@@ -19,7 +19,7 @@ export const GROUPS: Group[] = [
   { name: 'Community', icon: 'users', places: [
     { path: '/app/rooms', label: 'Rooms', icon: 'hash' }, { path: '/app/community', label: 'Feed', icon: 'message-circle' }, { path: '/app/friends', label: 'Friends', icon: 'message-square' }, { path: '/app/challenges', label: 'Challenges', icon: 'zap' },
     { path: '/app/leaderboard', label: 'Leaderboard', icon: 'award' }, { path: '/app/journal', label: 'On this device', icon: 'lock' }] },
-  { name: 'Profile', icon: 'user', places: [{ path: '/app/settings', label: 'Profile', icon: 'user' }, { path: '/app/voice', label: 'Your voice', icon: 'mic' }, { path: '/privacy', label: 'Help and privacy', icon: 'shield' }] },
+  { name: 'Profile', icon: 'user', places: [{ path: '/app/settings', label: 'Settings', icon: 'settings' }, { path: '/app/voice', label: 'Your voice', icon: 'mic' }, { path: '/privacy', label: 'Help and privacy', icon: 'shield' }] },
 ]
 export const groupOf = (path: string) => GROUPS.find(g => g.places.some(p => p.path === path)) ?? GROUPS[0]!
 

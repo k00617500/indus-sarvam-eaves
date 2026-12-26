@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import { GlassPage } from '../src/design/GlassPage'
 import { Button, Card, Row, T, Wordmark } from '../src/design/ui'
+import { BuiltWith } from '../src/features/BuiltWith'
+import { LiveCount } from '../src/features/LiveCount'
 import { thin, useTheme } from '../src/design/theme'
 import { Globe } from '../src/motion/Globe'
 import { PINS } from '../src/motion/pins'
@@ -63,6 +65,7 @@ export default function Landing() {
   return <View style={{ flex: 1 }}><GlassPage bare header={
     <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: pad, paddingVertical: 12, flexWrap: 'nowrap' }}>
       <Wordmark />
+      <LiveCount />
       <Row style={{ flexWrap: 'nowrap' }}>{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
     </Row>
   } content={{ maxWidth: 1180, paddingHorizontal: pad, paddingVertical: wide ? 48 : 32, gap: wide ? 58 : 34, overflow: 'hidden' }}>
@@ -108,8 +111,8 @@ export default function Landing() {
       </View>
     </View>
     <View style={{ gap: 18 }}>
-      <Row style={{ justifyContent: 'space-between' }}><T kind="title">Forty levels, three hearts</T><Button icon="zap" label="Play level 1" onPress={() => router.push('/app/challenges')} /></Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{TIERS.map((t, i) => <View key={t.name} style={{ flexGrow: 1, flexBasis: wide ? 0 : '46%', minHeight: 130, borderRadius: 18, padding: 18, justifyContent: 'space-between', backgroundColor: ['#57CC99', '#38A3A5', '#22577A', '#123B5D'][i] }}><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>Levels {i * 10 + 1} to {i * 10 + 10}</T><View><T kind="heading" color={i ? '#fff' : '#06281C'}>{t.name}</T><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>{t.about}</T></View></View>)}</View>
+      <Row style={{ justifyContent: 'space-between' }}><T kind="title">Fifty levels, three hearts</T><Button icon="zap" label="Play level 1" onPress={() => router.push('/app/challenges')} /></Row>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{TIERS.map((t, i) => <View key={t.name} style={{ flexGrow: 1, flexBasis: wide ? 0 : '46%', minHeight: 130, borderRadius: 18, padding: 18, justifyContent: 'space-between', backgroundColor: ['#57CC99', '#38A3A5', '#22577A', '#123B5D', '#0B2340'][i] }}><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>Levels {i * 10 + 1} to {i * 10 + 10}</T><View><T kind="heading" color={i ? '#fff' : '#06281C'}>{t.name}</T><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>{t.about}</T></View></View>)}</View>
     </View>
     <View>
       {TOOLS.map(([name, text], i) => <Reveal key={name} index={i} style={{ borderTopWidth: 1, borderColor: c.line }}>
@@ -141,6 +144,7 @@ export default function Landing() {
         <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam. Community posts are public. Street maps come from CARTO and OpenStreetMap.</T>
       </View>
     </View>
+    <BuiltWith />
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>
       <Wordmark /><Button kind="plain" label="Help and privacy" onPress={() => router.push('/privacy')} />
     </Row>

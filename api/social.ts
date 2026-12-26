@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { apply, EMPTY_FEED, view, type Action } from '../worker/social'
 import { store } from '../worker/store'
+import { here } from '../worker/live'
 import { applyTalk, EMPTY_TALK, renameTalk, viewRooms, viewTalk, type TalkAction } from '../worker/talk'
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
@@ -20,6 +21,8 @@ async function handle(request: Request) {
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   const refuse = (reason: string) => fail(reason === 'minute' || reason === 'day' ? 429 : 400, reason)
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  // A count of open tabs. Nothing is stored, so another server instance counts its own.
+  if (url.searchParams.get('with') === 'live') return Response.json({ here: here(url.searchParams.get('id') ?? '') }, { headers })
   const secret = request.headers.get('x-eaves-account') ?? ''
   const owner = secret ? hash(secret) : ''
   /** The feed without the people this person blocked, whatever they call themselves now. */

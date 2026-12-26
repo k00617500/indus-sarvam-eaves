@@ -28,7 +28,7 @@ const STEPS = [
   ['What brings you to Eaves?', 'Pick any. This changes which scenes come first.'],
   ['Where are you exploring?', 'This only suggests a language. People anywhere speak many.'],
   ['How do you like to learn?', 'You can change all of this later.'],
-  ['Speak other languages in your own voice', 'Optional. Read one sentence and Sarvam reads your translations in your voice. You can also do this later in Profile.'],
+  ['Speak other languages in your own voice', 'Optional. Read one sentence and Sarvam reads your translations in your voice. You can also do this later in Settings.'],
   ['Your first conversation starts here', 'A few minutes of practice can make the next hello easier.'],
 ] as const
 

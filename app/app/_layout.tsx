@@ -131,8 +131,8 @@ export default function Shell() {
           <Page key={path} from={before.current.from}><Slot /></Page>
           {/* In a chat it would cover the send button. */}
           {path !== '/app/assistant' && !((path === '/app/friends' || path === '/app/rooms') && !side) && <AssistantButton />}
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 20 }}><PlayerBar /></View>
         </View>
-        <PlayerBar />
       </View>
       {!side && <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: c.line, paddingVertical: 4 }}>
         {width > 0 && <Marker index={index} wide={false} step={step} />}{items}
