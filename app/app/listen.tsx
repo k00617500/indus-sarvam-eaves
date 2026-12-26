@@ -28,7 +28,8 @@ import { dropItem, saveItem } from '../../src/platform/storage'
 import { decide, hear, identifyOnline, translate, usefulTerms, type Term } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
-interface Result { native: string; roman: string; english: string; guesses: Guess[]; code: string; parts: Piece[]; at: number; by: string }
+/** `raw` is what the checks heard before earlier corrections counted. New corrections are filed under it, so they can be undone. */
+interface Result { raw?: string; native: string; roman: string; english: string; guesses: Guess[]; code: string; parts: Piece[]; at: number; by: string }
 const SURE = .6
 
 /** Languages that are easily heard as one another, offered first when one of them is wrong. */
@@ -83,6 +84,7 @@ export default function Listen() {
         guesses = await decideLanguage({ ...heard, prism, check })
       }
       // Earlier corrections on this device count too.
+      const raw = guesses[0]?.code
       if (told === 'auto') guesses = applyFixes(guesses, app.data.fixes)
       const code = told !== 'auto' ? told : guesses[0]?.code ?? 'en'
       // Sarvam writes Indian languages best. For the rest its spelling is only a guess, so Sarvam 105B's is used.
@@ -93,11 +95,13 @@ export default function Listen() {
       const parts = mixed ? split : await pieces(native)
       let english = code === 'en' ? native : heard.second?.english?.trim() ?? ''
       const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
-      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own || !heard.second ? 'Sarvam Saaras' : heard.second.by === 'gemini' ? 'Sarvam Saaras and Gemini' : 'Sarvam Saaras and Sarvam 105B' })
+      // An answer that an earlier correction turned around is only a suggestion until the person agrees.
+      const known = told !== 'auto' || sure >= SURE && code === raw
+      const show = (words: string) => fresh() && setResult({ raw: replaces?.raw ?? raw, native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own || !heard.second ? 'Sarvam Saaras' : heard.second.by === 'gemini' ? 'Sarvam Saaras and Gemini' : 'Sarvam Saaras and Sarvam 105B' })
       show(english)
       setSettled(told !== 'auto')
       // English alone says little about a place, so it does not open the setup pages.
-      if (code !== 'en') void findMe(false).then(fix => { if (!fresh()) return; const w = whereabouts({ fix: fix ?? undefined, heard: code }); setFound(w); if (w && (told !== 'auto' || sure >= SURE)) setTimeout(() => { if (fresh()) setSetup(true) }, 2600) })
+      if (code !== 'en') void findMe(false).then(fix => { if (!fresh()) return; const w = whereabouts({ fix: fix ?? undefined, heard: code }); setFound(w); if (w && known) setTimeout(() => { if (fresh()) setSetup(true) }, 2600) })
       if (!english) { setBusy('Translating…'); english = await translate(native, sarvamCode(code), 'en-IN').catch(() => ''); if (!fresh()) return; show(english) }
       const row: Translation = { lang: code, source: english, native, roman: '', at, seconds: sound.seconds, peaks: sound.peaks.map(p => Math.round(p * 100) / 100) }
       app.update(d => {
@@ -107,7 +111,7 @@ export default function Listen() {
       })
       void sound.base64().then(b => saveItem(clipKey(at), b)).catch(() => fresh() && setError('The words are saved, but this device had no room for the sound.'))
       if (told === 'auto') app.heardClip({ language: code, probability: sure }, native)
-      if (told !== 'auto' || sure >= SURE) learn(code)
+      if (known) learn(code)
       if (isIndian(code)) { setBusy('Picking words worth learning…'); const found = await usefulTerms(native, code).catch(() => []); if (fresh()) setTerms(found) }
     } catch (e) { if (fresh()) setError(errorText(e)) } finally { if (fresh()) setBusy('') }
   }
@@ -115,7 +119,7 @@ export default function Listen() {
   /** The person knows best. Their answer is kept, and the clip is heard again as that language. */
   function correct(actual: string) {
     const was = result!
-    setPicking(''); app.correctHeard(was.code, actual, was.native); learn(actual)
+    setPicking(''); app.correctHeard(was.raw ?? was.code, actual, was.native); learn(actual)
     if (clip) void understand(clip, actual, was); else { setSettled(true); setResult({ ...was, code: actual }); app.update(d => ({ history: d.history.map(h => (h.at === was.at ? { ...h, lang: actual } : h)) })) }
   }
   function open(h: Translation) {
@@ -125,7 +129,7 @@ export default function Listen() {
   }
 
   const sure = result?.guesses.find(g => g.code === result.code)?.share
-  const past = result ? usualFix(app.data.fixes, result.code) : null
+  const past = result ? usualFix(app.data.fixes, result.raw ?? result.code) : null
   const others = result ? [...new Set([...result.guesses.map(g => g.code), ...alternatives(app.data.fixes, result.code, [...(KIN.find(k => k.includes(result.code)) ?? []), ...app.belief.map(b => b.lang)], 5)])].filter(l => l !== result.code && nameOf(l)).slice(0, 5) : []
   const isSaved = (t: Term) => app.data.saved.some(s => s.native === t.native && s.lang === result?.code)
   const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === result!.code)) : [...d.saved, { ...t, lang: result!.code as never, at: Date.now() }] }))
@@ -143,7 +147,7 @@ export default function Listen() {
           <Row style={{ justifyContent: 'space-between' }}><T kind="label">{settled ? 'Language' : 'Likely language'}</T>{!!busy && <T kind="small">{busy}</T>}</Row>
           <T kind="title">{nameOf(result.code) ?? result.code}</T>
           {sure !== undefined && !settled && <Row><Bar value={sure} label="How far the checks agree" /><T kind="small">{Math.round(sure * 100)}% agreement</T></Row>}
-          {!settled && past && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
+          {!settled && past && past.code !== result.code && nameOf(past.code) && <Note text={`You have corrected this before: it was ${nameOf(past.code)}.`} />}
           {result.parts.length ? <View style={{ gap: 6 }}>{result.parts.map((p, i) => <View key={i}><T kind="small">{nameOf(p.code) ?? p.code}</T><T kind="script" style={{ fontSize: 22, lineHeight: 32 }}>{p.text}</T></View>)}</View> : <T kind="script" style={{ fontSize: 24, lineHeight: 36 }}>{result.native}</T>}
           {!!result.roman && result.roman !== result.native && <T kind="small">{result.roman}</T>}
           {!!result.english && result.english !== result.native && <><T kind="label" style={{ marginTop: 4 }}>In English</T><T>{result.english}</T><Player track={speechOf(result.english, 'en')} /></>}
@@ -153,7 +157,7 @@ export default function Listen() {
             {clip && <Button icon="refresh-cw" label="Try again" disabled={!!busy} onPress={() => void understand(clip, hint, result)} />}
           </Row>
           {!settled && <><T kind="small">Wrong language? Tap the right one and it is heard again.</T>
-            <Row><Button icon="check" label="It is right" onPress={() => { setSettled(true); app.confirmHeard(result.code); learn(result.code) }} />{others.map(l => <Button key={l} label={`${nameOf(l)}${result.guesses.some(g => g.code === l) ? ` ${Math.round(result.guesses.find(g => g.code === l)!.share * 100)}%` : ''}`} disabled={!!busy} onPress={() => correct(l)} />)}</Row></>}
+            <Row><Button icon="check" label="It is right" onPress={() => { setSettled(true); app.confirmHeard(result.raw ?? result.code, result.code); learn(result.code) }} />{others.map(l => <Button key={l} label={`${nameOf(l)}${result.guesses.some(g => g.code === l) ? ` ${Math.round(result.guesses.find(g => g.code === l)!.share * 100)}%` : ''}`} disabled={!!busy} onPress={() => correct(l)} />)}</Row></>}
           {picking === 'fix' ? <LanguagePicker label="What language was it?" value={result.code} onPick={correct} onClose={() => setPicking('')} /> : <Button kind="plain" label="Choose another language" disabled={!!busy} onPress={() => setPicking('fix')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
           {found && <Button kind="primary" icon="map-pin" label={`Set up Eaves for ${withThe(found.place)}`} onPress={() => setSetup(true)} />}
           {!!result.by && <T kind="small">Written by {result.by}.{clip?.cleaned ? ` ${cleanedText(clip.cleaned)}` : ''}</T>}

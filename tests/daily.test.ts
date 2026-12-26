@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest'
+import { fromBackup, toCsv } from '../src/core/csv'
+import { EMPTY, parseData } from '../src/core/data'
 import { dailyQuiz, daysLeft, earn, GOALS, restingStreak, weekOf, weekPoints } from '../src/core/daily'
 import { apply, EMPTY_FEED, view, type Feed } from '../worker/social'
 
@@ -30,4 +32,9 @@ it('ranks the tournament by this week only', () => {
   expect(view(f, '', now).week.map(s => s.by)).toEqual(['ben', 'ana'])
   f = score(f, 'cat', 10, '2026-12-28', Date.parse('2026-12-28T10:00:00Z'))
   expect(view(f, '', Date.parse('2026-12-28T11:00:00Z')).week.map(s => s.by)).toEqual(['cat'])
+})
+it('a day with a daily challenge survives a reload and a backup', () => {
+  const days = { '2026-12-26': { xp: 96, done: ['world'], best: 96, caught: true } }, data = { ...EMPTY, days } as typeof EMPTY
+  expect(parseData(JSON.stringify(data))?.days).toEqual(days)
+  expect(fromBackup(toCsv(data))?.days).toEqual(days)
 })

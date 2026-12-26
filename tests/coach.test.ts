@@ -33,7 +33,7 @@ test('a damaged save is ignored', () => {
   expect(validCoach('nope')).toEqual({})
 })
 test('corrections move the detection, and confirmations hold it', () => {
-  const said = [{ code: 'mni-IN', share: 1 }]
+  const said = [{ code: 'mni-IN', share: .75 }, { code: 'bn-IN', share: .25 }]
   let fixes = addFix({}, 'mni-IN', 'hi-IN')
   expect(applyFixes(said, fixes)[0]!.code).toBe('mni-IN')
   fixes = addFix(addFix(fixes, 'mni-IN', 'hi-IN'), 'mni-IN', 'hi-IN')
@@ -41,4 +41,17 @@ test('corrections move the detection, and confirmations hold it', () => {
   for (let i = 0; i < 4; i++) fixes = addFix(fixes, 'mni-IN', 'mni-IN')
   expect(applyFixes(said, fixes)[0]!.code).toBe('mni-IN')
   expect(applyFixes(said, fixes).reduce((n, g) => n + g.share, 0)).toBeCloseTo(1)
+})
+test('Hindi that every check hears as Hindi stays Hindi', () => {
+  let fixes = {}
+  for (let i = 0; i < 30; i++) fixes = addFix(fixes, 'hi-IN', 'tl')
+  for (const share of [1, .9, .8]) expect(applyFixes([{ code: 'hi-IN', share }, { code: 'mr-IN', share: 1 - share }], fixes)[0]).toEqual({ code: 'hi-IN', share })
+})
+test('a correction can be taken back', () => {
+  const close = [{ code: 'hi-IN', share: .75 }, { code: 'mr-IN', share: .25 }]
+  let fixes = {}
+  for (let i = 0; i < 6; i++) fixes = addFix(fixes, 'hi-IN', 'tl')
+  expect(applyFixes(close, fixes)[0]!.code).toBe('tl')
+  for (let i = 0; i < 6; i++) fixes = addFix(fixes, 'hi-IN', 'hi-IN')
+  expect(applyFixes(close, fixes)[0]!.code).toBe('hi-IN')
 })
