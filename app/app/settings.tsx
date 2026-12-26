@@ -55,6 +55,7 @@ export default function Settings() {
         </Row>
         <Check label="Show the assistant button on every page" checked={!app.data.floater.hidden} onPress={() => app.update(d => ({ floater: { x: 1, y: 1, hidden: !d.floater.hidden } }))} />
         {app.data.hidden.length > 0 && <><T kind="label">People you hid</T><Row>{app.data.hidden.map(h => <Button key={h} icon="eye" label={`Show @${h} again`} onPress={() => app.update(d => ({ hidden: d.hidden.filter(x => x !== h) }))} />)}</Row></>}
+        {confirm && !!app.data.profile.account && <T kind="small">Your posts and scores go now. Messages from the last month stay out of sight for a week in case one is reported, and nobody can use your handle for 30 days.</T>}
         <Button kind="danger" icon="trash-2" label={confirm ? 'Tap again to delete everything' : 'Delete all my data'}
           onPress={() => {
             if (!confirm) return setConfirm(true)

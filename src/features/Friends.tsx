@@ -124,7 +124,7 @@ export function Friends() {
       <Row><Button icon="slash" label={sure === 'block' ? 'Tap again to block' : 'Block'} onPress={() => away('block', 'Blocked. They are not told.')} />
         <Button icon="flag" label={sure === 'report' ? 'Tap again to report' : 'Report and block'} onPress={() => away('report', 'Reported and blocked. Thank you.')} />
         <Button icon="user-minus" label={sure === 'unfriend' ? 'Tap again to remove' : 'Remove friend'} onPress={() => away('unfriend', 'Removed.')} /></Row>
-      <T kind="small">Each of these takes this chat away for both of you. A report keeps the last 10 messages for the owner of Eaves to check.</T></View>}
+      <T kind="small">Each of these takes this chat away for both of you. A report keeps up to 10 recent messages from each of you for the owner of Eaves to check.</T></View>}
     <ScrollView ref={end} style={{ height: wide ? 420 : 380 }} contentContainerStyle={{ padding: 14, gap: 8, flexGrow: 1, justifyContent: 'flex-end' }}>
       {!count && <T kind="small" center>Say hello in {nameOf(app.lang) ?? 'a new language'}.</T>}
       {chat.lines.map(l => <View key={l.id} style={{ alignItems: l.mine ? 'flex-end' : 'flex-start', gap: 4 }}>

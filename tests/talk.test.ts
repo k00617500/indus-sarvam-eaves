@@ -125,3 +125,20 @@ it('keeps a blocked person out of sight and out of challenges after a new handle
   expect(view(f, 'A', 2, ['B']).posts).toEqual([])
   expect(view(f, 'A', 2).posts).toHaveLength(1)
 })
+it('counts the week for a report from the removal, and keeps the bad line', () => {
+  let t = run(friends(), 'ana', { type: 'say', to: 'ben', text: 'something bad' })
+  for (let i = 0; i < 12; i++) t = run(t, 'ben', { type: 'say', to: 'ana', text: 'stop ' + i })
+  clock += 8 * 86_400_000
+  t = run(t, 'ana', { type: 'leave' })
+  t = run(t, 'ben', { type: 'report', to: 'ana' })
+  expect(JSON.stringify(t.complaints[0]!.lines)).toContain('something bad')
+  expect(raw(t, 'ben', { type: 'report', to: 'ana' })).toBe(t)
+  expect(viewTalk(run(friends(), 'ana', { type: 'say', to: 'ben', text: 'x' }), 'B', clock + 8 * 86_400_000, tag).past).toEqual([])
+})
+it('keeps a pause on someone who left before the third report', () => {
+  let t = joined()
+  for (const n of ['ben', 'cat', 'dan']) t = run(run(run(t, 'ana', { type: 'ask', to: n }), n, { type: 'accept', to: 'ana' }), 'ana', { type: 'say', to: n, text: 'bad' })
+  t = run(run(t, 'ben', { type: 'report', to: 'ana' }), 'cat', { type: 'report', to: 'ana' })
+  t = run(run(run(t, 'ana', { type: 'leave' }), 'dan', { type: 'report', to: 'ana' }), 'ana', { type: 'join', adult: true })
+  expect(raw(t, 'ana', { type: 'ask', to: 'eve' })).toBe('muted')
+})
