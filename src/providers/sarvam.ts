@@ -12,7 +12,7 @@ const friendly: Record<number, string> = {
   401: 'Online services are unavailable. Try a built-in phrase.',
   402: 'Online credits are exhausted. Built-in phrases still work.',
   403: 'Online services are unavailable. Try a built-in phrase.',
-  502: 'No reliable result came back. Try a clearer photo or shorter input.',
+  502: 'No reliable result came back. Try again, or send something shorter or clearer.',
   429: 'Too many requests. Wait a minute and try again.',
   503: 'The speech or translation service is temporarily unavailable. Try again shortly.',
 }
