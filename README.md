@@ -109,7 +109,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
 | **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
 | **Translate** | 42 built-in phrases, language detection as you type | Sarvam for Indian languages, Gemini for the rest. Tap **Fix it** and Eaves uses your version from then on |
-| **Voice** | Your answer about gender and your recording stay here | Choose one of 37 Sarvam voices, or hear translations in your own |
+| **Voice** | Your answer about gender stays here. Your recording is kept here | Choose one of 37 Sarvam voices, or hear translations in your own (the recording is sent to make that voice) |
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
 | **Signs** | Animated ASL practice for 26 letters and 40 signs, with a web camera guide. Recognition is an estimate and cannot confirm every movement or expression. | |
@@ -118,6 +118,12 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |
 | **Learn** | Four kinds of practice in 25 languages, opened by a coach that learns what works for you | Lessons for any language in the world list, voices, spoken answers |
 
+- **Demo accounts:** five PINs, each with its own month of records in every module.
+- **Share:** a story-size card (1080×1920) with your avatar, streak, a pixel map and a QR code to Eaves.
+- **Help on every page:** the “Don’t know how this works?” button points out each part in turn.
+- **Settings:** language, profile photo (move and crop), avatar, voice, purposes, place, preferences and data in tabs. A language change applies to every page.
+- **Voices and sound:** five voices a page. Speech already heard is kept on the device so it plays at once.
+- **Live count:** the header shows how many people are using Eaves now, counted per server instance, so it is approximate.
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - Any of the 7,861 languages in the world list can be opened. Outside the built-in packs, lessons and translations are made online by AI. How good they are depends on the language: small and extinct ones can be poor, so an unsure lesson is marked as a first draft and every line can be fixed.
 - 1,240 cities in 243 countries, each with a language heard there.
@@ -211,27 +217,57 @@ Progress stays on your device. The PIN is a local screen lock. CSV files contain
 
 ## Status
 
-- [x] Automated tests and browser walkthroughs at phone, foldable and desktop sizes
-- [x] Independent security/privacy and code reviews, findings fixed
+As of 26 December 2026.
+
+**Checked**
+
+- [x] 167 automated tests, a typecheck and the web build
+- [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
+- [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
 - [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign
-- [x] 26 December 2026, on the live site: Hindi and Vietnamese speech named and written down correctly from made clips, Cebuano translation, a Zulu lesson, a Vietnamese voice, and one photo with Thai, Hindi and Filipino signs
+- [x] On the live site: Hindi and Vietnamese speech named and written down correctly from made clips, Cebuano translation, a Zulu lesson, a Vietnamese voice, and one photo with Thai, Hindi and Filipino signs
+- [x] Public hosting on [Vercel](https://eaves-main.vercel.app)
+
+**Not checked yet**
+
+- [ ] Compressed (MP3) voice from the live service, and own-voice speech made from an unfiltered recording
+- [ ] The people-online count and the share sheet on the live site and a real phone
 - [ ] Cebuano and Ilocano speech with real keys
-- [ ] ElevenLabs voices with a real key
+- [ ] ElevenLabs voices with a real key (no key is set yet)
 - [ ] Own-voice speech with real keys
 - [ ] Document AI with a real key
 - [ ] A test with a real microphone and camera
 - [ ] A test on a real phone
 - [ ] Native-speaker check of the phrase packs
-- [x] Public hosting on [Vercel](https://eaves-main.vercel.app)
+- [ ] A Deaf signer's review of the Signs page
 
 See the [QA report](docs/QA_REPORT.md), [costs](docs/COSTS.md) and [next steps](NEXT_STEPS.md). Questions or a wrong phrase? [Open an issue](https://github.com/k00617500/indus-sarvam-eaves/issues).
 
-Streets: [CARTO](https://carto.com/) with data from [OpenStreetMap](https://www.openstreetmap.org/copyright), drawn by [MapLibre](https://maplibre.org/). Map outlines: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`. Text in photos: [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache-2.0) and [Tesseract.js](https://github.com/naptha/tesseract.js). Hand tracking: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0). Hand shapes: [ASLNow!](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (MIT). Font: Urbanist (OFL).
+## Languages
 
-## Languages and credits
+| What you get | Languages |
+|---|---|
+| Heard, translated, spoken and taught by Sarvam, with lessons | Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia |
+| Phrase packs built in, so practice works offline | 25 languages, including Hindi, Tamil, Bengali, Telugu, Marathi and Kannada |
+| Listed to choose from | 53 featured languages: the 30 most spoken, more from India and the Philippines, and Europe |
+| Anything else | 7,861 entries in the world list. Lessons are made online by AI, and small or extinct languages can be poor |
 
-- The featured list includes 30 widely spoken languages, ten additional languages from India and Punjabi. Lessons are built in for most; the rest use Sarvam or are marked as having no lessons yet. The starter packs outside the Indian languages were written by AI and have not been checked by native speakers.
-- The world language list (7,800+ entries) comes from [Glottolog](https://glottolog.org) via `glottolog-cldf`, licensed CC BY 4.0.
-- Cities come from [GeoNames](https://www.geonames.org) via `all-the-cities`, licensed CC BY 4.0. The language beside each is a guess from its country or region.
-- Fonts: Newsreader and Urbanist, both under the SIL Open Font License.
+Packs outside the Indian languages were written by AI and no native speaker has checked any pack. A line that is wrong can be fixed in the app, and Eaves uses your version from then on.
+
+## Credits
+
+**Built with** [Sarvam AI](https://www.sarvam.ai), Claude Code, Indus and The Katalyst.
+
+| Used for | Source | Licence |
+|---|---|---|
+| Speech, translation, voices, photo reading | [Sarvam AI](https://www.sarvam.ai) | Sarvam's API terms |
+| Languages Sarvam does not list | Google Gemini, ElevenLabs | Their API terms |
+| World language list | [Glottolog](https://glottolog.org) via `glottolog-cldf` | CC BY 4.0 |
+| Cities (the language beside each is a guess) | [GeoNames](https://www.geonames.org) via `all-the-cities` | CC BY 4.0 |
+| Street maps | [CARTO](https://carto.com/), [OpenStreetMap](https://www.openstreetmap.org/copyright), [MapLibre](https://maplibre.org/) | CARTO terms, ODbL, BSD-3 |
+| Country outlines | [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas` | Public domain |
+| Text in photos | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [Tesseract.js](https://github.com/naptha/tesseract.js) | Apache-2.0 |
+| Hand tracking | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Apache-2.0 |
+| Hand shapes | [ASLNow!](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) | MIT |
+| Fonts | Newsreader, Urbanist | OFL |
