@@ -4,7 +4,7 @@ import { makeEngine, type Sound, type Status } from '../platform/player'
 export const RATES = [.5, .75, 1, 1.25, 1.5, 2]
 /** Something that can be played. `load` runs once, the first time it is needed. */
 export interface Track { id: string; title: string; note?: string; /** Loudness of each slice, for drawing the wave. */ peaks?: number[]; seconds?: number; load: () => Promise<Loaded> }
-export interface Loaded { sound?: Sound; /** Read by the device itself when there is no sound file. */ device?: { text: string; lang: string }; note?: string }
+export interface Loaded { sound?: Sound; /** Read by the device itself when there is no sound file. */ device?: { text: string; lang: string }; note?: string; /** Why the online voice did not work. */ why?: string }
 interface Now extends Status { track: Track | null; error: string; note: string; rate: number; loop: boolean; /** The device voice has no timeline. */ timed: boolean }
 
 let now: Now = { track: null, state: 'idle', time: 0, duration: 0, error: '', note: '', rate: 1, loop: false, timed: true }
@@ -22,7 +22,8 @@ export async function playTrack(track: Track) {
     const got = await track.load()
     if (mine !== turn) return
     if (got.sound) await e.load(got.sound)
-    else if (!got.device || !(await e.loadDevice(got.device.text, got.device.lang))) throw new Error('No voice for this language is available right now.')
+    // The device often has no such voice. What went wrong online is the reason that helps, so that is what is shown.
+    else if (!got.device || !(await e.loadDevice(got.device.text, got.device.lang))) throw new Error(got.why || 'This device has no voice for this language. Connect to the internet to hear it.')
     if (mine !== turn) return
     put({ note: got.note ?? track.note ?? '', timed: !!got.sound })
     e.rate(now.rate); e.loop(now.loop)

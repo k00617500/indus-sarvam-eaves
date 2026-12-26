@@ -7,6 +7,7 @@ import { LANGUAGES, isLang, PLACES, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
 import { setVoice } from './core/voices'
 import { wiped } from './core/wipe'
+import { fits } from './core/identify'
 import { sampleData } from './core/sample'
 import { forgetOwn } from './features/myVoice'
 import { player } from './features/tracks'
@@ -97,7 +98,7 @@ function useStore() {
     heardClip(h: Hearing, transcript: string) {
       update(d => ({
         heard: [...d.heard, h].slice(-20),
-        words: isLang(h.language) ? { ...d.words, [h.language]: countWords(d.words[h.language] ?? {}, transcript) } : d.words,
+        words: isLang(h.language) && fits(h.language, transcript) ? { ...d.words, [h.language]: countWords(d.words[h.language] ?? {}, transcript) } : d.words,
       }))
     },
     /** The person corrected the last clip. Trust them, and remember the mix-up. */
@@ -105,7 +106,7 @@ function useStore() {
       update(d => ({
         heard: [...d.heard.slice(0, -1), { language: actual, probability: 0.99 }],
         fixes: detected && detected !== actual ? addFix(d.fixes, detected, actual) : d.fixes,
-        words: isLang(actual) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
+        words: isLang(actual) && fits(actual, transcript) ? { ...d.words, [actual]: countWords(d.words[actual] ?? {}, transcript) } : d.words,
       }))
     },
     async erase() { if (isDemo) return setData(sampleData(Date.now())); await clearKey(); await wipeData(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },

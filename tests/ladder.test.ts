@@ -3,6 +3,7 @@ import { ANIMALS, REGIONS } from '../src/core/animals'
 import { safeStep, understand } from '../src/core/helper'
 import { climbed, dice, isRight, LEVELS, makeLevel, pointsFor, START, totalXp } from '../src/core/ladder'
 import { shapeOf } from '../src/core/shapes'
+import { decideLanguage, fits } from '../src/core/identify'
 import { requestFor } from '../worker/policy'
 import { apply, EMPTY_FEED, view, type Feed } from '../worker/social'
 
@@ -39,4 +40,8 @@ it('ranks the board by points and shows only known animals', () => {
   const score = (f: Feed, handle: string, xp: number, animal: string) => apply(f, { type: 'score', handle, solid: 1, answers: 1, streak: 1, xp, level: 1, animal }, handle.padEnd(40, 'x'), handle, 1e12) as Feed
   const v = view(score(score(EMPTY_FEED, 'ana', 50, 'fox'), 'ben', 90, '<img>'), '')
   expect(v.board.map(b => [b.by, b.xp, b.face])).toEqual([['ben', 90, ''], ['ana', 50, 'fox']])
+})
+it('does not call Tagalog words Odia because one listener does not know Tagalog', async () => {
+  const out = await decideLanguage({ sarvam: { transcript: 'kumain na ako kanina pa kaya busog na ako', code: 'od-IN', sure: .95 }, gemini: null })
+  expect(out[0]!.code).toBe('tl'); expect(fits('od-IN', 'ako')).toBe(false); expect(fits('od-IN', 'ନମସ୍କାର')).toBe(true)
 })

@@ -18,7 +18,7 @@ export function speechOf(text: string, lang: string, standard = false, voice = c
     try { return keep(id, { sound: { base64: await tts(text, sarvamCode(lang), voice) }, note: missed + (voice && (lang === 'en-IN' || canVoice(lang)) ? voiceName(voice) + ', AI voice by Sarvam' : 'Standard AI voice') }) }
     catch (e) {
       // Offline, or over the daily limit: the device can still read many languages.
-      return { device: { text, lang }, note: `${missed}Voice on this device. ${e instanceof Error ? e.message : ''}`.trim() }
+      return { device: { text, lang }, why: e instanceof Error ? e.message : '', note: `${missed}Voice on this device. ${e instanceof Error ? e.message : ''}`.trim() }
     }
   } }
 }

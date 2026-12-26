@@ -5,7 +5,7 @@ import { PACKS, PHRASES } from '../../src/content/phrases'
 import type { Clip } from '../../src/core/clip'
 import { KEEP, type Translation } from '../../src/core/data'
 import { alternatives, usualFix } from '../../src/core/fixes'
-import { decideLanguage, heardBySarvam, pieces, sameCode, type Guess, type Piece } from '../../src/core/identify'
+import { fits, decideLanguage, heardBySarvam, pieces, sameCode, type Guess, type Piece } from '../../src/core/identify'
 import { nameOf } from '../../src/core/languages'
 import { topWords } from '../../src/core/learn'
 import { isIndian, isLang, LANGUAGES } from '../../src/core/places'
@@ -113,7 +113,7 @@ export default function Listen() {
   const save = (t: Term) => app.update(d => ({ saved: isSaved(t) ? d.saved.filter(s => !(s.native === t.native && s.lang === result!.code)) : [...d.saved, { ...t, lang: result!.code as never, at: Date.now() }] }))
   const practice = result && isLang(result.code) && result.code !== 'en' ? result.code : app.lang
   const phrases = PHRASES.flatMap(p => { const line = PACKS[practice]?.[p.id] ?? app.data.book[`${practice}:${p.id}`]; return line ? [{ ...line, meaning: p.en }] : [] }).slice(0, 5)
-  const top = topWords(app.data.words[app.lang] ?? {})
+  const top = topWords(Object.fromEntries(Object.entries(app.data.words[app.lang] ?? {}).filter(([w]) => fits(app.lang, w))))
 
   return <Screen title="Listen" width={1080}>
     <Columns side={
