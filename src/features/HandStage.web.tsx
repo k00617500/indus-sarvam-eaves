@@ -35,13 +35,20 @@ export function HandStage(props: StageProps) {
   const paintNow = useRef(paint); paintNow.current = paint
   useEffect(() => {
     let gone = false
-    void import('./handScene').then(m => { if (gone || !ref.current) return; stage.current = m.handScene(ref.current); stage.current.resize(Math.round(now.current.width * scale), Math.round(now.current.height * scale)); paintNow.current() }).catch(() => { if (!gone) setFailed(true) })
+    let made: Stage | undefined
+    void import('./handScene').then(async m => {
+      if (gone || !ref.current) return
+      made = m.handScene(ref.current)
+      await made.ready
+      if (gone) return
+      stage.current = made; made.resize(Math.round(now.current.width * scale), Math.round(now.current.height * scale)); paintNow.current()
+    }).catch(() => { if (!gone) setFailed(true) })
     const lost = () => { if (!gone) setFailed(true) }, el = ref.current
     el?.addEventListener('webglcontextlost', lost)
     // Nothing is drawn while the hand is scrolled out of view.
     const watch = new IntersectionObserver(all => { const was = visible.current; visible.current = !!all[all.length - 1]?.isIntersecting; if (!was && visible.current) paintNow.current() })
     if (el) watch.observe(el)
-    return () => { gone = true; watch.disconnect(); el?.removeEventListener('webglcontextlost', lost); stage.current?.end(); stage.current = undefined }
+    return () => { gone = true; watch.disconnect(); el?.removeEventListener('webglcontextlost', lost); made?.end(); stage.current = undefined }
   }, [])
   useLayoutEffect(() => { stage.current?.resize(Math.round(width * scale), Math.round(height * scale)); paintNow.current() }, [width, height])
   // The clock of the demo draws the hands. While it stands still, only a switch to another sign needs its own steps.
@@ -71,6 +78,7 @@ function still(name: string, hands: readonly StageHand[], frame: Frame, px: numb
   if (old) return old
   const made = queue.then(async () => {
     const { canvas, scene } = await (studio ??= import('./handScene').then(m => { const canvas = document.createElement('canvas'); return { canvas, scene: m.handScene(canvas) } }))
+    await scene.ready
     scene.resize(px, px); scene.draw(hands, frame, 0, 0, 0)
     if (canvas.getContext('webgl2')?.isContextLost()) throw new Error('The drawing surface was lost.')
     const url = canvas.toDataURL('image/png')

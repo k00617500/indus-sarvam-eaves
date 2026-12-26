@@ -25,7 +25,9 @@ float hand(vec3 p, int n, float u) {
   return all;
 }
 float unit(int n) { return j[n * 21].w; }
-float scene(vec3 p) { float d = hand(p, 0, unit(0)); if (hands > 1) d = min(d, hand(p, 1, unit(1))); return d; }
+// The loops start at a number that is only known while drawing (always 0). It keeps Windows from copying the hand into every place it is used, which froze the page for seconds.
+int zero; int who;
+float scene(vec3 p) { float d = 9.; for (int n = zero; n < 2; n++) { if (n >= hands) break; float h = hand(p, n, unit(n)); if (h < d) { d = h; who = n; } } return d; }
 /** How far along the hand a place is: below 0 on the wrist, .45 at the knuckles, 1 at the fingertips. */
 float along(vec3 p, int n) {
   int o = n * 21; float u = unit(n), h, sum = 0., all = 1e-6, d, w;
@@ -41,17 +43,18 @@ vec3 coral(float s) {
 }
 float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - .5; }
 void main() {
+  zero = min(0, int(time)); who = 0;
   float px = 1. / zoom; vec2 at = middle + (gl_FragCoord.xy - size * .5) * px;
   float front = -9., back = 9.;
   for (int n = 0; n < 2; n++) { if (n >= hands) break; vec2 d = at - ball[n].xy; float r = ball[n].w + px * 2., q = r * r - dot(d, d); if (q > 0.) { q = sqrt(q); front = max(front, ball[n].z + q); back = min(back, ball[n].z - q); } }
   if (front < back) discard;
   float z = front, near = 9., d; vec3 p = vec3(at, z), best = p;
-  for (int i = 0; i < 64; i++) { p = vec3(at, z); d = scene(p); if (d < near) { near = d; best = p; } if (d < px * .1 || z < back) break; z -= d * .92; }
+  for (int i = zero; i < 64; i++) { p = vec3(at, z); d = scene(p); if (d < near) { near = d; best = p; } if (d < px * .1 || z < back) break; z -= d * .92; }
   float cover = 1. - smoothstep(0., px * 1.4, near); if (cover <= 0.) discard;
-  p = best; for (int i = 0; i < 3; i++) p.z -= scene(p) * step(near, px * .1);
-  int n = hands > 1 && hand(p, 1, unit(1)) < hand(p, 0, unit(0)) ? 1 : 0; float u = unit(n);
-  vec2 e = vec2(1., -1.) * .012 * u; vec3 N = normalize(e.xyy * scene(p + e.xyy) + e.yyx * scene(p + e.yyx) + e.yxy * scene(p + e.yxy) + e.xxx * scene(p + e.xxx));
-  float open = 1.; for (int i = 1; i <= 3; i++) { float r = float(i) * .035 * u; open -= max(0., r - scene(p + N * r)) / r * .3; } open = clamp(open, 0., 1.);
+  p = best; for (int i = zero; i < 3; i++) p.z -= scene(p) * step(near, px * .1);
+  int n = who; float u = unit(n);
+  vec3 N = vec3(0.); for (int i = zero; i < 4; i++) { vec3 e = i == 0 ? vec3(1., -1., -1.) : i == 1 ? vec3(-1., -1., 1.) : i == 2 ? vec3(-1., 1., -1.) : vec3(1.); N += e * scene(p + e * .012 * u); } N = normalize(N);
+  float open = 1.; for (int i = zero + 1; i <= 3; i++) { float r = float(i) * .035 * u; open -= max(0., r - scene(p + N * r)) / r * .3; } open = clamp(open, 0., 1.);
   float s = along(p, n), key = dot(N, normalize(vec3(-.55, .62, .62))), lit = smoothstep(-.55, 1., key), face = max(N.z, 0.), side = pow(1. - face, 2.2);
   float drift = .05 * sin(p.x / u * 3. + p.y / u * 2. + time * .7);
   vec3 a = coral(s + drift + .10 * key);
@@ -75,7 +78,11 @@ export function handScene(canvas: HTMLCanvasElement) {
   const uniforms = { size: { value: new Vector2() }, middle: { value: new Vector2() }, zoom: { value: 1 }, time: { value: 0 }, hands: { value: 0 }, j: { value: fill(42) }, arm: { value: fill(2) }, ball: { value: fill(2) }, tone: { value: new Vector2() } }
   const material = new ShaderMaterial({ uniforms, transparent: true, blending: NoBlending, depthTest: false, depthWrite: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FRAG })
   const plane = new PlaneGeometry(2, 2), scene = new Scene().add(new Mesh(plane, material)), camera = new OrthographicCamera(), v = new Vector3()
+  // The browser prepares the drawing program on the side, so the page stays usable meanwhile.
+  const ready = Promise.race([renderer.compileAsync(scene, camera), new Promise<never>((_, stop) => canvas.addEventListener('webglcontextlost', () => stop(new Error('The drawing surface was lost.')), { once: true }))])
+  ready.catch(() => {})
   return {
+    ready,
     resize(w: number, h: number) { renderer.setSize(w, h, false); uniforms.size.value.set(w, h) },
     /** Draws hands inside a frame, turned by hand: `yaw` and `pitch` in radians around the middle of the frame. */
     draw(hands: readonly Shown[], frame: Frame, yaw = 0, pitch = 0, time = 0) {
