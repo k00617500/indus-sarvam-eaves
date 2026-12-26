@@ -4,7 +4,7 @@ This is a summary. Replace it with the full document if you have the file.
 
 - **Promise:** Hear it. Understand it. Speak it. The world speaks. Now you can, too.
 - **Cost and access:** free to use, no sign-up and no analytics. Built-in phrases and practice work without the network.
-- **Sarvam:** built in through one small gateway on Vercel that holds the key as a secret, capped at 100 calls a day and 10 a minute per visitor (MK's decision, 25 December 2026, replacing the no-backend and own-key rules). Community posts and scores are shared only when the person taps.
+- **Sarvam:** built in through one small gateway on Vercel that holds the key as a secret, capped at about 500 calls a day and 30 a minute per visitor (raised from 100 and 10 by MK's decision, 26 December 2026; MK's decision, 25 December 2026, replacing the no-backend and own-key rules). Community posts and scores are shared only when the person taps.
 - **Other services:** Sarvam goes first everywhere. Gemini and ElevenLabs step in only for languages Sarvam does not speak (MK's decision, 26 December 2026).
 - **Learning from use:** the more someone uses Eaves, the better it should fit them, with reinforcement learning on the device (MK's decision, 26 December 2026).
 - **Privacy:** record only on tap, with permission and a visible timer. Recordings are kept on the device only, never on the server. No speaker identification. A voice may be cloned only by its owner, after a tick and a spoken consent, and it can be deleted at any time (MK's decision, 25 December 2026). Location is asked for once, then used automatically on the map and kept on the device (MK's decision, 26 December 2026). Never post automatically.

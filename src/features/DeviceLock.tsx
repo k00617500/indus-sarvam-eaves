@@ -1,11 +1,12 @@
 import { Redirect, usePathname, useRouter } from 'expo-router'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AppState, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import { AppState, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Glyph } from '../design/Glyph'
 import { useTheme } from '../design/theme'
 import { Button, T, Wordmark } from '../design/ui'
-import { demoAccount, leaveDemo } from '../platform/account'
+import { personaOf } from '../core/demoData'
+import { demoAccount, enterDemo, leaveDemo } from '../platform/account'
 import { isDemo } from '../platform/demo'
 import { checkPin, clearPin, hasPin, setPin } from '../platform/devicePin'
 import { isOpen, onKeys, stayOpen } from '../platform/keys'
@@ -15,6 +16,7 @@ import { Avatar } from './Avatar'
 
 const Lock = createContext<{ lock: (change: boolean) => void; open: boolean }>({ lock: () => {}, open: false })
 export const useLock = () => useContext(Lock)
+const canDemo = Platform.OS === 'web'
 /** Everyone starts with this PIN and has to choose their own right after it. */
 const STARTER = '0000'
 type Step = 'checking' | 'first' | 'unlock' | 'change' | 'choose' | 'confirm' | 'open' | 'error'
@@ -59,7 +61,8 @@ function Pad({ step, set, retry }: { step: Step; set: (s: Step) => void; retry: 
   async function submit(typed: string) {
     now.current.busy = true; wait(true)
     try {
-      if (step === 'first') return typed === STARTER ? set('choose') : wrong('The starter PIN is 0000.')
+      // The five sample accounts open from the first screen, without a PIN of your own.
+      if (step === 'first') return typed === STARTER ? set('choose') : personaOf(typed) && canDemo ? enterDemo(typed) : wrong('The starter PIN is 0000.')
       if (step === 'choose') { if (typed === STARTER) return wrong('Pick something other than 0000.'); draft = typed; return set('confirm') }
       if (step === 'confirm') {
         if (draft !== typed) { draft = ''; carried = 'Those two were different. Choose again.'; return set('choose') }
@@ -68,6 +71,7 @@ function Pad({ step, set, retry }: { step: Step; set: (s: Step) => void; retry: 
         const last = JSON.parse(await loadItem('attempts') || '{"count":0,"until":0}') as { count: number; until: number }
         if (Date.now() < last.until) return wrong(`Wait ${Math.ceil((last.until - Date.now()) / 1000)} seconds, then try again.`)
         if (!await checkPin(typed)) {
+          if (step === 'unlock' && canDemo && personaOf(typed)) return enterDemo(typed)
           const count = last.count + 1, rest = count < 5 ? 0 : Math.min(900_000, 30_000 * 2 ** (count - 5))
           await saveItem('attempts', JSON.stringify({ count, until: rest && Date.now() + rest }))
           return wrong(count < 5 ? 'Not the right PIN. Try again.' : `Too many tries. Wait ${rest < 60_000 ? 'half a minute' : `${rest / 60_000} minute${rest === 60_000 ? '' : 's'}`}.`)
@@ -98,7 +102,7 @@ function Pad({ step, set, retry }: { step: Step; set: (s: Step) => void; retry: 
       <View style={{ flexGrow: 1, width: '100%', maxWidth: 340, alignItems: 'center', justifyContent: 'center', gap: small ? 14 : 24 }}>
         {step === 'unlock' && <Avatar name={name || 'You'} uri={app.data.profile.avatar} animal={app.data.profile.animal} size={small ? 72 : 104} />}
         <View style={{ gap: 6, alignItems: 'center' }}><T kind="title" center>{step === 'unlock' && name ? `Welcome back, ${name}` : TITLES[step]}</T>
-          <View accessibilityLiveRegion="polite" style={{ minHeight: 24 }}><T center color={error ? c.danger : c.muted}>{error || (step === 'unlock' ? demoAccount() ? 'The demo PIN is 1234.' : 'Type your four digits.' : HINTS[step])}</T></View></View>
+          <View accessibilityLiveRegion="polite" style={{ minHeight: 24 }}><T center color={error ? c.danger : c.muted}>{error || (step === 'unlock' ? demoAccount() ? `${name}’s demo PIN is ${demoAccount()}.` : 'Type your four digits.' : HINTS[step])}</T></View></View>
         {step === 'error' ? <Button kind="primary" label="Try again" onPress={retry} /> : <>
           <View accessible accessibilityLabel={`${pin.length} of 4 digits typed`} style={{ flexDirection: 'row', gap: 16, height: 22, alignItems: 'center' }}>
             {[0, 1, 2, 3].map(i => <View key={i} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: i < pin.length ? c.action : c.soft }} />)}</View>

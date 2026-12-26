@@ -21,7 +21,15 @@ One React Native codebase for web, Android and iOS. Start practising without an 
 Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), **Open Initiative** track.
 
 
-**Try it:** on [the start page](https://eaves-main.vercel.app/start) choose *Open the demo account*. The PIN is `1234`. It has a month of sample progress and sample people, is kept apart from your own account, and nothing in its community is sent.
+**Try it:** five demo accounts. Type a PIN on the lock screen, or tap a name on [the start page](https://eaves-main.vercel.app/start). Each has its own month of progress, phrasebook, history, map places, posts, chats, challenges and scores. The people are invented, their data is kept apart from yours, and nothing in their community is sent.
+
+| PIN | Name | From | Learning |
+| --- | --- | --- | --- |
+| `1234` | Aarav | Pune, India | English |
+| `1111` | Bea | Iloilo, Philippines | English |
+| `2222` | Oliver | London, England | Spanish |
+| `3333` | Camille | Lyon, France | Hindi |
+| `4444` | Lucas | São Paulo, Brazil | Japanese |
 ## Tour
 
 | | |
@@ -197,7 +205,7 @@ docs/           architecture, costs, QA, security, release
 
 ## Privacy
 
-Progress stays on your device. The PIN is a local screen lock. CSV files contain personal data in plain text. Community uses a separate device credential and messages are stored on the service without end-to-end encryption. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the keys, keeps call counts and short-lived scrambled network addresses for the rate limit, and stops at 100 calls a day and 10 a minute per visitor. Eaves never identifies who is speaking, and copies a voice only for its owner, who ticks a box and says so aloud. Details in [PRIVACY.md](PRIVACY.md).
+Progress stays on your device. The PIN is a local screen lock. CSV files contain personal data in plain text. Community uses a separate device credential and messages are stored on the service without end-to-end encryption. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the keys, keeps a call count, and stops at about 500 calls a day and 30 a minute per visitor. Eaves never identifies who is speaking, and copies a voice only for its owner, who ticks a box and says so aloud. Details in [PRIVACY.md](PRIVACY.md).
 
 **Never commit a key.** `.env` is ignored.
 

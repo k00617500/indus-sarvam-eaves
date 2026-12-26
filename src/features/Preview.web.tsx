@@ -43,7 +43,7 @@ function Mosaic({ width, height }: { width: number; height: number }) {
   return <canvas ref={ref} aria-hidden style={{ width, height, display: 'block', position: 'absolute', inset: 0 }} />
 }
 
-/** The real app in a frame, with an invented learner. Saving and sending are switched off inside it. */
+/** The real app in a frame, showing the demo account of Aarav (PIN 1234). Saving and sending are switched off inside it. */
 export function Preview({ width }: { width: number }) {
   const c = useTheme()
   const [page, setPage] = useState('')
@@ -65,11 +65,12 @@ export function Preview({ width }: { width: number }) {
             style={{ width: frame, maxWidth: '100%', height: frame < width ? height - 32 : height, border: 0, borderRadius: frame < width ? 26 : 0, background: c.bg, position: 'relative', transition: 'width .4s cubic-bezier(.2,.8,.2,1)' }} />
         : <View style={{ backgroundColor: c.bg, borderRadius: 16, padding: 26, gap: 12, maxWidth: 480, marginHorizontal: 16, alignItems: 'center' }}>
             <T kind="title" center>Try eaves, right here</T>
-            <T center color={c.muted}>The real app with a sample learner. Click anything. Saving and sending are switched off.</T>
+            <T center color={c.muted}>The real app as Aarav, an invented learner from India who is learning English. Its demo PIN is 1234. Saving and sending are switched off here.</T>
             <Row style={{ justifyContent: 'center' }}>
               <Button kind="primary" icon="book-open" label="Learn" onPress={() => setPage('learn')} />
               <Button icon="mic" label="Listen" onPress={() => setPage('listen')} />
               <Button icon="bar-chart-2" label="Progress" onPress={() => setPage('progress')} />
+              <Button icon="users" label="Community" onPress={() => setPage('community')} />
             </Row>
           </View>}
     </View>

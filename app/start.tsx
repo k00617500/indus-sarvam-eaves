@@ -11,6 +11,7 @@ import { useTheme } from '../src/design/theme'
 import { Button, Note, Row, T, Wordmark } from '../src/design/ui'
 import { Avatar } from '../src/features/Avatar'
 import { useLock } from '../src/features/DeviceLock'
+import { PERSONAS } from '../src/core/demoData'
 import { Reveal } from '../src/motion/Reveal'
 import { demoAccount, enterDemo, leaveDemo } from '../src/platform/account'
 import { useApp } from '../src/state'
@@ -45,7 +46,17 @@ export default function Start() {
         : <View style={{ gap: 14 }}>
           {here ? choice(null, `Continue as ${name || 'me'}`, open ? 'Already unlocked' : 'Enter your PIN', () => router.push('/app'), true) : choice('star', 'I am new here', 'Choose a PIN and set up your profile', () => router.push('/onboarding'), true)}
           {here ? choice('user-plus', 'Someone else', 'Lock this profile, then start over from Profile', () => { lock(false); setNote('This device keeps one profile at a time. Save a CSV backup in Profile, delete the data there, and the next person can start.') }) : choice('log-in', 'I already have an account', 'Bring your progress from another device', () => setBack(true))}
-          {Platform.OS === 'web' && (demoAccount() ? choice('log-out', 'Leave the demo', 'Back to your own account', leaveDemo) : choice('play', 'Open the demo account', 'PIN 1234. Sample progress, kept apart from yours.', enterDemo))}
+          {Platform.OS === 'web' && !!demoAccount() && choice('log-out', 'Leave the demo', 'Back to your own account', leaveDemo)}
+          {Platform.OS === 'web' && <View style={{ gap: 8 }}>
+            <T kind="heading">Demo accounts</T>
+            <T kind="small">Invented learners with their own progress, kept apart from yours. Type a PIN on the lock screen, or tap one.</T>
+            {PERSONAS.map(p => <Pressable key={p.pin} accessibilityRole="button" accessibilityLabel={`Open ${p.name}’s demo account`} onPress={() => enterDemo(p.pin)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: demoAccount() === p.pin ? c.action : c.rim, backgroundColor: pressed ? c.tint : c.pane })}>
+              <Avatar animal={p.animal} name={p.name} size={42} />
+              <View style={{ flex: 1, minWidth: 0 }}><T kind="strong">{p.name}</T><T kind="small">{p.about}</T></View>
+              <T kind="label" color={c.accent}>{p.pin}</T>
+            </Pressable>)}
+          </View>}
           <Note text={note} />
         </View>}
     </Reveal>

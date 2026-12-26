@@ -1,10 +1,10 @@
 /**
  * The only server eaves has. It adds the Sarvam key, which never reaches the browser, and stops at
- * 100 calls a day in total and 10 a minute per visitor. It stores counters, never clips or text.
+ * about 500 calls a day in total and 30 a minute per visitor. It stores a count, never clips or text.
  */
 import { handle } from '../worker/gateway'
 import { BlobNotFoundError, BlobPreconditionFailedError, get, put } from '@vercel/blob'
-import { reserve, type Counter } from '../worker/policy'
+import { merge, reserve, type Counter } from '../worker/policy'
 
 export const config = { maxDuration: 60 }
 const COUNTER = 'quota/counter.json'
@@ -20,24 +20,38 @@ async function read(): Promise<{ state: Counter | null; etag?: string }> {
   }
 }
 
-/** The write only succeeds if nobody else counted in between, so two visitors cannot share the last call. */
+/**
+ * The free file store allows only a few thousand writes a month, far fewer than 500 calls a day would make,
+ * so each running instance counts in memory and writes the total every BATCH calls. A restarted instance can
+ * forget up to BATCH - 1 calls, which is why the daily limit is described as about 500.
+ */
+const BATCH = 25
+let shared: Counter | null = null, loaded = false, pending = 0
+
+async function save(day: number) {
+  const { state, etag } = await read(), next = merge(state, day, pending)
+  await put(COUNTER, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
+  return next
+}
+
 async function take(visitor: string, units = 1): Promise<'ok' | 'day' | 'minute'> {
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const { state, etag } = await read()
-    const next = reserve(state, Date.now(), visitor, units)
-    if (typeof next === 'string') return next as 'day' | 'minute'
+  if (!loaded) { shared = (await read()).state; loaded = true }
+  const day = Math.floor(Date.now() / 86400000)
+  if (shared && shared.day !== day) pending = 0
+  const next = reserve(shared, Date.now(), visitor, units)
+  if (typeof next === 'string') return next as 'day' | 'minute'
+  shared = next; pending += units
+  if (pending >= BATCH) {
+    const counted = pending
     try {
-      await put(COUNTER, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
-      return 'ok'
+      const stored = await save(day)
+      shared = { ...stored, recent: shared.recent }; pending -= counted
     } catch (e) {
-      // Only a lost race is retried. A first write has no tag, so it fails differently.
-      if (etag && !(e instanceof BlobPreconditionFailedError)) throw e
-      if (!etag && attempt > 1) throw e
-      await new Promise(r => setTimeout(r, 40 + Math.random() * 120))
+      // A lost race or a full store must not stop the call. It is counted again with the next batch.
+      if (!(e instanceof BlobPreconditionFailedError)) console.error('quota not saved', (e as Error).name)
     }
   }
-  // Could not count it, so it is not spent.
-  return 'minute'
+  return 'ok'
 }
 
 export const POST = (request:Request)=>handle(request,take)

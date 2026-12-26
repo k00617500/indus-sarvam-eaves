@@ -13,8 +13,8 @@ const WHY: Record<string, string> = {
 }
 
 async function call(secret: string | undefined, action?: Action): Promise<FeedView> {
-  if (isDemo) throw new Error('The community is switched off in this preview.')
-  if (demoAccount()) { const out = await demoFeed(action); if (out.reason) throw new Error(WHY[out.reason] ?? 'That could not be done.'); return out }
+  if (isDemo && action) throw new Error('Sharing is switched off in this preview.')
+  if (isDemo || demoAccount()) { const out = await demoFeed(action); if (out.reason) throw new Error(WHY[out.reason] ?? 'That could not be done.'); return out }
   let res: Response
   try {
     res = await fetch(API + '/social', {

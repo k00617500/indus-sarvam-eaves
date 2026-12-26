@@ -5,7 +5,7 @@ function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBReques
   // The preview shares this origin with the real app, so it must never touch the visitor's own data.
   if (isDemo) return Promise.resolve(undefined as T)
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open(demoAccount() ? 'eaves-demo' : 'eaves', 1)
+    const open = indexedDB.open(demoAccount() ? `eaves-demo-${demoAccount()}` : 'eaves', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('kv')
     open.onerror = () => reject(open.error)
     open.onsuccess = () => {

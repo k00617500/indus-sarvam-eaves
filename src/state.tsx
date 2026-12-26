@@ -12,10 +12,9 @@ import { clearKey } from './platform/secret'
 import { setVoice } from './core/voices'
 import { wiped } from './core/wipe'
 import { fits } from './core/identify'
-import { sampleData } from './core/sample'
 import { forgetOwn } from './features/myVoice'
 import { player } from './features/tracks'
-import { DEMO_PIN, demoData, demoPosts } from './core/demoData'
+import { demoData, demoPosts, personaOf } from './core/demoData'
 import { demoAccount, leaveDemo } from './platform/account'
 import { isDemo } from './platform/demo'
 import { setPin } from './platform/devicePin'
@@ -34,12 +33,13 @@ function useStore() {
   useEffect(() => {
     void (async () => {
       try {
-        if (isDemo) return setData(sampleData(Date.now()))
+        if (isDemo) return setData(demoData(Date.now()))
         let raw = await loadData()
         // The demo account is filled the first time it is opened, with its PIN.
-        if (!raw && demoAccount()) {
-          raw = JSON.stringify(demoData(Date.now()))
-          await saveData(raw); await savePosts(JSON.stringify(demoPosts(Date.now()))); await setPin(DEMO_PIN)
+        const persona = personaOf(demoAccount())
+        if (!raw && persona) {
+          raw = JSON.stringify(demoData(Date.now(), persona))
+          await saveData(raw); await savePosts(JSON.stringify(demoPosts(Date.now(), persona))); await setPin(persona.pin)
         }
         const saved = parseData(raw)
         if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
@@ -140,7 +140,7 @@ function useStore() {
     },
     /** The person said the detection was right, which counts as much as a correction. */
     confirmHeard(detected: string, actual: string) { update(d => ({ fixes: addFix(d.fixes, detected, actual) })) },
-    async erase() { if (isDemo) return setData(sampleData(Date.now())); if (demoAccount()) { await wipeData(); return leaveDemo() } await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
+    async erase() { if (isDemo) return setData(demoData(Date.now())); if (demoAccount()) { await wipeData(); return leaveDemo() } await clearKey(); await wipeData(); await clearPin(); forgetOwn(); wiped(); player.stop(); await clearDownloads(); setCanSave(true); setStorageError(''); setData(EMPTY) },
   }
 }
 export type Store = NonNullable<ReturnType<typeof useStore>>

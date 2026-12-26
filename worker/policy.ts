@@ -5,13 +5,21 @@ import { SCENES } from '../src/content/scenes'
 
 export type Counter = { day: number; used: number; recent: [number, string][] }
 
+/** Adds what one server instance counted to what is stored, so instances share the day. The addresses used for the minute limit are never stored. */
+export function merge(stored: Counter | null, day: number, pending: number): Counter {
+  if (stored && stored.day > day) return { day: stored.day, used: stored.used, recent: [] }
+  return { day, used: (stored?.day === day ? stored.used : 0) + pending, recent: [] }
+}
+
 /** `units` is how many provider calls the work needs, so a long recording cannot slip past the daily limit as one. */
+/** Provider calls everyone shares in a day, and how many one visitor may make in a minute. */
+export const DAY_CALLS = 500, MINUTE_CALLS = 30
 export function reserve(old: Counter | null, now: number, visitor: string, units = 1) {
   const day = Math.floor(now / 86400000)
   const used = old?.day === day ? old.used : 0
   const recent = (old?.recent ?? []).filter(([time]) => now - time < 60000)
-  if (used + units > 100) return 'day'
-  if (recent.filter(([, v]) => v === visitor).length >= 10) return 'minute'
+  if (used + units > DAY_CALLS) return 'day'
+  if (recent.filter(([, v]) => v === visitor).length >= MINUTE_CALLS) return 'minute'
   recent.push([now,visitor])
   return { day, used: used + units, recent }
 }

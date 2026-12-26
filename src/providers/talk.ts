@@ -13,8 +13,8 @@ const WHY: Record<string, string> = {
   muted: 'Your messages are paused for a while because of the words used or reports from others.', gone: 'That is no longer there.', empty: 'Write something first.', enough: 'That is enough for today. It starts again tomorrow.', minute: 'Slow down a little and try again in a minute.', day: 'Everyone’s messages for today are used up. They start again tomorrow.', full: 'That list is full.',
 }
 async function send<V extends { joined: boolean }>(of: 'friends' | 'rooms', secret: string | undefined, action?: TalkAction): Promise<V> {
-  if (isDemo) throw new Error('Messages are switched off in this preview.')
-  if (demoAccount()) { const out = await demoTalk(of, action); if (out.reason) throw new Error(WHY[out.reason] ?? WHY_UNKIND[out.reason as Unkind] ?? 'That could not be done.'); return out.view as unknown as V }
+  if (isDemo && action) throw new Error('Sending is switched off in this preview.')
+  if (isDemo || demoAccount()) { const out = await demoTalk(of, action); if (out.reason) throw new Error(WHY[out.reason] ?? WHY_UNKIND[out.reason as Unkind] ?? 'That could not be done.'); return out.view as unknown as V }
   let res: Response
   try {
     res = await fetch(API + '/social?with=' + of, { method: action ? 'POST' : 'GET', headers: { ...(secret ? { 'x-eaves-account': secret } : {}), ...(action ? { 'x-eaves': '1', 'content-type': 'application/json' } : {}) }, body: action ? JSON.stringify(action) : undefined })

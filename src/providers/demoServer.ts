@@ -1,59 +1,81 @@
-/** The community of the demo account. It runs the server's own rules inside this browser with invented people, and nothing is sent. */
+/** The community of the demo accounts. It runs the server's own rules inside this browser with the five invented people, and nothing is sent. */
 import { apply, view, type Action, type Feed, type FeedView } from '../../worker/social'
 import { applyTalk, chatOf, EMPTY_TALK, viewRooms, viewTalk, type Talk, type TalkAction } from '../../worker/talk'
-import { DEMO_SECRET } from '../core/demoData'
+import { PACKS } from '../content/phrases'
+import { demoSecret, personaOf, PERSONAS, type Persona } from '../core/demoData'
 import { dayKey } from '../core/data'
 import { weekOf } from '../core/daily'
+import { demoAccount } from '../platform/account'
+import { isDemo } from '../platform/demo'
 import { loadItem, saveItem } from '../platform/storage'
 
-const HOUR = 3_600_000, DAY = 24 * HOUR, ME = DEMO_SECRET
-const PEOPLE = [['asha', 'Asha', 'myna'], ['ravi', 'Ravi', 'panda'], ['mei', 'Mei', 'koala'], ['diego', 'Diego', 'myna']] as const
+const HOUR = 3_600_000, DAY = 24 * HOUR
+/** The landing page preview always shows the first of them. */
+const current = () => personaOf(isDemo ? '' : demoAccount() || '') ?? PERSONAS[0]!
 const tag = (viewer: string, other: string) => `demo:${viewer}:${other}`
 interface State { feed: Feed; talk: Talk }
 
-function start(now: number): State {
-  const everyone = [[ME, 'DemoLearner', 'panda'], ...PEOPLE] as const, week = weekOf(dayKey(now))
-  const post = (id: string, owner: string, by: string, text: string, phrase: string, language: string, ago: number, likes: string[], replies: [string, string, string][] = []) =>
-    ({ id, by, owner, text, language, phrase, at: now - ago, likes, reposts: [], reports: [], replies: replies.map(([o, b, t], i) => ({ id: `${id}-${i}`, owner: o, by: b, text: t, at: now - ago + (i + 1) * HOUR })) })
+/** The same town square seen by all five: posts, replies, rooms, chats, requests, challenges and scores. */
+function start(now: number, me: Persona): State {
+  const id = (p: Persona) => (p.pin === me.pin ? demoSecret(me) : p.handle.toLowerCase())
+  const [aarav, bea, oliver, camille, lucas] = PERSONAS as [Persona, Persona, Persona, Persona, Persona]
+  const NAMES: Record<string, string> = { en: 'English', es: 'Spanish', 'hi-IN': 'Hindi', ja: 'Japanese' }
+  const REPLIES = ['Nicely done!', 'How long did that take you?', 'I am trying this today.', 'Say it slowly first, it helps.', 'Proud of you!', 'Can we practise it together?']
+  let n = 0
+  const posts = PERSONAS.flatMap((p, i) => p.posts.map(([text, phrase, ago], j) => {
+    const at = now - ago * DAY - (i + 1) * HOUR, post = `d-${p.pin}-${j}`, others = PERSONAS.filter(x => x !== p)
+    return {
+      id: post, owner: id(p), by: p.handle, text, language: NAMES[p.target] ?? p.target, phrase: PACKS[p.target]![phrase]!.native, at,
+      likes: others.slice(0, 1 + (i + j) % 4).map(id), reposts: (i + j) % 3 === 0 ? [id(others[1]!)] : [], reports: [],
+      replies: Array.from({ length: j === 2 ? 1 : 2 }, (_, k) => { const by = others[(i + j + k) % others.length]!; return { id: `${post}-${k}`, owner: id(by), by: by.handle, text: REPLIES[n++ % REPLIES.length]!, at: at + (k + 1) * HOUR / 2 } }),
+    }
+  })).sort((a, b) => b.at - a.at)
+  const week = weekOf(dayKey(now))
+  const duel = (from: Persona, to: Persona, score: number, ago: number, answers: [Persona, number][] = []) => ({ id: `q-${from.pin}-${to.pin}`, by: from.handle, owner: id(from), to: to.handle, toOwner: id(to), lang: from.target, ids: ['greet0', 'way0', 'market0', 'food0', 'help0'], score, at: now - ago * HOUR, ends: now + 5 * DAY, answers: answers.map(([p, s]) => ({ by: p.handle, owner: id(p), score: s, at: now - HOUR })) })
   const feed: Feed = {
-    names: Object.fromEntries(everyone.map(([o, h]) => [h.toLowerCase(), o])), faces: Object.fromEntries(everyone.map(([o, , f]) => [o, f])), writes: [],
-    posts: [
-      post('d1', 'asha', 'Asha', 'Bargained for mangoes entirely in Hindi today. #market', 'कितने का है?', 'Hindi', 3 * HOUR, [ME, 'ravi', 'mei'], [['ravi', 'Ravi', 'Did the price come down?'], ['asha', 'Asha', 'By ten rupees!']]),
-      post('d2', 'mei', 'Mei', 'First week of Tamil. The greeting is finally sticking. #tamil', 'வணக்கம்', 'Tamil', 20 * HOUR, ['diego']),
-      post('d3', 'diego', 'Diego', 'Who wants to practise directions this evening? #practice', 'स्टेशन कहाँ है?', 'Hindi', 2 * DAY, [ME, 'asha']),
-    ],
-    board: ([[ME, 'DemoLearner', 186, 9, 24, 9], ['asha', 'Asha', 412, 17, 41, 21], ['ravi', 'Ravi', 265, 12, 30, 5], ['mei', 'Mei', 140, 7, 12, 3], ['diego', 'Diego', 96, 5, 9, 2]] as const).map(([owner, by, xp, level, solid, streak]) => ({ owner, by, solid, answers: solid * 7, streak, xp, level, week, points: Math.round(xp / 2), at: now - HOUR })),
-    duels: [{ id: 'q1', by: 'Ravi', owner: 'ravi', to: 'DemoLearner', toOwner: ME, lang: 'hi-IN', ids: ['greet0', 'way0', 'market0', 'food0', 'help0'], score: 4, at: now - 5 * HOUR, ends: now + 5 * DAY, answers: [] }],
+    names: Object.fromEntries(PERSONAS.map(p => [p.handle.toLowerCase(), id(p)])), faces: Object.fromEntries(PERSONAS.map(p => [id(p), p.animal])), writes: [], posts,
+    board: PERSONAS.map(p => ({ owner: id(p), by: p.handle, solid: Math.round(p.xp / 8), answers: p.days * 7, streak: p.streak, xp: p.xp, level: p.climb, week, points: p.week, at: now - HOUR })).sort((a, b) => b.xp - a.xp),
+    // Everyone has one challenge waiting, one they sent, and results.
+    duels: PERSONAS.flatMap((p, i) => [duel(p, PERSONAS[(i + 1) % 5]!, 4, 5 + i), duel(p, PERSONAS[(i + 2) % 5]!, 3, 30 + i, [[PERSONAS[(i + 2) % 5]!, 2 + i % 3]])]),
   }
-  const line = (owner: string, text: string, ago: number, i: number) => ({ id: `l${i}-${owner.slice(0, 4)}`, owner, text, at: now - ago })
-  const person = (handle: string, face: string, friends: string[], asks: { from: string; at: number }[] = []) => ({ handle, face, friends, asks, blocked: [], strikes: [], at: now - 9 * DAY })
+  const line = (from: Persona, text: string, ago: number) => ({ id: `l${n++}`, owner: id(from), text, at: now - ago })
+  const chat = (a: Persona, b: Persona, lines: [Persona, string, number][]) => [chatOf(id(a), id(b)), lines.map(([p, t, h]) => line(p, t, h * HOUR))] as const
+  const friends: [Persona, Persona][] = [[aarav, bea], [aarav, oliver], [aarav, camille], [bea, camille], [bea, lucas], [oliver, camille], [oliver, lucas], [camille, lucas]]
+  const asks: [Persona, Persona][] = [[lucas, aarav], [oliver, bea], [aarav, lucas], [bea, oliver]]
   const talk: Talk = {
     ...EMPTY_TALK,
-    people: { [ME]: person('DemoLearner', 'panda', ['asha', 'ravi'], [{ from: 'mei', at: now - 2 * HOUR }]), asha: person('Asha', 'myna', [ME]), ravi: person('Ravi', 'panda', [ME]), mei: person('Mei', 'koala', []), diego: person('Diego', 'myna', []) },
-    chats: {
-      [chatOf(ME, 'asha')]: [line('asha', 'नमस्ते! Ready for today’s challenge?', 5 * HOUR, 1), line(ME, 'हाँ, चलिए!', 4 * HOUR, 2), line('asha', 'Say “kitne ka hai” at the market and tell me how it goes.', 30 * 60_000, 3)],
-      [chatOf(ME, 'ravi')]: [line('ravi', 'I sent you a challenge. Beat four out of five.', 5 * HOUR, 4)],
-    },
-    rooms: {
-      lobby: ([['diego', 'Hola! Learning Hindi before my trip to Jaipur.'], ['asha', 'Welcome! Start with नमस्ते, it opens every door.'], ['mei', 'The camera check for signs is fun.']] as const).map(([o, text], i) => ({ ...line(o, text, (3 - i) * HOUR, 10 + i), handle: PEOPLE.find(p => p[0] === o)![1], face: PEOPLE.find(p => p[0] === o)![2] })),
-      help: [{ ...line('mei', 'How do I ask for the bill politely in Tamil?', 6 * HOUR, 20), handle: 'Mei', face: 'koala' }, { ...line('ravi', 'Try: பில் கொடுங்க (bill kodunga).', 5 * HOUR, 21), handle: 'Ravi', face: 'panda' }],
-      practice: [{ ...line('asha', 'Directions practice at seven. Who is in?', 2 * HOUR, 30), handle: 'Asha', face: 'myna' }],
-      places: [{ ...line('ravi', 'The tea near Hawa Mahal is worth the walk.', 26 * HOUR, 40), handle: 'Ravi', face: 'panda' }],
-    },
+    people: Object.fromEntries(PERSONAS.map(p => [id(p), {
+      handle: p.handle, face: p.animal, blocked: [], strikes: [], at: now - 9 * DAY,
+      friends: friends.flatMap(([a, b]) => (a === p ? [id(b)] : b === p ? [id(a)] : [])),
+      asks: asks.filter(([, to]) => to === p).map(([from]) => ({ from: id(from), at: now - 2 * HOUR })),
+    }])),
+    chats: Object.fromEntries([
+      chat(aarav, bea, [[bea, 'Hi Aarav! Ready for some English practice?', 6], [aarav, 'Yes! Ask me for directions.', 5], [bea, 'Excuse me, where is the bus stop?', 4], [aarav, 'Go straight, then turn left.', 1]]),
+      chat(aarav, oliver, [[oliver, 'Your English post was great.', 26], [aarav, 'Thank you! How is Spanish going?', 25], [oliver, 'Slowly, but the food words stick.', 24]]),
+      chat(aarav, camille, [[camille, 'Can you check my Hindi: नमस्ते, आप कैसे हैं?', 9], [aarav, 'Perfect. And you can check my English.', 8]]),
+      chat(bea, camille, [[camille, 'Namaste Bea!', 30], [bea, 'Hello! Your streak is amazing.', 29]]),
+      chat(bea, lucas, [[lucas, 'How do you keep practising every day?', 12], [bea, 'Ten minutes after lunch. Same time daily.', 11]]),
+      chat(oliver, camille, [[oliver, 'Which topic are you on?', 50], [camille, 'Market. Bargaining is fun.', 49]]),
+      chat(oliver, lucas, [[lucas, 'I sent you a challenge!', 7], [oliver, 'Accepted. Prepare to lose.', 6]]),
+      chat(camille, lucas, [[camille, 'ありがとう, did I get that right?', 20], [lucas, 'You did! धन्यवाद to you too.', 19]]),
+    ]),
+    rooms: Object.fromEntries((['lobby', 'help', 'practice', 'places'] as const).map((room, r) => [room, PERSONAS.map((p, i) => ({ ...line(p, p[room], (r * 7 + (5 - i) * 2) * HOUR), handle: p.handle, face: p.animal }))])),
   }
   return { feed, talk }
 }
 
-let kept: State | undefined
+let kept: State | undefined, keptFor = ''
 async function state() {
-  if (kept) return kept
+  const who = current()
+  if (kept && keptFor === who.pin) return kept
   const raw = await loadItem('demo-community').catch(() => null)
-  return kept = raw ? JSON.parse(raw) as State : start(Date.now())
+  keptFor = who.pin
+  return kept = raw ? JSON.parse(raw) as State : start(Date.now(), who)
 }
 const save = (next: State) => { kept = next; return saveItem('demo-community', JSON.stringify(next)).catch(() => {}) }
 
 export async function demoFeed(action?: Action): Promise<FeedView & { reason?: string }> {
-  const now = Date.now(), s = await state()
+  const now = Date.now(), s = await state(), ME = demoSecret(current())
   if (!action) return view(s.feed, ME, now, s.talk.people[ME]?.blocked ?? [])
   const next = apply(s.feed, action, ME, 'demo', now)
   if (typeof next === 'string') return { ...view(s.feed, ME, now), reason: next }
@@ -61,9 +83,9 @@ export async function demoFeed(action?: Action): Promise<FeedView & { reason?: s
   return view(next, ME, now, s.talk.people[ME]?.blocked ?? [])
 }
 export async function demoTalk(of: 'friends' | 'rooms', action?: TalkAction): Promise<{ view: ReturnType<typeof viewTalk> | ReturnType<typeof viewRooms>; reason?: string }> {
-  const now = Date.now(), s = await state(), shown = of === 'rooms' ? viewRooms : viewTalk
+  const now = Date.now(), s = await state(), shown = of === 'rooms' ? viewRooms : viewTalk, who = current(), ME = demoSecret(who)
   if (!action) return { view: shown(s.talk, ME, now, tag) }
-  const out = applyTalk(s.talk, action, ME, { handle: 'DemoLearner', face: 'panda', find: h => s.feed.names[h], tag }, now)
+  const out = applyTalk(s.talk, action, ME, { handle: who.handle, face: who.animal, find: h => s.feed.names[h], tag }, now)
   if (typeof out === 'string') return { view: shown(s.talk, ME, now, tag), reason: out }
   const talk = { ...('reason' in out ? out.talk : out), writes: [] }
   await save({ ...s, talk })
