@@ -50,7 +50,7 @@ type Key = readonly [t: number, x: number, y: number, form: FormName, roll?: num
 export type Move = 'out' | 'circle' | 'side' | 'slide' | 'left' | 'right' | 'wiggle' | 'nod' | 'tap' | 'up' | 'down' | 'still' | 'change'
 /** What the camera looks for in the main hand: index to little finger, 1 is straight, 0 is folded, c is curved, b is bent below the fingers beside it, o meets the thumb, x is either. O is all fingertips together. */
 export interface Look { from: string; to?: string; move: Move }
-export interface Sign { id: string; scene: Scene; en: string; how: string; right?: readonly Key[]; left?: readonly Key[]; /** The point of the hand that is placed. 9 is its middle, 8 and 12 are fingertips. */ hold?: number; ms?: number; look: Look }
+export interface Sign { id: string; scene: Scene; en: string; how: string; right?: readonly Key[]; left?: readonly Key[]; /** The point of the hand that is placed. 9 is its middle, 8 and 12 are fingertips. */ hold?: number; ms?: number; look: Look; /** Where on the body it happens. The demo shows only hands, so this is written beside them. */ near?: string }
 
 const circle = (x: number, y: number, r: number, form: FormName, roll = 0, yaw = 0, pitch = 0, turns = 2): Key[] =>
   Array.from({ length: turns * 8 + 1 }, (_, i) => { const a = i / 8 * 2 * Math.PI; return [i / (turns * 8), x - Math.sin(a) * r, y - Math.cos(a) * r, form, roll, yaw, pitch] })
@@ -62,12 +62,12 @@ const still = (x: number, y: number, form: FormName, roll = 0, yaw = 0, pitch = 
 const PALM = still(178, 226, 'flat', 84, 0, -62)
 
 export const SIGNS: readonly Sign[] = [
-  { id: 'hello', scene: 'greet', en: 'Hello', how: 'Touch the side of your forehead with a flat hand, then move it away from your head.', hold: 12, right: [[0, 134, 62, 'flat', 38], [.25, 134, 62, 'flat', 38], [.7, 66, 60, 'flat', 8], [1, 66, 60, 'flat', 8]], look: { from: '1111', move: 'out' } },
-  { id: 'thanks', scene: 'greet', en: 'Thank you', how: 'Touch your lips with flat fingers, then bring the hand forward and a little down.', hold: 12, right: [[0, 154, 114, 'flat', 22, 180], [.25, 154, 114, 'flat', 22, 180], [.75, 130, 172, 'flat', 12, 180, 58], [1, 130, 172, 'flat', 12, 180, 58]], look: { from: '1111', move: 'out' } },
-  { id: 'please', scene: 'greet', en: 'Please', how: 'Lay a flat hand on your chest and move it in a circle.', right: circle(158, 206, 15, 'flat', 72, 180), look: { from: '1111', move: 'circle' } },
-  { id: 'sorry', scene: 'greet', en: 'Sorry', how: 'Make a fist with your thumb at its side. Move it in a circle on your chest.', right: circle(158, 206, 15, 'a', 60, 180), look: { from: '0000', move: 'circle' } },
+  { id: 'hello', near: 'At your forehead', scene: 'greet', en: 'Hello', how: 'Touch the side of your forehead with a flat hand, then move it away from your head.', hold: 12, right: [[0, 134, 62, 'flat', 38], [.25, 134, 62, 'flat', 38], [.7, 66, 60, 'flat', 8], [1, 66, 60, 'flat', 8]], look: { from: '1111', move: 'out' } },
+  { id: 'thanks', near: 'From your lips', scene: 'greet', en: 'Thank you', how: 'Touch your lips with flat fingers, then bring the hand forward and a little down.', hold: 12, right: [[0, 154, 114, 'flat', 22, 180], [.25, 154, 114, 'flat', 22, 180], [.75, 130, 172, 'flat', 12, 180, 58], [1, 130, 172, 'flat', 12, 180, 58]], look: { from: '1111', move: 'out' } },
+  { id: 'please', near: 'On your chest', scene: 'greet', en: 'Please', how: 'Lay a flat hand on your chest and move it in a circle.', right: circle(158, 206, 15, 'flat', 72, 180), look: { from: '1111', move: 'circle' } },
+  { id: 'sorry', near: 'On your chest', scene: 'greet', en: 'Sorry', how: 'Make a fist with your thumb at its side. Move it in a circle on your chest.', right: circle(158, 206, 15, 'a', 60, 180), look: { from: '0000', move: 'circle' } },
   { id: 'yes', scene: 'greet', en: 'Yes', how: 'Make a fist and nod it, like a head saying yes.', right: between([92, 172, 'fist'], [92, 188, 'fist', 0, 0, 48], 3), look: { from: '0000', move: 'nod' } },
-  { id: 'no', scene: 'greet', en: 'No', how: 'Snap your first two fingers down onto your thumb, twice.', right: between([92, 170, 'three'], [92, 174, 'snap'], 2), look: { from: '11xx', to: 'O', move: 'change' } },
+  { id: 'no', scene: 'greet', en: 'No', how: 'Snap your first two fingers down onto your thumb, twice.', right: between([92, 170, 'three', 0, -38], [92, 174, 'snap', 0, -38], 2), look: { from: '11xx', to: 'O', move: 'change' } },
   { id: 'name', scene: 'greet', en: 'Name', how: 'Two fingers out on each hand. Tap one pair across the other, twice.', hold: 7, right: between([156, 182, 'two', 78], [160, 200, 'two', 78]), left: still(166, 212, 'two', 72), look: { from: '1100', move: 'tap' } },
   { id: 'bye', scene: 'greet', en: 'Goodbye', how: 'Open your hand and wave.', hold: 0, right: between([92, 184, 'five', -16], [92, 184, 'five', 18], 3), look: { from: '1111', move: 'side' } },
 
@@ -86,29 +86,29 @@ export const SIGNS: readonly Sign[] = [
   { id: 'more', scene: 'market', en: 'More', how: 'Bring the fingertips of each hand together, then tap both hands together, twice.', hold: 8, right: between([136, 200, 'pinch', 74], [156, 200, 'pinch', 74]), left: between([184, 200, 'pinch', 74], [164, 200, 'pinch', 74]), look: { from: 'O', move: 'tap' } },
   { id: 'want', scene: 'market', en: 'Want', how: 'Hold open hands out, palms up, and pull them towards you as the fingers curl.', right: [[0, 104, 186, 'five', 6, 180, 48], [.25, 104, 186, 'five', 6, 180, 48], [.7, 116, 222, 'claw', 6, 180, 48], [1, 116, 222, 'claw', 6, 180, 48]], left: [[0, 216, 186, 'five', 6, 180, 48], [.25, 216, 186, 'five', 6, 180, 48], [.7, 204, 222, 'claw', 6, 180, 48], [1, 204, 222, 'claw', 6, 180, 48]], look: { from: '1111', to: 'cccc', move: 'down' } },
 
-  { id: 'eat', scene: 'food', en: 'Eat', how: 'Bring your fingertips together and move them to your mouth, as if holding food.', hold: 8, right: between([126, 132, 'pinch', 46, 150], [151, 114, 'pinch', 52, 150]), look: { from: 'O', move: 'tap' } },
-  { id: 'drink', scene: 'food', en: 'Drink', how: 'Shape a cup with your hand and tip it at your mouth.', hold: 8, right: [[0, 132, 132, 'c', 4, 62], [.25, 132, 132, 'c', 4, 62], [.65, 146, 104, 'c', 44, 62], [1, 146, 104, 'c', 44, 62]], look: { from: 'cccc', move: 'up' } },
-  { id: 'water', scene: 'food', en: 'Water', how: 'Hold three fingers up for a W and touch your lips with the index finger, twice.', hold: 8, right: between([126, 122, 'w', 24, 48], [148, 114, 'w', 28, 48]), look: { from: '1110', move: 'tap' } },
-  { id: 'good', scene: 'food', en: 'Good', how: 'Touch your lips with flat fingers, then lower the hand onto your other palm.', hold: 12, right: [[0, 154, 114, 'flat', 22, 180], [.25, 154, 114, 'flat', 22, 180], [.7, 186, 212, 'flat', 58, 180, 40], [1, 186, 212, 'flat', 58, 180, 40]], left: PALM, look: { from: '1111', move: 'down' } },
+  { id: 'eat', near: 'At your mouth', scene: 'food', en: 'Eat', how: 'Bring your fingertips together and move them to your mouth, as if holding food.', hold: 8, right: between([126, 132, 'pinch', 46, 150], [151, 114, 'pinch', 52, 150]), look: { from: 'O', move: 'tap' } },
+  { id: 'drink', near: 'At your mouth', scene: 'food', en: 'Drink', how: 'Shape a cup with your hand and tip it at your mouth.', hold: 8, right: [[0, 132, 132, 'c', 4, 62], [.25, 132, 132, 'c', 4, 62], [.65, 146, 104, 'c', 44, 62], [1, 146, 104, 'c', 44, 62]], look: { from: 'cccc', move: 'up' } },
+  { id: 'water', near: 'At your lips', scene: 'food', en: 'Water', how: 'Hold three fingers up for a W and touch your lips with the index finger, twice.', hold: 8, right: between([126, 122, 'w', 24, 48], [148, 114, 'w', 28, 48]), look: { from: '1110', move: 'tap' } },
+  { id: 'good', near: 'From your lips to your palm', scene: 'food', en: 'Good', how: 'Touch your lips with flat fingers, then lower the hand onto your other palm.', hold: 12, right: [[0, 154, 114, 'flat', 22, 180], [.25, 154, 114, 'flat', 22, 180], [.7, 186, 212, 'flat', 58, 180, 40], [1, 186, 212, 'flat', 58, 180, 40]], left: PALM, look: { from: '1111', move: 'down' } },
 
   { id: 'toilet', scene: 'stay', en: 'Toilet', how: 'Tuck your thumb between two fingers for a T and shake the hand from side to side.', right: between([82, 168, 't', -8], [98, 168, 't', 8], 3), look: { from: '0000', move: 'side' } },
-  { id: 'home', scene: 'stay', en: 'Home', how: 'Bring your fingertips together. Touch your cheek near the mouth, then again near the ear.', hold: 8, right: [[0, 140, 112, 'pinch', 46, 150], [.3, 140, 112, 'pinch', 46, 150], [.45, 122, 110, 'pinch', 42, 150], [.6, 127, 92, 'pinch', 40, 150], [1, 127, 92, 'pinch', 40, 150]], look: { from: 'O', move: 'out' } },
-  { id: 'sleep', scene: 'stay', en: 'Sleep', how: 'Pass an open hand down over your face as your fingers close.', right: [[0, 152, 74, 'five', 14, 180], [.2, 152, 74, 'five', 14, 180], [.75, 150, 138, 'pinch', 22, 180], [1, 150, 138, 'pinch', 22, 180]], look: { from: '1111', to: 'O', move: 'change' } },
+  { id: 'home', near: 'On your cheek', scene: 'stay', en: 'Home', how: 'Bring your fingertips together. Touch your cheek near the mouth, then again near the ear.', hold: 8, right: [[0, 140, 112, 'pinch', 46, 150], [.3, 140, 112, 'pinch', 46, 150], [.45, 122, 110, 'pinch', 42, 150], [.6, 127, 92, 'pinch', 40, 150], [1, 127, 92, 'pinch', 40, 150]], look: { from: 'O', move: 'out' } },
+  { id: 'sleep', near: 'In front of your face', scene: 'stay', en: 'Sleep', how: 'Pass an open hand down over your face as your fingers close.', right: [[0, 152, 74, 'five', 14, 180], [.2, 152, 74, 'five', 14, 180], [.75, 150, 138, 'pinch', 22, 180], [1, 150, 138, 'pinch', 22, 180]], look: { from: '1111', to: 'O', move: 'change' } },
 
   { id: 'wait', scene: 'follow', en: 'Wait', how: 'Hold both open hands up to one side, palms up, and wiggle your fingers.', right: between([146, 202, 'five', 12, 180, 38], [146, 202, 'claw', 12, 180, 38], 4), left: between([232, 186, 'claw', 12, 180, 38], [232, 186, 'five', 12, 180, 38], 4), look: { from: 'xxxx', move: 'wiggle' } },
-  { id: 'again', scene: 'follow', en: 'Again', how: 'Turn a bent hand over so its fingertips land in your other palm.', hold: 12, right: [[0, 96, 204, 'bent', 20, 180, 40], [.25, 96, 204, 'bent', 20, 180, 40], [.65, 172, 214, 'bent', 62, 40], [1, 172, 214, 'bent', 62, 40]], left: PALM, look: { from: 'cccc', move: 'slide' } },
+  { id: 'again', scene: 'follow', en: 'Again', how: 'Turn a bent hand over so its fingertips land in your other palm.', hold: 12, right: [[0, 112, 186, 'bent', 70, 0, -58], [.25, 112, 186, 'bent', 70, 0, -58], [.7, 172, 220, 'bent', 78, 0, 58], [1, 172, 220, 'bent', 78, 0, 58]], left: PALM, look: { from: 'cccc', move: 'slide' } },
   { id: 'slow', scene: 'follow', en: 'Slow', how: 'Hold one arm in front of you. Slide your other hand slowly from the back of the wrist up the forearm.', hold: 12, right: [[0, 192, 214, 'flat', 58, 0, 30], [.15, 192, 214, 'flat', 58, 0, 30], [.75, 226, 226, 'flat', 58, 0, 30], [1, 226, 226, 'flat', 58, 0, 30]], left: still(160, 214, 'flat', 74, 0, 40), ms: 3000, look: { from: '1111', move: 'slide' } },
-  { id: 'understand', scene: 'follow', en: 'Understand', how: 'Near your forehead, touch your index finger to your thumb, then flick it up.', right: [[0, 112, 72, 'flick', 14, 180], [.45, 112, 72, 'flick', 14, 180], [.55, 112, 68, 'point', 14, 180], [1, 112, 68, 'point', 14, 180]], ms: 1700, look: { from: 'o000', to: '1000', move: 'change' } },
+  { id: 'understand', near: 'Near your forehead', scene: 'follow', en: 'Understand', how: 'Near your forehead, touch your index finger to your thumb, then flick it up.', right: [[0, 112, 72, 'flick', 14, 180], [.45, 112, 72, 'flick', 14, 180], [.55, 112, 68, 'point', 14, 180], [1, 112, 68, 'point', 14, 180]], ms: 1700, look: { from: 'o000', to: '1000', move: 'change' } },
   { id: 'sit', scene: 'follow', en: 'Sit', how: 'Lower two bent fingers onto two fingers of your other hand, like legs on a bench.', hold: 7, right: [[0, 150, 168, 'two', 66, 0, 24], [.25, 150, 168, 'two', 66, 0, 24], [.6, 164, 200, 'two', 66, 0, 24], [1, 164, 200, 'two', 66, 0, 24]], left: still(166, 214, 'two', 76), look: { from: '1100', move: 'down' } },
 
   { id: 'help', scene: 'help', en: 'Help', how: 'Set a thumbs-up on your flat palm and lift both hands together.', right: [[0, 158, 206, 'thumb', -84], [.25, 158, 206, 'thumb', -84], [.7, 158, 164, 'thumb', -84], [1, 158, 164, 'thumb', -84]], left: [[0, 178, 234, 'flat', 84, 0, -62], [.25, 178, 234, 'flat', 84, 0, -62], [.7, 178, 192, 'flat', 84, 0, -62], [1, 178, 192, 'flat', 84, 0, -62]], look: { from: '0000', move: 'up' } },
   { id: 'emergency', scene: 'help', en: 'Emergency', how: 'Curl your fingers for an E and shake the hand from side to side.', right: between([78, 160, 'e', -6], [102, 160, 'e', 6], 3), look: { from: '0000', move: 'side' } },
   { id: 'pain', scene: 'help', en: 'It hurts', how: 'Point both index fingers at each other and jab them together. Do it near where it hurts.', hold: 8, right: between([130, 200, 'point', 82], [152, 200, 'point', 82]), left: between([190, 200, 'point', 82], [168, 200, 'point', 82]), look: { from: '1000', move: 'tap' } },
-  { id: 'sick', scene: 'help', en: 'Sick', how: 'Touch your forehead with one middle finger and your stomach with the other.', hold: 12, right: between([118, 76, 'middle', 34, 160], [138, 64, 'middle', 34, 160]), left: between([190, 238, 'middle', 66, 160], [178, 234, 'middle', 66, 160]), look: { from: 'xbxx', move: 'tap' } },
-  { id: 'doctor', scene: 'help', en: 'Doctor', how: 'Tap the inside of your wrist with your fingertips, as if feeling a pulse.', hold: 12, right: between([186, 190, 'bent', 34, 30], [192, 212, 'bent', 34, 30]), left: still(176, 230, 'flat', 78, 0, -58), look: { from: 'cccc', move: 'tap' } },
-  { id: 'police', scene: 'help', en: 'Police', how: 'Shape a C and tap it twice on your upper left chest, where a badge sits.', right: between([170, 172, 'c', 26, 60], [190, 186, 'c', 26, 60]), look: { from: 'cccc', move: 'tap' } },
+  { id: 'sick', near: 'Forehead and stomach', scene: 'help', en: 'Sick', how: 'Touch your forehead with one middle finger and your stomach with the other.', hold: 12, right: between([118, 76, 'middle', 34, 160], [138, 64, 'middle', 34, 160]), left: between([190, 238, 'middle', 66, 160], [178, 234, 'middle', 66, 160]), look: { from: 'xbxx', move: 'tap' } },
+  { id: 'doctor', near: 'On your wrist', scene: 'help', en: 'Doctor', how: 'Tap the inside of your wrist with your fingertips, as if feeling a pulse.', hold: 12, right: between([204, 196, 'bent', 78, 0, 58], [206, 222, 'bent', 78, 0, 58]), left: still(176, 230, 'flat', 78, 0, -58), look: { from: 'cccc', move: 'tap' } },
+  { id: 'police', near: 'Upper left chest', scene: 'help', en: 'Police', how: 'Shape a C and tap it twice on your upper left chest, where a badge sits.', right: between([170, 172, 'c', 26, 60], [190, 186, 'c', 26, 60]), look: { from: 'cccc', move: 'tap' } },
   { id: 'fire', scene: 'help', en: 'Fire', how: 'Move both open hands up and down in turn and wiggle your fingers like flames.', right: between([116, 206, 'claw', 6, 180], [116, 168, 'five', 6, 180]), left: between([204, 168, 'five', 6, 180], [204, 206, 'claw', 6, 180]), look: { from: 'xxxx', move: 'tap' } },
-  { id: 'call', scene: 'help', en: 'Call', how: 'Put your thumb by your ear and your little finger by your mouth, like a phone.', right: [[0, 92, 120, 'y', -122, 150], [.4, 112, 108, 'y', -122, 150], [1, 112, 108, 'y', -122, 150]], look: { from: '0001', move: 'still' } },
+  { id: 'call', near: 'Ear to mouth', scene: 'help', en: 'Call', how: 'Put your thumb by your ear and your little finger by your mouth, like a phone.', right: [[0, 92, 120, 'y', -122, 150], [.4, 112, 108, 'y', -122, 150], [1, 112, 108, 'y', -122, 150]], look: { from: '0001', move: 'still' } },
 ]
 export const signOf = (id: string) => SIGNS.find(s => s.id === id)
 
@@ -132,6 +132,10 @@ export function handAt(keys: readonly Key[], t: number, left: boolean, hold = 9)
   return p.map(q => [mix(1) + (q[0]! - at[0]!) * HAND, mix(2) + (q[1]! - at[1]!) * HAND, q[2]!])
 }
 
+/** Both hands of a sign at a moment, the signer's right hand first, with depth in the same units as the picture. */
+export const handsAt = (sign: Sign, t: number): { points: Points; left: boolean }[] => ([[sign.right, false, sign.hold], [sign.left, true, sign.right ? 9 : sign.hold]] as const)
+  .flatMap(([keys, left, hold]) => keys ? [{ left, points: handAt(keys, t, left, hold).map(([x, y, z]) => [x!, y!, z! * HAND]) }] : [])
+
 /** One look at the main hand: its shape, where its wrist is, and how long it is, both in heights of the picture. */
 export interface Glimpse { at: number; hand: Points; x: number; y: number; size: number }
 const far = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
@@ -154,23 +158,37 @@ export function turns(v: readonly number[], least: number): number[] {
   return out
 }
 const span = (v: readonly number[]) => Math.max(...v) - Math.min(...v)
-/** The middle one of each three, so one jumpy picture does not count as a movement. */
-const calm = (v: readonly number[]) => v.map((x, i) => i && i < v.length - 1 ? [v[i - 1]!, x, v[i + 1]!].sort((a, b) => a - b)[1]! : x)
+/** Takes out jumpy pictures, so they do not count as a movement: the middle one of each three. A slow phone sees too few pictures of each movement for that, so there only a lone jump goes, one that the pictures before and after it do not share. */
+const calm = (v: readonly number[], at: readonly number[]) => {
+  const slow = at.length > 1 && (at[at.length - 1]! - at[0]!) / (at.length - 1) > 90
+  return v.map((x, i) => {
+    if (!i || i === v.length - 1) return x
+    const a = v[i - 1]!, b = v[i + 1]!
+    if (!slow) return [a, x, b].sort((p, q) => p - q)[1]!
+    return Math.min(Math.abs(x - a), Math.abs(x - b)) > .2 && Math.abs(a - b) < .15 ? (a + b) / 2 : x
+  })
+}
 interface Path { x: number[]; y: number[]; at: number[] }
 /** The path of one point of the hand, in hand lengths. */
 function path(g: readonly Glimpse[], i: number): Path {
   const size = g.reduce((s, x) => s + x.size, 0) / g.length || 1
-  return { x: calm(g.map(q => (q.x + q.hand[i]![0]! * q.size) / size)), y: calm(g.map(q => (q.y + q.hand[i]![1]! * q.size) / size)), at: g.map(q => q.at) }
+  const at = g.map(q => q.at)
+  return { x: calm(g.map(q => (q.x + q.hand[i]![0]! * q.size) / size), at), y: calm(g.map(q => (q.y + q.hand[i]![1]! * q.size) / size), at), at }
 }
 /** Whether the hand stays put from one place in the list for a while. */
 function rests(p: Path, from: number, ms: number, within: number): boolean {
   for (let k = from; k < p.at.length; k++) { if (Math.hypot(p.x[k]! - p.x[from]!, p.y[k]! - p.y[from]!) > within) return false; if (p.at[k]! - p.at[from]! >= ms) return k - from >= 2 }
   return false
 }
+/** Whether the hand has stood still up to now. It starts from the last picture that is old enough, so it works at any number of pictures a second. */
+function settled(p: Path, ms: number, within: number): boolean {
+  const now = p.at[p.at.length - 1]!, from = p.at.findLastIndex(t => t <= now - ms)
+  return from >= 0 && rests(p, from, ms, within)
+}
 /** From a rest to a rest: how far the hand went. A hand that only comes into view or leaves has no rest at the start or at the end. */
 function trips(p: Path): (readonly [number, number])[] {
-  const n = p.at.length - 1, last = p.at.findIndex(t => t >= p.at[n]! - 220)
-  if (!rests(p, last, 180, .16)) return []
+  const n = p.at.length - 1
+  if (!settled(p, 180, .16)) return []
   return p.at.flatMap((t, i) => p.at[n]! - t > 500 && rests(p, i, 230, .13) ? [[p.x[n]! - p.x[i]!, p.y[n]! - p.y[i]!] as const] : [])
 }
 /** How long the camera looks back, in milliseconds. Long enough to copy the slow demo. */
@@ -181,6 +199,11 @@ export function shows(all: readonly Glimpse[], look: Look): { shape: boolean; do
   const is = (x: Glimpse) => fits(x.hand, look.from) || !!look.to && fits(x.hand, look.to)
   const last = all.slice(-6), shape = last.length > 0 && last.filter(is).length / last.length > .5
   return { shape, done: shape && !!all.length && is(all[all.length - 1]!) && [2200, WINDOW].some(ms => { const g = all.filter(x => x.at > end - ms); return g.length >= 8 && end - g[0]!.at >= 450 && g.filter(is).length / g.length >= .6 && moved(g, look) }) }
+}
+/** How far two groups of pictures differ in the most changed finger or in the pinch, in palm lengths. */
+function apart(a: readonly Glimpse[], b: readonly Glimpse[]): number {
+  const mean = (g: readonly Glimpse[], from: number, to: number) => g.reduce((sum, x) => sum + far(x.hand[from]!, x.hand[to]!) / (far(x.hand[0]!, x.hand[9]!) || 1), 0) / (g.length || 1)
+  return a.length && b.length ? Math.max(...[[0, 8], [0, 12], [0, 16], [0, 20], [4, 8]].map(([f, t]) => Math.abs(mean(a, f!, t!) - mean(b, f!, t!)))) : 0
 }
 function moved(g: readonly Glimpse[], look: Look): boolean {
   const p = path(g, 9), tip = path(g, 8), end = p.at[p.at.length - 1]!
@@ -194,13 +217,15 @@ function moved(g: readonly Glimpse[], look: Look): boolean {
     case 'right': return go(dx => dx < -.4)
     case 'up': return go((_, dy) => dy < -.32)
     case 'down': return go((_, dy) => dy > .32)
-    case 'side': return turns(tip.x, .22).length >= 2
-    case 'tap': return [p, tip].some(q => turns(q.x, .22).length >= 2 || turns(q.y, .22).length >= 2)
+    case 'side': return turns(tip.x, .25).length >= 2
+    case 'tap': return [p, tip].some(q => turns(q.x, .25).length >= 2 || turns(q.y, .25).length >= 2)
     // A nod is in the wrist, so the knuckles move against it.
-    case 'nod': return turns(calm(g.map(({ hand }) => Math.atan2(hand[9]![2]!, Math.hypot(hand[9]![0]!, hand[9]![1]!)))), .24).length >= 2
-    case 'wiggle': return turns(calm(g.map(x => far(x.hand[0]!, x.hand[12]!) / (far(x.hand[0]!, x.hand[9]!) || 1))), .16).length >= 2
+    case 'nod': return turns(calm(g.map(({ hand }) => Math.atan2(hand[9]![2]!, Math.hypot(hand[9]![0]!, hand[9]![1]!))), p.at), .24).length >= 2
+    // All four fingers together, against the usual size of the palm, so the shake of one point hardly counts.
+    case 'wiggle': { const palm = g.reduce((sum, x) => sum + far(x.hand[0]!, x.hand[9]!), 0) / g.length || 1; return turns(calm(g.map(x => [8, 12, 16, 20].reduce((sum, tip) => sum + far(x.hand[0]!, x.hand[tip]!), 0) / 4 / palm), p.at), .22).length >= 3 }
     case 'still': { const from = p.at.findIndex(t => t >= end - 1100); return end - p.at[0]! > 1100 && span(p.x.slice(from)) < .2 && span(p.y.slice(from)) < .2 }
-    case 'change': return g.some((_, i) => i > 0 && fits(g[i]!.hand, look.to!) && held(look.from, 0, i) >= 180 && held(look.to!, i, g.length) >= 90 && !(fits(g[i]!.hand, look.from) && g.slice(0, i).every(x => fits(x.hand, look.to!))))
+    // A shaky picture of a still hand can fit both shapes in turn, so the two shapes must also be clearly apart on average.
+    case 'change': return apart(g.filter(x => fits(x.hand, look.from)), g.filter(x => fits(x.hand, look.to!))) > .3 && g.some((_, i) => i > 0 && fits(g[i]!.hand, look.to!) && held(look.from, 0, i) >= 180 && held(look.to!, i, g.length) >= 90 && !(fits(g[i]!.hand, look.from) && g.slice(0, i).every(x => fits(x.hand, look.to!))))
     case 'circle': {
       const cx = (Math.max(...p.x) + Math.min(...p.x)) / 2, cy = (Math.max(...p.y) + Math.min(...p.y)) / 2
       if (span(p.x) < .28 || span(p.y) < .28) return false
@@ -221,7 +246,7 @@ export function draws(all: readonly Glimpse[], letter: 'J' | 'Z'): { shape: bool
     const x = p.x.slice(s), y = p.y.slice(s), low = y.indexOf(Math.max(...y)), deep = y[low]! - y[0]!
     if (letter === 'J') {
       const half = y.findIndex(v => v - y[0]! > deep * .5)
-      return deep > .35 && Math.abs(x[half]! - x[0]!) < .15 && Math.abs(x[x.length - 1]! - x[half]!) > .18 && y[low]! - y[y.length - 1]! > .06
+      return deep > .35 && Math.abs(x[half]! - x[0]!) < .15 && Math.abs(x[x.length - 1]! - x[half]!) > .18 && y[low]! - y[y.length - 1]! > .06 && y[low]! - y[y.length - 1]! < deep * .6 && settled(p, 330, .08)
     }
     const [a, b] = turns(x, .2)
     return a !== undefined && b !== undefined && y[b]! - y[a]! > .2 && Math.abs(y[a]! - y[0]!) < .2 && Math.abs(x[x.length - 1]! - x[b]!) > .2
@@ -229,13 +254,13 @@ export function draws(all: readonly Glimpse[], letter: 'J' | 'Z'): { shape: bool
 }
 /** Follows each hand from picture to picture by where it is, because the tracker can call two hands by the same side. */
 export function follow(tracks: readonly (readonly Glimpse[])[], hands: readonly Glimpse[], now: number): Glimpse[][] {
-  const free = [...hands]
-  const kept = tracks.filter(t => now - t[t.length - 1]!.at < 300).map(t => {
-    const last = t[t.length - 1]!, near = free.map((h, i) => ({ i, d: Math.hypot(h.x - last.x, h.y - last.y) / last.size })).sort((a, b) => a.d - b.d)[0]
-    const recent = t.filter(g => g.at > now - WINDOW)
-    return near && near.d < .8 ? [...recent, free.splice(near.i, 1)[0]!] : recent
-  })
-  return [...kept, ...free.map(h => [h])].filter(t => t.length)
+  const live = tracks.filter(t => now - t[t.length - 1]!.at < 300)
+  // The closest pair is matched first, so a hand that is lost for one picture does not take over the other one.
+  const pairs = live.flatMap((t, track) => { const last = t[t.length - 1]!; return hands.map((h, hand) => ({ track, hand, gap: Math.hypot(h.x - last.x, h.y - last.y) / last.size })) }).filter(p => p.gap < .8).sort((a, b) => a.gap - b.gap)
+  const mine = new Map<number, number>(), used = new Set<number>()
+  for (const { track, hand } of pairs) if (!mine.has(track) && !used.has(hand)) { mine.set(track, hand); used.add(hand) }
+  const kept = live.map((t, i) => { const recent = t.filter(g => g.at > now - WINDOW), hand = mine.get(i); return hand === undefined ? recent : [...recent, hands[hand]!] })
+  return [...kept, ...hands.filter((_, i) => !used.has(i)).map(h => [h])].filter(t => t.length)
 }
 /** The path of the fingertip for J and Z, as shares of a hand length from where it starts. */
 export const TRACE: Record<'J' | 'Z', readonly (readonly [number, number])[]> = {
