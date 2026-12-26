@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { GENDERS, groupFor, kindOf, VOICES, sampleLine, voiceName, type Gender } from '../core/voices'
 import { Glyph } from '../design/Glyph'
 import { useTheme } from '../design/theme'
@@ -9,6 +8,7 @@ import { sampleOf } from '../platform/voiceSample'
 import { useApp } from '../state'
 import { player, playTrack, usePlayer } from './tracks'
 import { speechOf } from './useSay'
+import { Orb } from './Orb'
 
 export function GenderFields() {
   const app = useApp(), { gender, voice } = app.data.profile
@@ -18,15 +18,6 @@ export function GenderFields() {
     <T kind="small">This stays on this device. It only sorts the voices on the next screen.</T></View>
 }
 
-/** Two colours for each voice, so every one has its own soft gradient. */
-const BLENDS = [['#7F7FD5', '#91EAE4'], ['#F857A6', '#FF8A5B'], ['#11998E', '#38EF7D'], ['#4776E6', '#8E54E9'], ['#F7971E', '#FFD200'], ['#EC6F66', '#A77BF3'], ['#00B4DB', '#5B7CFA'], ['#FF5F6D', '#FFC371']] as const
-function Badge({ name, on }: { name: string; on: boolean }) {
-  const [from, to] = BLENDS[[...name].reduce((n, x) => n + x.charCodeAt(0), 0) % BLENDS.length]!
-  return <View style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-    <Svg width={46} height={46} style={{ position: 'absolute' }}><Defs><LinearGradient id={'voice-' + name} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={from} /><Stop offset="1" stopColor={to} /></LinearGradient></Defs>
-      <Rect width={46} height={46} fill={`url(#voice-${name})`} /></Svg>
-    <Glyph name={on ? 'pause' : 'play'} size={18} color="#0F1014" /></View>
-}
 const PER_PAGE = 5
 
 export function VoicePicker() {
@@ -54,7 +45,7 @@ export function VoicePicker() {
             {radio}<View style={{ flex: 1 }}><T kind="strong">{voiceName(id)}</T><T kind="small">{kind === 'man' ? 'Male' : 'Female'} voice</T></View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={playing ? `Pause ${voiceName(id)}` : `Hear a sample of ${voiceName(id)}`} onPress={() => hear(id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingRight: 8 }}>
-            <Badge name={id} on={playing} /><T kind="label">{playing ? 'Pause' : 'Hear sample'}</T></Pressable></View> })}
+            <Orb name={id} icon={playing ? 'pause' : 'play'} /><T kind="label">{playing ? 'Pause' : 'Hear sample'}</T></Pressable></View> })}
     </View>
     {pages > 1 && <Row style={{ justifyContent: 'center', alignItems: 'center', gap: 16 }}>
       <IconButton icon="chevron-left" label="Previous voices" onPress={() => setPage((at + pages - 1) % pages)} />

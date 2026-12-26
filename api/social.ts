@@ -1,18 +1,25 @@
 /** The public feed and leaderboard, and friends with their messages, kept in two private files. No passwords, email or addresses are stored. */
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { apply, EMPTY_FEED, view, type Action } from '../worker/social'
 import { store } from '../worker/store'
 import { here } from '../worker/live'
-import { applyTalk, EMPTY_TALK, renameTalk, viewRooms, viewTalk, type TalkAction } from '../worker/talk'
+import { applyTalk, clipOf, clipsIn, EMPTY_TALK, renameTalk, searchHandles, viewRooms, viewTalk, type Talk, type TalkAction } from '../worker/talk'
+import { del, get, put } from '@vercel/blob'
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
 const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 32)
 /** How one person is named to another: different for every reader, and useless to anyone else. */
 const tag = (viewer: string, other: string) => hash('friend:' + viewer + ':' + other)
+/** Voice messages are kept one to a file, so reading the messages stays light. */
+const clipFile = (key: string) => `social/voice/${key}.txt`
+const AUDIO = /^data:audio\/(webm|mp4|ogg|mpeg|wav)(;codecs=[\w.]+)?;base64,[A-Za-z0-9+/=]+$/
+/** Recordings nothing points to any more are deleted. */
+const sweep = async (before: Talk, after: Talk) => { const still = clipsIn(after), gone = [...clipsIn(before)].filter(k => !still.has(k)); if (gone.length) await del(gone.map(clipFile)).catch(() => {}) }
 const feeds = store('social/feed.json', EMPTY_FEED), talks = store('social/talk.json', EMPTY_TALK)
 
 async function handle(request: Request) {
   const url = new URL(request.url), rooms = url.searchParams.get('with') === 'rooms', talking = rooms || url.searchParams.get('with') === 'friends'
+  const listening = url.searchParams.get('with') === 'voice'
   const shown = rooms ? viewRooms : viewTalk
   const origin = request.headers.get('origin')
   if (origin && (URL.canParse(origin) ? new URL(origin).host : '') !== request.headers.get('host') && !LOCAL.test(origin)) return new Response(null, { status: 403 })
@@ -30,22 +37,49 @@ async function handle(request: Request) {
   try {
     // Public rooms can be read without an account.
     if (talking && !(rooms && request.method === 'GET') && !/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
+    if (request.method === 'GET' && listening) {
+      const at = { room: url.searchParams.get('room') ?? '', who: url.searchParams.get('who') ?? '', id: url.searchParams.get('id') ?? '' }
+      const key = clipOf(await talks.read(), /^[a-f0-9]{48}$/.test(secret) ? owner : '', at, Date.now(), tag)
+      const found = key ? await get(clipFile(key), { access: 'private' }) : null
+      return found?.stream ? Response.json({ data: await new Response(found.stream).text() }, { headers }) : fail(404, 'gone')
+    }
+    // The handles to offer under the search box.
+    const q = url.searchParams.get('q')
+    if (request.method === 'GET' && talking && q !== null) return Response.json({ handles: searchHandles(await talks.read(), owner, q.slice(0, 26)) }, { headers })
     if (request.method === 'GET') return Response.json(talking ? shown(await talks.read(), owner, Date.now(), tag) : await seen(), { headers })
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
     if (!/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
-    if (!(Number(request.headers.get('content-length')) <= 4000)) return fail(413, 'size')
+    // Only a voice message is large. Half a minute of speech fits well inside this.
+    if (!(Number(request.headers.get('content-length')) <= (talking ? 600_000 : 4000))) return fail(413, 'size')
     const action = await request.json() as Action & TalkAction
     const visitor = hash((process.env.BLOB_STORE_ID ?? '') + (request.headers.get('x-real-ip') ?? 'local'))
     if (talking) {
       const feed = await feeds.read(), handle = Object.entries(feed.names).find(([, o]) => o === owner)?.[0] ?? ''
+      // Where a recording is kept is decided here, never by the sender.
+      delete action.clip
+      const sound = action.voice && (action.type === 'say' || action.type === 'post') ? action.data ?? '' : ''
+      delete action.data
+      if (sound) {
+        if (!AUDIO.test(sound)) return refuse('voice')
+        action.clip = randomUUID()
+        await put(clipFile(action.clip), sound, { access: 'private', contentType: 'text/plain' })
+      }
+      let before: Talk = EMPTY_TALK, after: Talk = EMPTY_TALK
       const out = await talks.change<string>(old => {
         const next = applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', from: visitor, tag, find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
+        before = old; after = typeof next === 'string' ? old : 'reason' in next ? next.talk : next
         return typeof next === 'string' ? { result: next } : 'reason' in next ? { next: next.talk, result: next.reason } : { next, result: '' }
       })
+      await sweep(before, after)
+      if (action.clip && !clipsIn(after).has(action.clip)) await del(clipFile(action.clip)).catch(() => {})
       return out ? refuse(out) : Response.json(shown(await talks.read(), owner, Date.now(), tag), { headers })
     }
     // Someone who takes everything down also leaves their friends and messages.
-    if (action.type === 'leave') await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', tag, find: () => undefined }, Date.now()); return typeof next === 'string' || 'reason' in next ? { result: '' } : { next, result: '' } })
+    if (action.type === 'leave') {
+      let before: Talk = EMPTY_TALK, after: Talk = EMPTY_TALK
+      await talks.change(old => { const next = applyTalk(old, { type: 'leave' }, owner, { handle: '', face: '', tag, find: () => undefined }, Date.now()); before = after = old; if (typeof next === 'string' || 'reason' in next) return { result: '' }; after = next; return { next, result: '' } })
+      await sweep(before, after)
+    }
     // A block in Friends counts here too.
     const people = ['like', 'repost', 'reply', 'challenge', 'answer'].includes(action.type) ? (await talks.read()).people : {}
     let handle = '', face = '', renamed = false

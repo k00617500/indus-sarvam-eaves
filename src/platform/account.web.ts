@@ -10,7 +10,7 @@ function go(pin: string, to: string) {
   try {
     if (pin) sessionStorage.setItem(KEY, pin); else sessionStorage.removeItem(KEY)
     // Whoever picked a demo account has just typed or chosen its PIN, so it is not asked a second time.
-    if (pin) sessionStorage.setItem('eaves-open', '1'); else sessionStorage.removeItem('eaves-open')
+    if (pin) sessionStorage.setItem('eaves-open', pin); else sessionStorage.removeItem('eaves-open')
   } catch { return }
   // The app's own base, not the current address: a demo PIN can be typed on any page.
   location.assign((process.env.EXPO_BASE_URL ?? '') + to)

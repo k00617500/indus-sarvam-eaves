@@ -17,13 +17,15 @@ const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday
 export function Daily({ start, onStart, onEnd, onShare, sharing, note }: { start: boolean; onStart: () => void; onEnd: () => void; onShare: () => void; sharing: boolean; note?: string }) {
   const app = useApp()
   const c = useTheme()
+  /** A message from before this run, which is not about it. */
+  const [stale, setStale] = useState(note)
   const [end, setEnd] = useState<Run>()
   const [day] = useState(() => dayKey(Date.now()))
   const [quiz] = useState(() => dailyQuiz(app.lang, day, app.data.book))
   const best = app.data.days[day]?.best, animal = app.data.profile.animal ?? FIRST_ANIMAL
   const [call, setCall] = useState(0)
   if (start && !end && quiz.length) return <Stage onClose={onEnd}><Play lang={app.lang} level={7 - daysLeft(day) + 1} quiz={quiz} title="Daily challenge" onQuit={onEnd} onEnd={r => {
-    setEnd(r); setCall(n => n + 1)
+    setStale(note); setEnd(r); setCall(n => n + 1)
     app.update(d => { const was = d.days[day]; if (was?.best !== undefined) return {}; const days = earn(d.days, day, r.score); return { days: { ...days, [day]: { ...days[day]!, best: r.score } } } })
   }} /></Stage>
   if (end) return <Stage onClose={() => { setEnd(undefined); onEnd() }}><Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
@@ -31,7 +33,7 @@ export function Daily({ start, onStart, onEnd, onShare, sharing, note }: { start
     <T kind="title" center>{end.right === end.total ? 'Perfect day' : end.right * 2 >= end.total ? 'Well played' : 'Good try'}</T>
     <T center>{end.right} of {end.total} right · {best === end.score ? `${end.score} points for this week` : 'your first try of the day is the one that counts'}</T>
     <Row style={{ justifyContent: 'center' }}><Button kind="primary" icon="award" label={sharing ? 'Sending…' : 'Enter the tournament'} disabled={sharing} onPress={onShare} /><Button label="Done" onPress={() => { setEnd(undefined); onEnd() }} /></Row>
-    <Note text={note ?? ''} />
+    <Note text={note === stale ? '' : note ?? ''} />
   </Card></Stage>
   return <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderColor: best === undefined ? c.action : c.rim }}>
     <Creature id={animal} size={112} call={call} onPress={() => setCall(call + 1)} />

@@ -1,3 +1,4 @@
+import { demoAccount } from './account'
 /** Follows the keyboard for the whole page, so no box has to be selected first. */
 export function onKeys(run: (key: string) => void) {
   // A tapped number keeps the focus, and Enter would type it again. Moving with Tab still works as usual.
@@ -15,5 +16,7 @@ export function onKeys(run: (key: string) => void) {
 }
 /** Lasts until the tab closes, so a refresh does not ask again. */
 const KEY = 'eaves-open'
-export const stayOpen = (yes: boolean) => { try { if (yes) sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY) } catch { /* Private windows ask again. */ } }
-export const isOpen = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
+/** Names the account that was unlocked, so opening a demo never unlocks the person's own. */
+const who = () => demoAccount() || 'own'
+export const stayOpen = (yes: boolean) => { try { if (yes) sessionStorage.setItem(KEY, who()); else sessionStorage.removeItem(KEY) } catch { /* Private windows ask again. */ } }
+export const isOpen = () => { try { return sessionStorage.getItem(KEY) === who() } catch { return false } }

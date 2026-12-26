@@ -126,6 +126,8 @@ export function Ladder({ onShare, sharing, note, start }: { onShare: () => void;
   const climb = app.data.ladder[app.lang] ?? START
   const router = useRouter()
   const [level, setLevel] = useState(start && makeLevel(app.lang, climb.level, Math.random, app.data.book).length ? climb.level : 0)
+  /** A message from before this run, which is not about it. */
+  const [stale, setStale] = useState(note)
   const [end, setEnd] = useState<Run & { level: number; gained: number; open: boolean }>()
   const [tier, setTier] = useState(tierOf(climb.level))
   const [how, setHow] = useState(false)
@@ -134,7 +136,7 @@ export function Ladder({ onShare, sharing, note, start }: { onShare: () => void;
   const finish = (r: Run) => {
     const next = climbed(climb, level, r.score, r.hearts)
     app.update(d => ({ ladder: { ...d.ladder, [app.lang]: { level: next.level, xp: next.xp, stars: next.stars } }, days: next.gained ? earn(d.days, dayKey(Date.now()), next.gained) : d.days }))
-    setEnd({ ...r, level, gained: next.gained, open: next.level > climb.level }); setLevel(0); setTier(tierOf(next.level)); setCall(n => n + 1)
+    setStale(note); setEnd({ ...r, level, gained: next.gained, open: next.level > climb.level }); setLevel(0); setTier(tierOf(next.level)); setCall(n => n + 1)
   }
   if (level && enough) return <Stage onClose={() => setLevel(0)}><Play key={`${level}-${app.lang}`} lang={app.lang} level={level} onEnd={finish} onQuit={() => setLevel(0)} /></Stage>
   if (end) return <Stage onClose={() => setEnd(undefined)}><Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
@@ -147,7 +149,7 @@ export function Ladder({ onShare, sharing, note, start }: { onShare: () => void;
       {end.gained > 0 && <Button icon="award" label={sharing ? 'Sending…' : 'Put it on the leaderboard'} disabled={sharing} onPress={onShare} />}
       <Button label="All levels" onPress={() => setEnd(undefined)} />
     </Row>
-    <Note text={note ?? ''} />
+    <Note text={note === stale ? '' : note ?? ''} />
   </Card></Stage>
   const from = tier * 10 + 1
   return <>

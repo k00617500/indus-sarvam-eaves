@@ -121,6 +121,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 - **Demo accounts:** five PINs, each with its own month of records in every module.
 - **Share:** a story-size card (1080×1920) with your avatar, streak, a pixel map and a QR code to Eaves.
 - **Help on every page:** the “Don’t know how this works?” button points out each part in turn.
+- **Messages:** hold a message (or right-click) to react, copy, translate, edit within three minutes, or delete for you or for everyone. Voice messages up to 30 seconds. The add-a-friend box suggests handles, recent first and then the closest match.
 - **Settings:** language, profile photo (move and crop), avatar, voice, purposes, place, preferences and data in tabs. A language change applies to every page.
 - **Voices and sound:** five voices a page. Speech already heard is kept on the device so it plays at once.
 - **Live count:** the header shows how many people are using Eaves now, counted per server instance, so it is approximate.
@@ -221,7 +222,7 @@ As of 26 December 2026.
 
 **Checked**
 
-- [x] 167 automated tests, a typecheck and the web build
+- [x] 176 automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
@@ -233,6 +234,7 @@ As of 26 December 2026.
 
 - [ ] Compressed (MP3) voice from the live service, and own-voice speech made from an unfiltered recording
 - [ ] The people-online count and the share sheet on the live site and a real phone
+- [ ] Voice messages, edits and handle search on the live site with two real accounts (checked with tests and the demo accounts only)
 - [ ] Cebuano and Ilocano speech with real keys
 - [ ] ElevenLabs voices with a real key (no key is set yet)
 - [ ] Own-voice speech with real keys

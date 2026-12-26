@@ -26,9 +26,9 @@ async function read(): Promise<{ state: Counter | null; etag?: string }> {
  * A restarted instance can forget up to BATCH - 1 calls, which is why the daily limit is described as about 500.
  */
 const BATCH = 10
-let shared: Counter | null = null, loaded = false, saved = false, pending = 0
+let shared: Counter | null = null, loaded = false, saved = false, saving = false, pending = 0
 
-async function save(day: number) {
+async function save(day: number, pending: number) {
   const { state, etag } = await read(), next = merge(state, day, pending)
   await put(COUNTER, JSON.stringify(next), { access: 'private', contentType: 'application/json', ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}) })
   return next
@@ -41,15 +41,16 @@ async function take(visitor: string, units = 1): Promise<'ok' | 'day' | 'minute'
   const next = reserve(shared, Date.now(), visitor, units)
   if (typeof next === 'string') return next as 'day' | 'minute'
   shared = next; pending += units
-  if (!saved || pending >= BATCH) {
+  if (!saving && (!saved || pending >= BATCH)) {
     const counted = pending
+    saving = true
     try {
-      const stored = await save(day)
+      const stored = await save(day, counted)
       shared = { ...stored, recent: shared.recent }; pending -= counted; saved = true
     } catch (e) {
       // A lost race or a full store must not stop the call. It is counted again with the next batch.
       if (!(e instanceof BlobPreconditionFailedError)) console.error('quota not saved', (e as Error).name)
-    }
+    } finally { saving = false }
   }
   return 'ok'
 }

@@ -1,6 +1,6 @@
 /** The community of the demo accounts. It runs the server's own rules inside this browser with the five invented people, and nothing is sent. */
 import { apply, view, type Action, type Feed, type FeedView } from '../../worker/social'
-import { applyTalk, chatOf, EMPTY_TALK, viewRooms, viewTalk, type Talk, type TalkAction } from '../../worker/talk'
+import { applyTalk, chatOf, clipOf, clipsIn, EMPTY_TALK, searchHandles, viewRooms, viewTalk, type Talk, type TalkAction } from '../../worker/talk'
 import { PACKS } from '../content/phrases'
 import { demoSecret, personaOf, PERSONAS, type Persona } from '../core/demoData'
 import { dayKey } from '../core/data'
@@ -13,7 +13,7 @@ const HOUR = 3_600_000, DAY = 24 * HOUR
 /** The landing page preview always shows the first of them. */
 const current = () => personaOf(isDemo ? '' : demoAccount() || '') ?? PERSONAS[0]!
 const tag = (viewer: string, other: string) => `demo:${viewer}:${other}`
-interface State { feed: Feed; talk: Talk }
+interface State { feed: Feed; talk: Talk; /** Recordings made in this demo, kept in this browser. */ voices?: Record<string, string> }
 
 /** The same town square seen by all five: posts, replies, rooms, chats, requests, challenges and scores. */
 function start(now: number, me: Persona): State {
@@ -85,9 +85,17 @@ export async function demoFeed(action?: Action): Promise<FeedView & { reason?: s
 export async function demoTalk(of: 'friends' | 'rooms', action?: TalkAction): Promise<{ view: ReturnType<typeof viewTalk> | ReturnType<typeof viewRooms>; reason?: string }> {
   const now = Date.now(), s = await state(), shown = of === 'rooms' ? viewRooms : viewTalk, who = current(), ME = demoSecret(who)
   if (!action) return { view: shown(s.talk, ME, now, tag) }
-  const out = applyTalk(s.talk, action, ME, { handle: who.handle, face: who.animal, find: h => s.feed.names[h], tag }, now)
+  const sound = action.voice ? action.data : undefined, clip = sound ? `demo-${now.toString(36)}` : undefined
+  const out = applyTalk(s.talk, { ...action, data: undefined, clip }, ME, { handle: who.handle, face: who.animal, find: h => s.feed.names[h], tag }, now)
   if (typeof out === 'string') return { view: shown(s.talk, ME, now, tag), reason: out }
   const talk = { ...('reason' in out ? out.talk : out), writes: [] }
-  await save({ ...s, talk })
+  const still = clipsIn(talk), voices = Object.fromEntries(Object.entries({ ...s.voices, ...(clip ? { [clip]: sound! } : {}) }).filter(([k]) => still.has(k)))
+  await save({ ...s, talk, voices })
   return { view: shown(talk, ME, now, tag), ...('reason' in out ? { reason: out.reason } : {}) }
+}
+export async function demoSearch(q: string) { return searchHandles((await state()).talk, demoSecret(current()), q) }
+export async function demoVoice(at: { room?: string; who?: string; id: string }) {
+  const s = await state(), data = s.voices?.[clipOf(s.talk, demoSecret(current()), at, Date.now(), tag)]
+  if (!data) throw new Error('That voice message is no longer there.')
+  return data
 }
