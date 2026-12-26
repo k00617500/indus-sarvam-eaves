@@ -25,23 +25,21 @@ it('cuts a long recording into parts that together last as long as the original'
   expect(parts).toHaveLength(3)
   expect(parts.reduce((n, p) => n + p.length - 44, 0)).toBe(65 * 32_000)
 })
-it('asks both services at once, counts every part, and survives one failing', async () => {
-  vi.stubEnv('SARVAM_KEY', 's'); vi.stubEnv('GEMINI_KEY', 'g')
-  const heard = { transcript: 'Magandang umaga', roman: '', english: 'Good morning', languages: [{ code: 'tl', confidence: .9 }], segments: [] }
-  let sarvam = 0, units = 0
-  vi.stubGlobal('fetch', async (url: string) => {
-    if (url.includes('sarvam')) { sarvam++; return Response.json({ transcript: 'magandang umaga', language_code: 'en-IN', language_probability: .8 }) }
-    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(heard) }] } }] })
-  })
-  const out = await (await hear(40, async (_, n) => { units = n ?? 0; return 'ok' })).json() as { sarvam: { code: string }; gemini: typeof heard }
-  expect([sarvam, units, out.sarvam.code, out.gemini.languages[0]!.code]).toEqual([2, 3, 'en-IN', 'tl'])
-  vi.stubGlobal('fetch', async (url: string) => url.includes('sarvam') ? new Response('', { status: 500 }) : Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(heard) }] } }] }))
-  expect(await (await hear(2)).json()).toMatchObject({ sarvam: null, gemini: { transcript: 'Magandang umaga' } })
+it('uses Saaras alone when it is sure, and Sarvam 105B when the words are in another language', async () => {
+  vi.stubEnv('SARVAM_KEY', 's')
+  const fixed = { language: 'tl', confidence: .9, transcript: 'Kumain ka na ba kanina?', roman: '', english: 'Did you eat earlier?' }
+  let said: object = { transcript: 'मुझे स्टेशन जाना है', language_code: 'hi-IN', language_probability: .97 }, asked: string[] = [], units = 0
+  vi.stubGlobal('fetch', async (url: string) => { asked.push(new URL(url).host + (url.includes('chat') ? ' chat' : ' speech')); return url.includes('chat') ? Response.json({ choices: [{ message: { content: JSON.stringify(fixed) } }] }) : Response.json(said) })
+  expect(await (await hear(40, async (_, n) => { units = n ?? 0; return 'ok' })).json()).toMatchObject({ sarvam: { code: 'hi-IN' }, second: null })
+  expect([asked, units]).toEqual([['api.sarvam.ai speech', 'api.sarvam.ai speech'], 3])
+  asked = []; said = { transcript: 'କୁମାଇନ କା ନା ବା କାନିନା', language_code: 'od-IN', language_probability: .55 }
+  const out = await (await hear(2)).json() as { second: { transcript: string; languages: { code: string }[] } }
+  expect([out.second.transcript, out.second.languages[0]!.code, asked.length]).toEqual([fixed.transcript, 'tl', 2])
   vi.stubGlobal('fetch', async () => new Response('', { status: 500 }))
   expect((await hear(2)).status).toBe(502)
 })
 it('copies a voice only after that same recording said the permission sentence', async () => {
-  vi.stubEnv('SARVAM_KEY', 's'); vi.stubEnv('GEMINI_KEY', '')
+  vi.stubEnv('SARVAM_KEY', 's')
   const mine = Buffer.from(wav(3)).toString('base64'), other = Buffer.from(wav(4)).toString('base64')
   let cloned = 0, spent = 0, said = 'Hello, what a nice day this is.'
   vi.stubGlobal('fetch', async (url: string) => { if (url.includes('clone')) { cloned++; return Response.json({ audio_b64: 'UklGR' }) } return Response.json({ transcript: said, language_code: 'en-IN' }) })
@@ -67,14 +65,10 @@ it('has only real phrase ids and complete signs in the offline guide', () => {
   expect(Object.values(SIGNS).flatMap(s => Object.values(s)).every(Boolean)).toBe(true)
   expect(SITUATIONS).toHaveLength(10); expect(EMERGENCY.length).toBeGreaterThan(15)
 })
-it('leaves Google out in Europe unless the key is on a paid plan', async () => {
-  vi.stubEnv('GEMINI_KEY', 'g'); vi.stubEnv('SARVAM_KEY', 's')
-  let google = 0
-  vi.stubGlobal('fetch', async (url: string) => { if (url.includes('google')) google++; return new Response('', { status: 500 }) })
-  const say = (country: string) => { const body = JSON.stringify({ input: 'Hi', to: 'ja' }); return handle(new Request('https://eaves.test/api/gateway?path=text-to-speech', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length), 'x-vercel-ip-country': country }, body }), async () => 'ok') }
-  expect(await (await say('DE')).json()).toEqual({ reason: 'region' }); expect(google).toBe(0)
-  await say('PH'); expect(google).toBeGreaterThan(0)
-  google = 0; vi.stubEnv('GEMINI_PAID', '1'); await say('DE'); expect(google).toBeGreaterThan(0)
+it('says so when Sarvam has no voice for a language', async () => {
+  vi.stubEnv('SARVAM_KEY', 's')
+  const body = JSON.stringify({ input: 'Hi', to: 'ja' }), out = await handle(new Request('https://eaves.test/api/gateway?path=text-to-speech', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }), async () => 'ok')
+  expect(await out.json()).toEqual({ reason: 'voice' })
 })
 it('lists the park people mean before a hotel named after it', () => {
   const row = (name: string, category: string, importance: number) => ({ lat: '0', lon: '0', name, display_name: name + ', Manila', category, importance })

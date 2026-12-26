@@ -81,8 +81,8 @@ export function sameCode(raw: string): string {
 export interface Reports {
   /** Sarvam Saaras. It knows Indian languages and English only, and writes anything else as if it were one of them. */
   sarvam?: { transcript: string; code: string; sure: number } | null
-  /** Gemini, which hears many more languages. */
-  gemini?: { transcript: string; languages: { code: string; confidence: number }[] } | null
+  /** Sarvam 105B, which works out other languages from what Saaras wrote. */
+  second?: { transcript: string; languages: { code: string; confidence: number }[] } | null
   /** Sarvam Prism: a probability for each Indian language and English, judged from the words. Asked only in close cases. */
   prism?: Record<string, number> | null
   /** Sarvam's own language check on the words. */
@@ -97,20 +97,20 @@ const OWN_SCRIPT = new Set(['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'mr-IN', 'gu-IN'
 export const fits = (code: string, words: string) => !OWN_SCRIPT.has(code) || /[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(words)
 
 /** Weighs every opinion. The shares add up to 1, and two that disagree leave a low share for the winner. */
-export async function decideLanguage({ sarvam, gemini, prism, check }: Reports): Promise<Guess[]> {
+export async function decideLanguage({ sarvam, second, prism, check }: Reports): Promise<Guess[]> {
   const votes = new Map<string, number>()
   const vote = (code: string, weight: number) => { if (code && weight > 0) votes.set(code, (votes.get(code) ?? 0) + weight) }
-  const words = gemini?.transcript || sarvam?.transcript || ''
+  const words = second?.transcript || sarvam?.transcript || ''
   const read = await identify(words), first = read[0]
   const count = words.trim().split(/\s+/).length
   // A word or two says little; a sentence says a lot.
   for (const g of read) vote(g.code, g.share * Math.min(1, count / 6))
-  for (const l of gemini?.languages.slice(0, 5) ?? []) vote(sameCode(l.code), 1.4 * Math.max(0, Math.min(1, l.confidence)))
+  for (const l of second?.languages.slice(0, 5) ?? []) vote(sameCode(l.code), 1.4 * Math.max(0, Math.min(1, l.confidence)))
   if (sarvam?.code) {
     const code = sameCode(sarvam.code)
     // Its "English" is trusted only if the words it wrote read as English too.
-    const own = first && !gemini ? read.find(g => g.code === code)?.share ?? 0 : 1
-    const other = gemini?.languages[0] && !SAARAS.has(sameCode(gemini.languages[0].code))
+    const own = first && !second ? read.find(g => g.code === code)?.share ?? 0 : 1
+    const other = second?.languages[0] && !SAARAS.has(sameCode(second.languages[0].code))
     vote(code, sarvam.sure * (other ? .15 : own < .2 && /[a-z]/i.test(words) ? .15 : 1))
   }
   // Words the device reads clearly as Tagalog, say, cannot be Odia only because one listener has no name for Tagalog.

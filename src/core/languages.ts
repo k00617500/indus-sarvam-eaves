@@ -11,7 +11,7 @@ export const EXTRA = {
 } as const
 export const isExtra = (code: string): code is keyof typeof EXTRA => Object.hasOwn(EXTRA, code)
 
-/** More of the world. eaves can hear, translate and read these aloud through Gemini. It has no lessons for them. */
+/** More of the world. eaves works these out and translates them with Sarvam 105B. It has no lessons for them. */
 export const MORE: Record<string, string> = {
   af: 'Afrikaans', sq: 'Albanian', hy: 'Armenian', az: 'Azerbaijani', eu: 'Basque', be: 'Belarusian', bs: 'Bosnian', bg: 'Bulgarian', my: 'Burmese', ca: 'Catalan', hr: 'Croatian', cs: 'Czech',
   da: 'Danish', et: 'Estonian', gl: 'Galician', ka: 'Georgian', ht: 'Haitian Creole', hu: 'Hungarian', is: 'Icelandic', ig: 'Igbo', ga: 'Irish', jv: 'Javanese', kk: 'Kazakh', km: 'Khmer', ku: 'Kurdish',

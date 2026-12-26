@@ -76,9 +76,9 @@ export default function Settings() {
       </Card> : null}
 
       <Card tone="blue" style={{ flexGrow: 1 }}>
-        <T kind="heading">Sarvam and Google AI</T>
+        <T kind="heading">Sarvam AI</T>
         <T>Built into Eaves. Online features share 100 requests a day, with up to 10 per minute per IP address.</T>
-        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway to Sarvam, Google Gemini or both.</T>
+        <T kind="small">Recordings, text and photos you submit for AI processing go through the eaves gateway to Sarvam.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
       </Columns>

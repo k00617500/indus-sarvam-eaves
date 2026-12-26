@@ -27,12 +27,14 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   try {
     const gateway = typeof location !== 'undefined' && location.origin==='http://localhost' && process.env.EXPO_PUBLIC_LOCAL_GATEWAY==='1'
       ? 'http://127.0.0.1:48163/api' : API
-    res = await fetch(gateway + path, {
+    const send = (base: string) => fetch(base + path, {
       method: 'POST',
       headers: { 'x-eaves': '1', ...(form ? {} : { 'content-type': 'application/json' }) },
       body: form ? body : JSON.stringify(body),
       signal: abort.signal,
     })
+    // When the gateway on this computer is off, the hosted one answers, so a local copy keeps working.
+    res = await send(gateway).catch(e => { if (gateway === API || abort.signal.aborted) throw e; return send(API) })
   } catch {
     throw new SarvamError(signal?.aborted ? 'Canceled' : 'Could not reach the service. Check your connection and try again.', 0)
   } finally {
@@ -41,7 +43,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   if (!res.ok) {
     const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
     if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
-    if (reason === 'region') throw new SarvamError('This part uses Google’s free service, which is not offered in your country.', 503)
+    if (reason === 'voice') throw new SarvamError('This device has no voice for this language, and Sarvam does not speak it yet.', 503)
     if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
     if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
     if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
@@ -53,9 +55,9 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
 
 export interface Listening {
   sarvam: { transcript: string; code: string; sure: number } | null
-  gemini: { transcript: string; roman: string; english: string; languages: { code: string; confidence: number }[]; segments: { text: string; code: string }[] } | null
+  second: { transcript: string; roman: string; english: string; languages: { code: string; confidence: number }[]; segments: { text: string; code: string }[] } | null
 }
-/** Sends one recording. Sarvam and Gemini listen at the same time and both answers come back. */
+/** Sends one recording. Saaras writes it down, and Sarvam 105B steps in when Saaras is unsure. */
 export function hear(clip: Clip, language = 'unknown', signal?: AbortSignal) {
   const form = new FormData()
   form.append('file', clip.file, 'clip.wav')

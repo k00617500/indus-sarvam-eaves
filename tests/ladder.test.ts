@@ -42,6 +42,6 @@ it('ranks the board by points and shows only known animals', () => {
   expect(v.board.map(b => [b.by, b.xp, b.face])).toEqual([['ben', 90, ''], ['ana', 50, 'fox']])
 })
 it('does not call Tagalog words Odia because one listener does not know Tagalog', async () => {
-  const out = await decideLanguage({ sarvam: { transcript: 'kumain na ako kanina pa kaya busog na ako', code: 'od-IN', sure: .95 }, gemini: null })
+  const out = await decideLanguage({ sarvam: { transcript: 'kumain na ako kanina pa kaya busog na ako', code: 'od-IN', sure: .95 }, second: null })
   expect(out[0]!.code).toBe('tl'); expect(fits('od-IN', 'ako')).toBe(false); expect(fits('od-IN', 'ନମସ୍କାର')).toBe(true)
 })

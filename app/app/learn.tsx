@@ -112,7 +112,7 @@ function Recall({ scene }: { scene: Scene }) {
   const rec = useRecording(async clip => {
     setNote('Listening…'); forget(clip.uri)
     try {
-      const heard = await hear(clip, app.lang), transcript = heard.sarvam?.transcript || heard.gemini?.transcript || ''
+      const heard = await hear(clip, app.lang), transcript = heard.sarvam?.transcript || heard.second?.transcript || ''
       if (askedAt.current !== turn.current) return
       answer(similarity(transcript, line.native) >= 0.7, `Heard “${transcript}”.`)
     } catch (e) { setNote(errorText(e)) }
@@ -139,7 +139,7 @@ function Recall({ scene }: { scene: Scene }) {
         <Button kind="plain" icon="volume-2" label="Hear" onPress={() => { setHinted(true); void say(line.native, app.lang) }} />
         <Button kind="plain" label="Skip" onPress={skip} />
       </Row>
-      <T kind="small">Say it sends your recording to Sarvam and Google when you stop.</T>
+      <T kind="small">Say it sends your recording to Sarvam when you stop.</T>
       <Note text={note || sayError} />
     </Card>
     </Swipe>)

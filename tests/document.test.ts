@@ -28,16 +28,14 @@ it('refuses anything that is not a photo and reports a failed job', async () => 
   expect((await ask('document', 'https://example.com/a.jpg')).status).toBe(400)
   expect((await ask('document', photo)).status).toBe(502)
 }, 10_000)
-it('asks Sarvam first for Indian languages and Gemini first for the rest, and each covers for the other', async () => {
-  vi.stubEnv('SARVAM_KEY', 'main'); vi.stubEnv('SARVAM_LLM_KEY', 'words'); vi.stubEnv('GEMINI_KEY', 'backup')
-  let down = '', seen: string[] = []
+it('translates every pair with Sarvam 105B and tries a failed answer once more', async () => {
+  vi.stubEnv('SARVAM_KEY', 'main'); vi.stubEnv('SARVAM_LLM_KEY', 'words')
+  const seen: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: { headers: Record<string, string>; body: string }) => {
-    seen.push(new URL(url).host + ' ' + (init.headers['api-subscription-key'] ?? init.headers.authorization) + ' ' + JSON.parse(init.body).model)
-    return url.includes(down || '-') && down ? new Response('', { status: 503 }) : Response.json({ choices: [{ message: { content: '{"translation":"ok"}' } }] })
+    seen.push(new URL(url).host + ' ' + init.headers['api-subscription-key'] + ' ' + JSON.parse(init.body).model)
+    return seen.length === 1 ? new Response('', { status: 503 }) : Response.json({ choices: [{ message: { content: '{"translation":"ok"}' } }] })
   })
-  const world = async (from: string, to: string, off = '') => { down = off; seen = []; const body = JSON.stringify({ input: 'Hello', from, to }); return (await POST(new Request('https://eaves.test/api/gateway?path=world', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }))).json() }
-  const S = 'api.sarvam.ai words sarvam-105b', G = 'generativelanguage.googleapis.com Bearer backup gemini-3.5-flash-lite'
-  expect(await world('en-IN', 'ja')).toEqual({ translation: 'ok', by: 'gemini' }); expect(seen).toEqual([G])
-  expect(await world('en-IN', 'ja', 'googleapis')).toEqual({ translation: 'ok', by: 'sarvam' }); expect(seen).toEqual([G, G, S])
-  expect(await world('en-IN', 'hi-IN', 'sarvam')).toEqual({ translation: 'ok', by: 'gemini' }); expect(seen).toEqual([S, G])
+  const body = JSON.stringify({ input: 'Hello', from: 'en-IN', to: 'ja' }), S = 'api.sarvam.ai words sarvam-105b'
+  expect(await (await POST(new Request('https://eaves.test/api/gateway?path=world', { method: 'POST', headers: { 'x-eaves': '1', 'content-length': String(body.length) }, body }))).json()).toEqual({ translation: 'ok', by: 'sarvam' })
+  expect(seen).toEqual([S, S])
 })

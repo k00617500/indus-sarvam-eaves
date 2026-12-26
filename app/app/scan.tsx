@@ -100,7 +100,7 @@ export default function Scan() {
         } else {
           const out = await see(data, to, stop.signal)
           found = out.regions.map(r => ({ box: r.box, text: r.text, code: r.code, sure: r.confidence, clear: r.clear, translation: r.translation })); scene = out.about
-          source = out.by === 'gemini' ? 'Read by Google Gemini' : 'Read by Sarvam, which marks the main sign only'
+          source = 'Read by Sarvam'
         }
       }
       if (gone()) return
@@ -182,7 +182,7 @@ export default function Scan() {
         {mode === 'offline' && picking !== 'script' && <Button icon="chevron-down" label={`Writing: ${script.label}`} disabled={!!busy} onPress={() => setPicking('script')} style={{ alignSelf: 'center' }} />}
         {mode === 'offline' && picking === 'script' && <Chips>{OCR_PACKS.map(p => <Button key={p.id} label={p.label} selected={script.id === p.id} disabled={!!busy} onPress={() => { reset(); setScript(p) }} />)}</Chips>}
         {mode === 'offline' && <Button icon="life-buoy" label="I am unfamiliar with this place" onPress={() => router.push('/app/guide')} style={{ alignSelf: 'center' }} />}
-        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Google Gemini, or Sarvam if Gemini is busy.'}</T>
+        <T kind="small" center>{mode === 'offline' ? 'Pick the kind of writing. Its files download once, up to 60 MB, and the photo stays here.' : mode === 'page' ? 'Sends a smaller copy to Sarvam Document AI. A page can take a minute.' : 'Sends a smaller copy to Sarvam.'}</T>
       </Card>
     </Columns>
     {blocks && blocks.length > 1 && <Card>

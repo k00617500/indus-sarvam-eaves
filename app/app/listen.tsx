@@ -59,9 +59,9 @@ export default function Listen() {
     try {
       const heard = await hear(sound, told === 'auto' ? 'unknown' : told, stop.signal)
       if (!fresh()) return
-      if (!(heard.gemini?.transcript || heard.sarvam?.transcript)?.trim()) throw new Error('No clear speech came through. Move closer and record again.')
+      if (!(heard.second?.transcript || heard.sarvam?.transcript)?.trim()) throw new Error('No clear speech came through. Move closer and record again.')
       let guesses = await decideLanguage(heard)
-      const words = (heard.sarvam?.transcript || heard.gemini?.transcript || '').trim()
+      const words = (heard.sarvam?.transcript || heard.second?.transcript || '').trim()
       // A close call gets a second opinion from Sarvam Prism and Sarvam's language check.
       if (told === 'auto' && guesses[0] && guesses[0].share < .8 && heardBySarvam(guesses[0].code) && words.split(/\s+/).length > 2) {
         const [prism, check] = await Promise.all([decide(words).then(d => d.language.probabilities, () => null), identifyOnline(words).catch(() => '')])
@@ -69,15 +69,15 @@ export default function Listen() {
         guesses = await decideLanguage({ ...heard, prism, check })
       }
       const code = told !== 'auto' ? told : guesses[0]?.code ?? 'en'
-      // Sarvam writes Indian languages best. For the rest its spelling is only a guess, so Gemini's is used.
-      const split = heard.gemini?.segments.map(s => ({ text: s.text, code: sameCode(s.code) })).filter(s => s.text.trim()) ?? []
+      // Sarvam writes Indian languages best. For the rest its spelling is only a guess, so Sarvam 105B's is used.
+      const split = heard.second?.segments.map(s => ({ text: s.text, code: sameCode(s.code) })).filter(s => s.text.trim()) ?? []
       const mixed = new Set(split.map(s => s.code)).size > 1
       const own = heardBySarvam(code) && !mixed && !!heard.sarvam?.transcript
-      const native = (own ? heard.sarvam!.transcript : heard.gemini?.transcript || heard.sarvam!.transcript).trim()
+      const native = (own ? heard.sarvam!.transcript : heard.second?.transcript || heard.sarvam!.transcript).trim()
       const parts = mixed ? split : await pieces(native)
-      let english = code === 'en' ? native : heard.gemini?.english?.trim() ?? ''
+      let english = code === 'en' ? native : heard.second?.english?.trim() ?? ''
       const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
-      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.gemini?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own ? 'Sarvam Saaras' : heard.gemini ? 'Google Gemini' : 'Sarvam Saaras' })
+      const show = (words: string) => fresh() && setResult({ native, roman: own ? '' : heard.second?.roman?.trim() ?? '', english: words, guesses, code, parts: new Set(parts.map(p => p.code)).size > 1 ? parts : [], at, by: own ? 'Sarvam Saaras' : 'Sarvam Saaras and Sarvam 105B' })
       show(english)
       setSettled(told !== 'auto')
       if (!english) { setBusy('Translating…'); english = await translate(native, sarvamCode(code), 'en-IN').catch(() => ''); if (!fresh()) return; show(english) }
@@ -143,7 +143,7 @@ export default function Listen() {
       <Card style={{ flexGrow: 1, minHeight: 380 }}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">Voice recorder</T><Button icon="chevron-down" label={hint === 'auto' ? 'Detect language' : nameOf(hint)!} onPress={() => setPicking(picking === 'hint' ? '' : 'hint')} /></Row>
         {picking === 'hint' && <LanguagePicker label="What will you record?" detect="Detect the language" value={hint} onPick={l => { setHint(l); setPicking('') }} onClose={() => setPicking('')} />}
-        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam and Google to write it down.'} />
+        <Recorder clip={clip} onClip={take} busy={!!busy} status={busy || undefined} note={clip ? undefined : 'Stopping sends the clip to Sarvam to write it down.'} />
         {clip && !!error && <Button icon="refresh-cw" kind="primary" label="Retry" disabled={!!busy} onPress={() => void understand(clip, hint)} />}
         <Note text={error} bad />
       </Card>

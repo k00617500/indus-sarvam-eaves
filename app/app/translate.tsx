@@ -116,10 +116,10 @@ export default function Translate() {
       const heard = await hear(next, from === 'auto' ? 'unknown' : from)
       if (turn.current !== mine) return
       const code = from !== 'auto' ? from : (await decideLanguage(heard))[0]?.code ?? 'en'
-      const words = (heardBySarvam(code) && heard.sarvam?.transcript ? heard.sarvam.transcript : heard.gemini?.transcript || heard.sarvam?.transcript || '').trim()
+      const words = (heardBySarvam(code) && heard.sarvam?.transcript ? heard.sarvam.transcript : heard.second?.transcript || heard.sarvam?.transcript || '').trim()
       if (!words) throw new Error('No clear speech came through. Record again, a little closer.')
-      const english = heard.gemini?.english?.trim()
-      // Gemini gives the English meaning with the words, so it is not asked for twice.
+      const english = heard.second?.english?.trim()
+      // Sarvam 105B gives the English meaning with the words, so it is not asked for twice.
       if (to === 'en' && english && code !== 'en') known.current.set([code, 'en', words.slice(0, 1000)].join('|'), { native: english, roman: '', builtIn: false, lang: 'en', from: code, source: words.slice(0, 1000) })
       setFound(code); setFrom(code); force.current = false; setText(words.slice(0, 1000))
       if (words === text) setAgain(n => n + 1)
@@ -186,7 +186,7 @@ export default function Translate() {
           </Row></>}
       </Card>
     </View>
-    <T kind="small">Text goes to Sarvam or Google as you pause.</T>
+    <T kind="small">Text goes to Sarvam as you pause.</T>
     <Recent onOpen={h => { turn.current++; setClip(null); setTalk(false); setBusy(''); if (h.seconds !== undefined) { setFrom(h.lang); setTo(h.lang === 'en' ? app.lang : 'en'); setText(h.native.slice(0, 1000)); return }
       const source = h.from ?? 'en'
       known.current.set([source, h.lang, h.source.trim()].join('|'), { native: h.native, roman: h.roman, builtIn: false, lang: h.lang, from: source, source: h.source.trim() })

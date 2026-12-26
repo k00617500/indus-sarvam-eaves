@@ -15,14 +15,14 @@ it('tells Philippine languages from English and from each other', async () => {
 it('does not believe a service that calls Filipino words English', async () => {
   const sarvam = { transcript: 'Kumusta, ako ay galing sa Visayas, 21 years old na ako', code: 'en-IN', sure: 1 }
   expect((await decideLanguage({ sarvam }))[0]!.code).toBe('tl')
-  const both = await decideLanguage({ sarvam, gemini: { transcript: sarvam.transcript, languages: [{ code: 'fil', confidence: .95 }, { code: 'ceb', confidence: .05 }] } })
+  const both = await decideLanguage({ sarvam, second: { transcript: sarvam.transcript, languages: [{ code: 'fil', confidence: .95 }, { code: 'ceb', confidence: .05 }] } })
   expect(both[0]!.code).toBe('tl'); expect(both[0]!.share).toBeGreaterThan(.8)
   const hindi = await decideLanguage({ sarvam: { transcript: 'मैं बाज़ार जा रहा हूँ, आप कैसे हैं', code: 'hi-IN', sure: .97 } })
   expect(hindi[0]).toMatchObject({ code: 'hi-IN' })
   expect((await decideLanguage({ sarvam: { transcript: 'I am going to the market, how are you', code: 'en-IN', sure: .9 } }))[0]!.code).toBe('en')
 })
 it('leaves a low share when the opinions disagree', async () => {
-  const mixed = await decideLanguage({ gemini: { transcript: 'ok', languages: [{ code: 'tl', confidence: .5 }, { code: 'en', confidence: .5 }] } })
+  const mixed = await decideLanguage({ second: { transcript: 'ok', languages: [{ code: 'tl', confidence: .5 }, { code: 'en', confidence: .5 }] } })
   expect(mixed[0]!.share).toBeLessThan(.7)
 })
 it('finds where the speech changes language', async () => {

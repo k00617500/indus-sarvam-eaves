@@ -52,6 +52,6 @@ export function VoicePicker() {
             <Badge name={id} on={playing} /><T kind="label">{playing ? 'Pause' : 'Hear sample'}</T></Pressable></View> })}
     </View>
     {!list.length && <Note text="No voice has that name." />}
-    <T kind="small">Voices by Sarvam. They read Indian languages and English. Other languages use a male or female voice from Google to match.</T>
+    <T kind="small">Voices by Sarvam. They read Indian languages and English. Other languages use a voice on your device.</T>
   </View>
 }

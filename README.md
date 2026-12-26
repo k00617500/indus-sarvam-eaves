@@ -112,9 +112,9 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 
 **Not connected:** Voice Agents need an agent made in Sarvam's dashboard first, and we found no public API for Cowork. Dubbing for video does not fit a phrase app.
 
-**Google Gemini** covers what Sarvam does not: it listens beside Saaras for languages outside India, marks each block of text in a photo, and translates and speaks non-Indian languages. If one service fails, the other is tried where it can do the job.
+**Other languages.** Saaras writes speech down as if it were Indian or English. When it is unsure, Sarvam 105B works out the language really spoken, restores its spelling and gives the meaning. 105B also translates pairs the translation models do not cover. For languages Bulbul does not speak, the voice on the device reads instead.
 
-**Language detection** weighs Saaras, Gemini and, in close calls, Prism and Sarvam's language check, together with a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
+**Language detection** weighs Saaras, Sarvam 105B and, in close calls, Prism and Sarvam's language check, together with a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
 
 **Sign letters** are read by a small neural network on 21 hand points, found on the device by MediaPipe. It read 97% of 1,874 volunteer hands correctly in a five-part test. The data does not name its volunteers, so the same person can be in training and test, and a new hand will score lower. No Deaf signer has reviewed the page. Indian Sign Language is not included yet.
 
@@ -128,7 +128,6 @@ Offline lessons are built in for Hindi, Tamil, Bengali, Telugu, Marathi and Kann
 flowchart LR
   A[Tap record, with permission] --> B[Noise gate on device]
   B --> C[Sarvam Saaras]
-  B --> P[Google Gemini]
   C --> L[On-device language check picks one]
   P --> L
   L --> D[Bayes: place guess + evidence]

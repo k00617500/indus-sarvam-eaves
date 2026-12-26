@@ -8,7 +8,7 @@ import { canTranslate, canVoice } from './support'
 export interface Entry {
   code: string; name: string; native: string; iso1?: string; iso3: string; locales: string[]
   /** Which service does each job. */
-  hear: 'Sarvam' | 'Gemini'; translate: 'Sarvam' | 'Gemini'; speak: 'Sarvam' | 'Gemini'
+  hear: string; translate: string; speak: string
   /** Built-in phrases that work with no network. */
   phrases: boolean
 }
@@ -20,7 +20,7 @@ function build(code: string): Entry {
   return {
     code, name: nameOf(code)!, native: isLang(code) ? NATIVE_NAMES[code] : nameOf(code)!, iso1: short.length === 2 ? (short === 'od' ? 'or' : short) : undefined,
     iso3: short.length === 3 ? short : ISO3[short] ?? short, locales: LOCALES[code] ?? [code],
-    hear: heardBySarvam(code) ? 'Sarvam' : 'Gemini', translate: canTranslate(code) ? 'Sarvam' : 'Gemini', speak: canVoice(code) ? 'Sarvam' : 'Gemini',
+    hear: heardBySarvam(code) ? 'Saaras' : 'Saaras and Sarvam 105B', translate: canTranslate(code) ? 'Mayura' : 'Sarvam 105B', speak: canVoice(code) ? 'Bulbul' : 'Device',
     phrases: PACK_LANGS.includes(code as never),
   }
 }

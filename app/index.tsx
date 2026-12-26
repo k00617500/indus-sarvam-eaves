@@ -115,7 +115,7 @@ export default function Landing() {
       </View>
       <View style={{ flex: wide ? 1 : undefined, gap: 8 }}>
         <T kind="heading">Yours stays yours</T>
-        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam and Google Gemini. Community posts are public. Street maps come from OpenFreeMap and OpenStreetMap.</T>
+        <T>Progress is kept on your device. Built-in phrases and practice work without any account. Online speech, scans and translation use Sarvam. Community posts are public. Street maps come from OpenFreeMap and OpenStreetMap.</T>
       </View>
     </View>
     <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderColor: c.line, paddingTop: 16 }}>
