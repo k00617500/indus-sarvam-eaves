@@ -1,6 +1,6 @@
 import { usePathname } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { Platform, Pressable, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { SCENE_IDS, SCENES, type Scene } from '../../src/content/phrases'
 import { draws, follow, shows, SIGNS, type Glimpse, type Sign } from '../../src/core/signPhrases'
@@ -99,8 +99,12 @@ export default function Signs() {
   const save = (what: string) => app.update(d => d.signs.includes(what) ? {} : { signs: [...d.signs, what] })
   const check = useCheck(id, sign, () => { save(id); setRight(true); setCheer(n => n + 1); if (app.data.sound) play('right') })
 
+  /** The demo comes into view when something further down is tapped. */
+  const stand = useRef<ComponentRef<typeof View>>(null)
+  const show = () => { if (Platform.OS === 'web') (stand.current as unknown as HTMLElement | null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }) }
+
   const fresh = () => { check.reset(); setRight(false) }
-  const pick = (to: string) => { fresh(); if (sign) return setSignId(to); setSingle(to); setWord(''); setAt(0) }
+  const pick = (to: string) => { fresh(); show(); if (sign) return setSignId(to); setSingle(to); setWord(''); setAt(0) }
   const next = () => {
     fresh()
     if (spelling) return setAt(i => i + 1)
@@ -143,7 +147,7 @@ export default function Signs() {
       : <Field label="Spell a word or your name" value={word} maxLength={16} autoCorrect={false} onChangeText={w => { setWord(w); setAt(0); fresh() }} />}
     {spelling && <Row>{[...spelled].map((l, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Letter ${i + 1}, ${l}`} accessibilityState={{ selected: i === at }} onPress={() => { setAt(i); fresh() }}
       style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: i === at ? c.ink : i < at ? c.tint : c.card }}><T kind="strong" color={i === at ? c.bg : i < at ? c.accent : c.ink}>{l}</T></Pressable>)}</Row>}
-    <View style={{ flexDirection: 'row', gap: narrow ? 10 : 28, alignItems: 'stretch' }}>
+    <View ref={stand} style={{ flexDirection: 'row', gap: narrow ? 10 : 28, alignItems: 'stretch' }}>
       <Card style={panel}>
         <Row style={{ justifyContent: 'space-between', minHeight: 46, flexWrap: 'nowrap' }}><T kind={narrow && name.length > 1 ? 'heading' : 'title'} style={{ flexShrink: 1 }}>{name}</T>{narrow ? !done && <IconButton icon="arrow-right" label="Next" onPress={next} /> : <Button kind={right ? 'primary' : undefined} icon="arrow-right" label="Next" disabled={done} onPress={next} />}</Row>
         <Demo sign={sign} letter={letter} width={inner} height={stage} mirror={live} tight={narrow} />

@@ -55,20 +55,37 @@ void main(){
   gl_FragColor=vec4(clamp(c,0.,1.)*cover,cover);
 }`
 
-interface Painter { gl: WebGLRenderingContext; canvas: HTMLCanvasElement; at: (name: string) => WebGLUniformLocation | null }
+interface Painter { gl: WebGLRenderingContext; canvas: HTMLCanvasElement; ready: boolean; at: (name: string) => WebGLUniformLocation | null }
 let painter: Painter | null | undefined
+const waiting = new Set<() => void>()
 function begin(): Painter | null {
   const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, preserveDrawingBuffer: false })
   if (!gl) return null
   const program = gl.createProgram()!
   for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) { const s = gl.createShader(kind)!; gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s) }
+  // Preparing the picture program can take over a second. It is done beside the page, so nothing freezes meanwhile.
+  const beside = gl.getExtension('KHR_parallel_shader_compile')
   gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null
+  const known = new Map<string, WebGLUniformLocation | null>()
+  const made: Painter = { gl, canvas, ready: false, at: name => { if (!known.has(name)) known.set(name, gl.getUniformLocation(program, name)); return known.get(name)! } }
+  const look = () => {
+    if (beside && !gl.isContextLost() && !gl.getProgramParameter(program, beside.COMPLETION_STATUS_KHR)) return void setTimeout(look, 30)
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) { setUp(gl, program); made.ready = true } else if (painter === made) painter = null
+    const all = [...waiting]; waiting.clear(); all.forEach(tell => tell())
+  }
+  setTimeout(look, 0)
+  return made
+}
+function setUp(gl: WebGLRenderingContext, program: WebGLProgram) {
   gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
   const spot = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(spot); gl.vertexAttribPointer(spot, 2, gl.FLOAT, false, 0, 0)
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  const known = new Map<string, WebGLUniformLocation | null>()
-  return { gl, canvas, at: name => { if (!known.has(name)) known.set(name, gl.getUniformLocation(program, name)); return known.get(name)! } }
+}
+/** Calls back once when the painter is ready, or has turned out not to work here. */
+export function whenReady(tell: () => void): () => void {
+  if (!canPaint() || painter!.ready) { tell(); return () => {} }
+  waiting.add(tell)
+  return () => { waiting.delete(tell) }
 }
 /** False when this browser cannot paint in 3D. */
 export function canPaint(): boolean {
@@ -79,7 +96,7 @@ export function canPaint(): boolean {
 /** Paints the hands into a canvas on the page. The farther hand goes first. */
 export function paintHands(target: HTMLCanvasElement, hands: readonly Drawn[], width: number, height: number, sharp: number) {
   const out = target.getContext('2d')
-  if (!canPaint() || !out) return
+  if (!canPaint() || !painter!.ready || !out) return
   const { gl, canvas, at } = painter!, w = Math.max(1, Math.round(width * sharp)), h = Math.max(1, Math.round(height * sharp))
   if (target.width !== w || target.height !== h) { target.width = w; target.height = h }
   if (canvas.width < w || canvas.height < h) { canvas.width = Math.max(w, canvas.width); canvas.height = Math.max(h, canvas.height) }
