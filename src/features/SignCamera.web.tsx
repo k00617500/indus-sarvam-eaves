@@ -21,7 +21,7 @@ export function SignCamera({ onHands, onClose, box }: SignProps) {
   useEffect(() => {
     let gone = false, stream: MediaStream | undefined, hands: Hands | undefined, frame = 0
     const start = async () => {
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } } }) } catch (e) {
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } }) } catch (e) {
         return setError((e as DOMException).name === 'NotAllowedError' ? 'Camera access was blocked. Allow it in your browser’s site settings.' : 'No camera is available on this device.')
       }
       if (gone) return stream.getTracks().forEach(t => t.stop())
@@ -48,6 +48,8 @@ export function SignCamera({ onHands, onClose, box }: SignProps) {
           g.lineWidth = cv.width / 420; g.lineCap = 'round'; g.strokeStyle = '#ffffff70'; g.beginPath()
           for (const [a, b] of BONES) { g.moveTo(found[a]!.x * cv.width, found[a]!.y * cv.height); g.lineTo(found[b]!.x * cv.width, found[b]!.y * cv.height) }
           g.stroke()
+          g.fillStyle='#dbff57'
+          for(const i of [4,8,12,16,20]) { g.beginPath(); g.arc(found[i]!.x*cv.width,found[i]!.y*cv.height,cv.width/165,0,Math.PI*2); g.fill() }
         }
         const aspect = v.videoWidth / v.videoHeight
         tell.current(result.landmarks.map(found => ({ at, hand: shapeOf(found, aspect), x: found[0]!.x * aspect, y: found[0]!.y, size: Math.max(...found.map(q => Math.hypot((q.x - found[0]!.x) * aspect, q.y - found[0]!.y))) || 1 })), at)
@@ -60,10 +62,10 @@ export function SignCamera({ onHands, onClose, box }: SignProps) {
     document.addEventListener('visibilitychange', hidden)
     return () => { gone = true; document.removeEventListener('visibilitychange', hidden); cancelAnimationFrame(frame); stream?.getTracks().forEach(t => t.stop()) }
   }, [])
-  const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' } as const
+  const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', transform: 'scaleX(-1)' } as const
   const wait = error || state === 'on' ? '' : state === 'camera' ? 'Waiting for the camera…' : 'Loading the hand tracker, about 20 MB the first time…'
   return <View style={{ gap: 12 }}>
-    {(!error || box) && <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#000', ...(box ?? { aspectRatio: '4 / 3' }) }}>
+    {(!error || box) && <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#000', width:'100%',aspectRatio:'4 / 3',maxHeight:'70vh' }}>
       {!error && <video ref={video} muted playsInline aria-label="Camera, shown like a mirror" style={fill} />}
       {!error && <canvas ref={layer} aria-hidden style={fill} />}
       {box && <div style={{ position: 'absolute', top: 6, right: 6 }}><IconButton icon="x" label="Close camera" onPress={onClose} /></div>}

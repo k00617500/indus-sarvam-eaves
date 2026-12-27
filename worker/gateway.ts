@@ -207,9 +207,11 @@ async function readPage(input: string, key: string, layout = false) {
     if (status === 'completed' || status === 'partially_completed') break
     if (['failed', 'rejected'].includes(status) || Date.now() > until) throw new Error('document ' + status)
   }
-  const out = await ask(id + '/results') as { documents: { language?: string; pages: { blocks: { text?: string; reading_order: number }[] }[] }[] }
+  const out = await ask(id + '/results') as { documents: { language?: string; pages: { rotation_cw?: number; blocks: { bbox_norm?: number[]; text?: string; reading_order: number }[] }[] }[] }
   const text = out.documents.flatMap(d => d.pages.flatMap(p => [...p.blocks].sort((a, b) => a.reading_order - b.reading_order).map(b => layout ? (b.text ?? '').trim() : (b.text ?? '').replace(/<\/t[dh]>/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]*>/g, '').replace(/[ \t]{2,}/g, ' ').trim()))).filter(Boolean).join('\n')
-  return { text: layout ? text : text.slice(0, 1000), language: out.documents[0]?.language ?? 'und', clear: !!text }
+  const page = out.documents[0]?.pages[0]
+  const blocks = layout && page && !page.rotation_cw ? page.blocks.filter(b=>b.text?.trim()).map(b=>({text:b.text!.trim(),box:b.bbox_norm})) : undefined
+  return { blocks, text: layout ? text : text.slice(0, 1000), language: out.documents[0]?.language ?? 'und', clear: !!text }
 }
 
 export async function handle(request: Request, take: (visitor: string, units?: number) =>Promise<'ok'|'day'|'minute'>) {
@@ -223,7 +225,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
-  const key = path === '/convert' ? keyFor('/document') : path === '/examples' ? process.env.GEMINI_KEY : path === '/lesson' ? process.env.GEMINI_KEY || keyFor('/assist') : keyFor(path)
+  const key = path === '/convert' ? keyFor('/document') : (path === '/examples' || path === '/episode') ? process.env.GEMINI_KEY : path === '/lesson' ? process.env.GEMINI_KEY || keyFor('/assist') : keyFor(path)
   if (!key) return fail(503, 'configuration')
   const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
@@ -235,7 +237,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     else {
       data = await request.json() as Record<string, string>
       if (['input', 'from', 'to', 'sample', 'pass', 'voice'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
-      if (path === '/convert' || path === '/examples') {
+      if (path === '/convert' || (path === '/examples' || path === '/episode')) {
         if (allowedTask(path, data)) task = { path, body: data }
       } else if (path === '/lesson') {
         topic = topicFor(data.to, data.input)
@@ -275,7 +277,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
       return Response.json(out, { headers })
     }
     if (path === '/convert' && data.mode === 'Parse') return Response.json(await readPage(data.input!, key, true), { headers })
-    if (path === '/convert' || path === '/examples') return Response.json(await processText(path, data), { headers })
+    if (path === '/convert' || (path === '/examples' || path === '/episode')) return Response.json(await processText(path, data), { headers })
     if (path === '/enrol') {
       const bytes = new Uint8Array(Buffer.from(data.sample!, 'base64'))
       const { transcript } = await saaras({ bytes, type: 'audio/wav', lang: 'en', parts: [bytes] }, key)

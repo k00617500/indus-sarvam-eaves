@@ -1,3 +1,4 @@
+import { homeCode } from '../content/episodes'
 import { useEffect, useRef, useState } from 'react'
 import { PHRASES, SCENES, type Scene } from '../content/phrases'
 import { curriculum, meaningFor } from '../core/curriculum'
@@ -27,7 +28,7 @@ export function LevelPractice({ scene, list }: { scene: Scene; list?: boolean })
     wait(true); tell('')
     abort.current = new AbortController()
     try {
-      const { lines } = await examples(app.lang, level, scene, abort.current.signal)
+      const { lines } = await examples(app.lang, level, scene, abort.current.signal, homeCode(app.data.profile.native, app.lang))
       setBatch(lines.map((line,i) => ({ ...line, id: 'example-' + scene + '-' + level + '-' + round + '-' + i + '-' + line.native.slice(0,36) })))
       setAt(0); mark(''); setAnswer('')
     } catch (e) { if (!abort.current.signal.aborted) tell((e as Error).message) }

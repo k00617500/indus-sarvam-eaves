@@ -1,4 +1,4 @@
-import { curriculum } from '../core/curriculum'
+import { curriculum, meaningFor } from '../core/curriculum'
 import { Tabs as LevelTabs } from '../design/ui'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Pressable, TextInput, View } from 'react-native'
@@ -26,7 +26,7 @@ export interface Run { score: number; right: number; total: number; hearts: numb
 export function Play({ lang, level, quiz: fixed, title, onEnd, onQuit }: { lang: Lang; level: number; /** Set questions, in place of random ones for the level. */ quiz?: Question[]; title?: string; onEnd: (r: Run) => void; onQuit: () => void }) {
   const c = useTheme()
   const app = useApp()
-  const [quiz] = useState<Question[]>(() => fixed ?? makeLevel(lang, level, Math.random, app.data.book, curriculum(app.data, lang, level).focus))
+  const [quiz] = useState<Question[]>(() => fixed ?? makeLevel(lang, level, Math.random, app.data.book, curriculum(app.data, lang, level).focus, meaningFor(app.data,lang)))
   const [at, setAt] = useState(0)
   const [hearts, setHearts] = useState(HEARTS)
   const [run, setRun] = useState({ score: 0, right: 0, row: 0, best: 0 })

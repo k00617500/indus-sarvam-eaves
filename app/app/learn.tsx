@@ -1,3 +1,4 @@
+import { Playbooks } from '../../src/features/Playbooks'
 import { LevelPractice } from '../../src/features/LevelPractice'
 import { Creature } from '../../src/features/Creature'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -79,6 +80,7 @@ export default function Learn() {
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
     <Screen width={1080} title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
+      <Playbooks key={app.lang + app.data.profile.native} />
       <Columns sideFirst side={<>
       {missing.length > 0 ? <Card>
         <T kind="heading">{busy ? 'Preparing ' : ''}{LANGUAGES[lang]} · {SCENES[scene]}</T>

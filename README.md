@@ -60,7 +60,7 @@ You can look up how to ask a question. What happens when someone answers? Eaves 
 
 Tap **Open Eaves**, then **I am new here**. Type **0000**, choose your own four-digit PIN, then type it once more. The keyboard works too. Return in the same browser or installation with your new PIN. There is no email reset. Save a CSV in **Profile → Your data** before clearing browser storage.
 
-For a short walkthrough, choose Hindi, open Translate and try “Could you tell me when the next train leaves?” Listen to the result with **Hear**. Switch to Odia, open **Learn → Market and bargaining**, then try Match. Open **Signs → Phrases** for animated practice.
+For a short walkthrough, choose Hindi, open Translate and try “Could you tell me when the next train leaves?” Listen to the result with **Hear**. Switch to Odia, open **Learn → Market and bargaining**, then try Match. Open **Signs → American Sign Language → Phrases** for animated practice.
 
 Use Node 24 for local development. Run `npm run typecheck` and `npm test` to verify the client and gateway.
 
@@ -106,14 +106,15 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 
 | | On your device | Online, through the gateway |
 |---|---|---|
-| **[Convert](https://eaves-main.vercel.app/app/convert)** | Upload or scan up to 25 MB. Choose PDF, PNG, JPG, HTML or DOCX and download. | Open Document tools for Parse, Extract, Split, Classify or Translate. Sarvam reads scanned pages and Gemini processes text. Editable exports reflow content. |
+| **[Convert](https://eaves-main.vercel.app/app/convert)** | Upload or scan one file up to 25 MB. Preview the source, confirm its main language and optionally translate all pages. Choose PDF, PNG, JPG, HTML or DOCX and download. | Open Document tools for Parse, Extract, Split, Classify or Translate. Sarvam reads scanned pages and Gemini processes text. Editable exports reflow content. |
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
 | **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
 | **Translate** | 42 built-in phrases, language detection as you type | Sarvam for Indian languages, Gemini for the rest. Tap **Fix it** and Eaves uses your version from then on |
 | **Voice** | Your answer about gender stays here. Your recording is kept here | Choose one of 37 Sarvam voices, or hear translations in your own (the recording is sent to make that voice) |
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
-| **Signs** | Animated ASL practice for 26 letters and 40 signs, with a web camera guide. Recognition is an estimate and cannot confirm every movement or expression. | |
+| **[Playbooks](https://eaves-main.vercel.app/app/learn)** | Practice → Audio lessons has 29 two-host topics, with transcripts generated for the language pair and level. | Episodes target seven minutes. Sarvam voices read supported languages on demand. |
+| **Signs** | [Indian Sign Language lessons](https://islrtc.nic.in/isl-dictionary/), a camera mirror, links to international dictionaries and animated ASL practice for 26 letters and 40 signs, with a web camera guide. Recognition is an estimate and cannot confirm every movement or expression. | |
 | **Challenges** | Daily five and 50 levels from Easy to Extreme | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
 | **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |
@@ -223,7 +224,7 @@ As of 26 December 2026.
 
 **Checked**
 
-- [x] Automated tests, a typecheck and the web build
+- [x] 181 automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
@@ -232,6 +233,8 @@ As of 26 December 2026.
 - [x] Live Friends search, connection, private edits and MP3 delivery between two temporary profiles, then profile removal
 - [x] Document AI and structured document operations with synthetic samples and live provider keys
 - [x] Instagram Story PNG downloaded and its QR code decoded
+- [x] On Vercel, all five Convert API operations, five file downloads and a PDF read back through Document AI
+- [x] Cebuano and Ilocano speech responses from the live gateway
 - [x] Public hosting on [Vercel](https://eaves-main.vercel.app)
 
 ## Languages

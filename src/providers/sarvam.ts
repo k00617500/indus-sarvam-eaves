@@ -112,7 +112,10 @@ export const decide = (transcript: string) => post<{ answers: Decision }>('/deci
 export const lesson = (to: string, input: string, signal?: AbortSignal) =>
   post<{ lines: Record<string, { native: string; roman: string }>; by: string; sure?: number }>('/lesson', { to, input }, signal)
 
-export const convert = (body: { mode: string; input: string; to?: string }, signal?: AbortSignal) =>
-  post<{ text: string }>('/convert', body, signal)
-export const examples = (to: string, level: number, topic: string, signal?: AbortSignal) =>
-  post<{ lines: { native: string; roman: string; meaning: string }[] }>('/examples', { to, level, topic }, signal)
+export const convert = (body: { mode: string; input: string; to?: string; from?:string }, signal?: AbortSignal) =>
+  post<{ text: string; blocks?:{text:string;box?:number[]}[] }>('/convert', body, signal)
+export const examples = (to: string, level: number, topic: string, signal?: AbortSignal, from?: string) =>
+  post<{ lines: { native: string; roman: string; meaning: string }[] }>('/examples', { to, level, topic, from }, signal)
+
+export const episode = (to:string,from:string,level:string,topic:string,signal:AbortSignal) =>
+  post<{turns:string[]}>('/episode',{to,from,level,topic},signal)

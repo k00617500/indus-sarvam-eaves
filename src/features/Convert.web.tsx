@@ -1,47 +1,57 @@
 import { useEffect, useRef, useState } from 'react'
-import { INDIAN } from '../core/places'
-import { Button, Card, Field, Note, Row, T, Tabs } from '../design/ui'
+import { DocumentPreview,mainLanguage,translatePages } from './DocumentPreview.web'
+import type { Region } from '../platform/documents.web'
+import { LANGUAGES } from '../core/places'
+import { Button, Card, Columns, Field, Note, Row, T, Tabs } from '../design/ui'
 import { convert } from '../providers/sarvam'
 import { useApp } from '../state'
 import { SarvamBrand } from './BuiltWith'
 import { output, parsePages } from '../platform/documents.web'
 
+const picker={width:'100%',fontSize:16,color:'white',background:'#303136',padding:14,borderRadius:14,border:'1px solid #58585f'}
 const modes = ['Parse', 'Extract', 'Split', 'Classify', 'Translate'] as const
 const formats = ['pdf', 'png', 'jpg', 'html', 'docx']
 export function Convert() {
   const { lang } = useApp()
   const [file, choose] = useState<File>()
   const [mode, setMode] = useState<typeof modes[number]>('Parse')
-  const [fields, setFields] = useState(''), [target, setTarget] = useState<string>(Object.hasOwn(INDIAN, lang) ? lang : 'hi-IN')
+  const [fields, setFields] = useState(''), [target, setTarget] = useState<string>(lang)
   const [result, show] = useState(''), [status, tell] = useState(''), [error, warn] = useState('')
   const [filename, rename] = useState('eaves.pdf')
   const input = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null)
   const active = useRef<AbortController | null>(null), cached = useRef<string[]>([])
   useEffect(() => () => active.current?.abort(), [])
   const busy = !!status, split = mode === 'Split', structured = mode === 'Extract' || mode === 'Classify'
+  const [source,detect]=useState('')
+  const layout=useRef<Region[][]>([]), translated=useRef<Region[][]>([])
   const clear = () => { show(''); warn('') }
   const [tools, expand] = useState(false)
-  const [percent, progress] = useState(0)
+
   const select = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
-    if (!f) return
+    if (!f || active.current) return
     clear(); choose(undefined); cached.current = []
     if (!f.size || f.size > 25 * 1024 * 1024) return warn('Choose a non-empty file up to 25 MB.')
     if (!/\.(docx|html?|jpe?g|png|pdf)$/i.test(f.name)) return warn('Use a PDF, PNG, JPG, HTML or DOCX file.')
     const job = new AbortController()
-    active.current = job; tell('Preparing file…'); progress(0)
+    active.current = job; tell('Preparing file…')
     try {
-      for (let offset=0; offset<f.size; offset+=524288) {
-        await f.slice(offset,offset+524288).arrayBuffer()
-        job.signal.throwIfAborted()
-        progress(Math.min(100,Math.round(100*(offset+524288)/f.size)))
-      }
-      await new Promise(r=>setTimeout(r,300))
+      layout.current=[]
+      translated.current=[]
+      detect('')
+      const pages=await parsePages(f,job.signal,tell,layout.current)
       job.signal.throwIfAborted()
+      if(!layout.current.length)layout.current=pages.map(page=>page.split('\n').map(text=>({text})))
+      cached.current=pages
+      tell('Detecting language…')
+      const code=await mainLanguage(pages)
+      job.signal.throwIfAborted()
+      detect(code)
+      setTarget(code===lang?(lang==='en'?'hi-IN':'en'):lang)
       choose(f); rename(f.name.replace(/\.[^.]+$/, '') + '-eaves.pdf')
       setMode('Parse'); expand(false); setFields('')
-    } catch { if (!job.signal.aborted) warn('Could not open the file.') }
+    } catch(e) { if (!job.signal.aborted) warn(e instanceof Error?e.message:'Could not open the file.') }
     finally { active.current=null; tell('') }
   }
   async function run(download = false) {
@@ -58,7 +68,8 @@ export function Convert() {
           signal.throwIfAborted(); cached.current = pages; content = pages.join('\n\n')
           if (!content.trim()) throw Error('No text found. Try a clearer scan.')
         }
-        const b = await output(file, ext!, content, split ? JSON.parse(result).starts : undefined)
+        const same=file.name.toLowerCase().endsWith('.'+ext)
+        const b = !result && same ? file : await output(file, ext!, content, split ? JSON.parse(result).starts : undefined,mode==='Translate'&&result?translated.current:undefined)
         signal.throwIfAborted()
         const a = document.createElement('a')
         a.href = URL.createObjectURL(b); a.download = b.type === 'application/zip' ? filename.replace(/\.[^.]+$/, '') + '.zip' : filename
@@ -76,15 +87,9 @@ export function Convert() {
       tell('Processing…')
       let answer = text
       if (mode === 'Translate') {
-        const parts: string[] = []
-        for (const page of pages) {
-          const chars = Array.from(page)
-          for (let i=0; i<chars.length; i+=4200) {
-            signal.throwIfAborted()
-            parts.push((await convert({ mode, input: chars.slice(i,i+4200).join(''), to: target },signal)).text)
-          }
-        }
-        answer = parts.join('\n')
+        if(!source || source===target)throw Error('Choose two different languages.')
+        translated.current=await translatePages(layout.current,source,target,signal,tell)
+        answer=translated.current.map(page=>page.map(r=>r.translated).join('\n')).join('\n\n')
       } else if (mode !== 'Parse') {
         const input = split ? pages.map((v,i) => '[Page '+(i+1)+']\n'+v.slice(0,Math.floor(55000/pages.length))).join('\n') : text
         if (input.length > 60000) throw Error('This document has too much text. Split it into smaller PDFs first.')
@@ -99,11 +104,12 @@ export function Convert() {
   return <>
     {busy ? <Card>
       <T>{status}</T>
-      <progress aria-label={status} style={{width:'100%',accentColor:'#dfff50'}} max={100} value={!file?percent:undefined} />
+      <progress aria-label={status} style={{width:'100%',accentColor:'#dfff50'}} max={100} value={undefined} />
       <Button label="Cancel" onPress={()=>active.current?.abort()} />
     </Card> : !file ? <Card>
       <T kind="heading">Choose a file</T>
       <T kind="small">PDF, PNG, JPG, HTML or DOCX · 25 MB maximum</T>
+      <T kind="small">One file at a time. Scans and PDF pages use online text recognition.</T>
       <input hidden ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.html,.htm" onChange={select} />
       <input hidden ref={camera} type="file" capture="environment" accept="image/jpeg,image/png" onChange={select} />
       <Row>
@@ -112,6 +118,24 @@ export function Convert() {
       </Row>
 
     </Card> : <>
+      <Columns side={<>
+      <Card>
+        <T kind="heading">Document language</T>
+        <select aria-label="Document language" value={source} onChange={e=>{clear();detect(e.target.value)}} style={picker}>
+          <option value="">Choose the main language</option>
+          {Object.entries(LANGUAGES).map(([code,name])=><option key={code} value={code}>{name}</option>)}
+        </select>
+        <T>Translate the whole document?</T>
+        <Row><Button label="Keep original" selected={mode!=='Translate'&&!result} onPress={()=>{clear();setMode('Parse');expand(false);rename(filename.replace(/\.json$/,'.pdf'))}} />
+          <Button label="Translate" icon="globe" selected={mode==='Translate'} onPress={()=>{clear();setMode('Translate');expand(false);rename(filename.replace(/\.json$/,'.pdf'))}} /></Row>
+        {mode==='Translate' && <>
+          <select aria-label="Translate into" style={picker} value={target} onChange={e=>{clear();setTarget(e.target.value)}}>
+            {Object.entries(LANGUAGES).map(([code,name])=><option disabled={source===code} key={code} value={code}>{name}</option>)}
+          </select>
+          <Button label="Translate all pages" disabled={!source||target===source} kind="primary" onPress={()=>void run()} />
+          <T kind="small">Only the main language is translated. Check spacing in the saved copy.</T>
+        </>}
+      </Card>
       {(!split || result) && <Card>
         <T kind="heading">Save as</T>
         {!split && <>
@@ -120,7 +144,7 @@ export function Convert() {
         </>}
         <Button label={split?'Download PDFs as ZIP':'Download'} icon="download" kind="primary" onPress={()=>void run(true)} />
       </Card>}
-      <Row><Button label="Choose another file" icon="upload" onPress={()=>{clear();choose(undefined);setMode('Parse');cached.current=[]}} />
+      <Row>
       <Button label="Document tools" icon="file-text" selected={tools} onPress={()=>{expand(!tools);clear();setMode('Parse');rename(filename.replace(/\.json$/,'.pdf'))}} /></Row>
       {tools && <Card>
         <Tabs label="Document tools" options={modes.map((v,i)=>[v,v,(['file-text','list','scissors','tag','globe'] as const)[i]] as const)} value={mode} onChange={m => {
@@ -128,14 +152,20 @@ export function Convert() {
     }} />
 
       <T kind="heading">{mode}</T>
-      <T>{({ Parse:'Read text and tables in page order.', Extract:'Name the fields you want in the JSON result.', Split:'Separate a combined PDF into individual documents.', Classify:'Choose which category fits this document.', Translate:'Translate the text into an Indian language.' })[mode]}</T>
+      <T>{({ Parse:'Read text and tables in page order.', Extract:'Name the fields you want in the JSON result.', Split:'Separate a combined PDF into individual documents.', Classify:'Choose which category fits this document.', Translate:'Choose the target language above.' })[mode]}</T>
 
         {structured && <Field editable={!busy} label={mode==='Extract'?'Fields':'Categories'} placeholder={mode==='Extract'?'Invoice number, total':'Invoice, receipt, letter'} maxLength={300} value={fields} onChangeText={v=>{clear();setFields(v)}} />}
-      {mode==='Translate' && <Row>{Object.entries({...INDIAN,'ur-IN':'Urdu'}).map(([code,name])=><Button key={code} label={name} disabled={busy} selected={code===target} onPress={()=>{clear();setTarget(code)}} />)}</Row>}
 
-        <Button label={mode} kind="primary" onPress={()=>void run()} />
+        {mode!=='Translate' && <Button label={mode} kind="primary" onPress={()=>void run()} />}
         {!!result && <pre style={{color:'white',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:320,overflow:'auto'}}>{result}</pre>}
       </Card>}
+      {mode==='Translate' && !!result && !tools && <Card><T kind="heading">Translation</T><pre style={{color:'white',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto'}}>{result}</pre></Card>}
+      </>}>
+        <Card>
+          <DocumentPreview file={file} pages={cached.current} />
+          <Button label="Choose another file" icon="upload" onPress={()=>{clear();choose(undefined);setMode('Parse');cached.current=[];layout.current=[];translated.current=[]}} />
+        </Card>
+      </Columns>
     </>}
     <Note bad text={error} />
     <SarvamBrand />

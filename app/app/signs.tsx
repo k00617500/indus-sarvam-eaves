@@ -2,7 +2,7 @@ import { curriculum } from '../../src/core/curriculum'
 import { Tabs } from '../../src/design/Tabs'
 import { usePathname } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
-import { Platform, Pressable, View } from 'react-native'
+import { Linking, Platform, Pressable, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { SCENE_IDS, SCENES, type Scene } from '../../src/content/phrases'
 import { draws, follow, shows, SIGNS, type Glimpse, type Sign } from '../../src/core/signPhrases'
@@ -134,7 +134,7 @@ export default function Signs() {
   const all = sign ? SIGNS.map(s => 'p:' + s.id) : [...ALPHABET], finished = all.filter(x => saved.includes(x) || saved.includes(own(x))).length
   // Two panels side by side on every screen, so the sign and your own hands are seen together.
   const narrow = content < 700, half = (Math.min(1080, content - (content >= 680 && !short ? 72 : 36)) - (narrow ? 10 : 28)) / 2, inner = Math.floor(half - (narrow ? 20 : 42)), stage = narrow ? Math.round(Math.min(280, inner * 1.55)) : 330
-  const panel = { flex: 1, minWidth: 0, ...(narrow ? { padding: 10, gap: 10 } : { minHeight: 500 }) } as const
+  const panel = { flex: live && narrow ? undefined : 1, minWidth: 0, ...(narrow ? { padding: 10, gap: 10 } : { minHeight: 500 }) } as const
   const each = `${100 / (sign ? content >= 900 ? 5 : content >= 600 ? 4 : 2 : content >= 900 ? 13 : content >= 600 ? 9 : 5)}%` as const
   const tile = (key: string, label: string, art: React.ReactNode, on: boolean, tall: number, press: () => void) => {
     const seen = saved.includes(key), self = saved.includes(own(key))
@@ -152,7 +152,32 @@ export default function Signs() {
     </View>
     {sign && <T kind="small">The camera checks {/^x+$/.test(sign.look.from) ? 'your movement' : 'your fingers and movement'}, not where you touch or your face.</T>}
   </>
-  return <Screen width={1080} title="Signs" lead={narrow ? undefined : 'American Sign Language, from letters to emergencies. Watch it, then make it.'}>
+  const [library, change] = useState<'isl'|'asl'|'more'>('isl')
+  const [clip, pickClip] = useState('')
+  const [count, detected] = useState(0)
+  const sources = [['British Sign Language','https://www.signbsl.com/'],['Auslan','https://auslan.org.au/'],['New Zealand Sign Language','https://www.nzsl.nz/'],['Spread the Sign · World dictionaries','https://www.spreadthesign.com/']]
+  return <Screen width={1200} title="Signs">
+    <Tabs label="Sign language" open={library} tabs={[['isl','Indian Sign Language'],['asl','American Sign Language'],['more','More languages']] as const} onOpen={v=>{setLive(false); change(v);pickClip('');detected(0)}} />
+    {library!=='asl' ? <>
+      <Card>
+        {library==='isl' ? <>
+          <T kind="heading">Indian Sign Language</T>
+          <T>Watch a lesson, then try it in the mirror.</T>
+          <Row>{[['Greetings','U66xltPxeGw'],['Number story','sNW9dXNy2vU']].map(([name,id])=><Button key={id} icon="play" label={name!} selected={clip===id} onPress={()=>Platform.OS==='web'?pickClip(id!):void Linking.openURL('https://www.youtube.com/watch?v='+id)} />)}</Row>
+          {!!clip && Platform.OS==='web' && <>
+            <iframe title="ISL lesson" width="100%" style={{border:0,aspectRatio:'16/9',maxHeight:'45vh',borderRadius:14}} src={'https://www.youtube-nocookie.com/embed/'+clip} allowFullScreen />
+            <Button label="Open on YouTube" onPress={()=>void Linking.openURL('https://www.youtube.com/watch?v='+clip)} />
+          </>}
+          <Button label="ISL dictionary" icon="book" onPress={()=>void Linking.openURL('https://islrtc.nic.in/isl-dictionary/')} />
+          <T kind="small">ISLRTC · Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India</T>
+        </> : sources.map(([name,url])=><Button key={name} label={name!} icon="book" onPress={()=>void Linking.openURL(url!)} />)}
+      </Card>
+      {signCamera && <Card>
+        <T kind="heading">Practice mirror</T>
+        {live ? <><SignCamera onClose={()=>setLive(false)} onHands={hands=>detected(hands.length)} /><T>{count===0?'Show your hands':count===1?'One hand visible':'Both hands visible'}</T></> : <Button label="Use the camera" kind="primary" icon="camera" onPress={()=>setLive(true)} />}
+        <T kind="small">The mirror traces your hands on this device. Only the ASL exercises score signs.</T>
+      </Card>}
+    </> : <>
     {!hand ? <Card tone="aqua"><T kind="heading">Which hand are you comfortable practising with?</T><T kind="small">The demo and the camera check follow your choice.</T>
       <Row><Button kind="primary" label="Right hand" onPress={() => choose('right')} /><Button kind="primary" label="Left hand" onPress={() => choose('left')} /></Row></Card>
       : <Row><T kind="small">Practising with your {hand} hand.</T><Button kind="plain" icon="repeat" label={`Use my ${lefty ? 'right' : 'left'} hand`} onPress={() => choose(lefty ? 'right' : 'left')} /></Row>}
@@ -162,7 +187,7 @@ export default function Signs() {
       : <Field label="Spell a word or your name" value={word} maxLength={16} autoCorrect={false} onChangeText={w => { setWord(w); setAt(0); fresh() }} />}
     {spelling && <Row>{[...spelled].map((l, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Letter ${i + 1}, ${l}`} accessibilityState={{ selected: i === at }} onPress={() => { setAt(i); fresh() }}
       style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: i === at ? c.ink : i < at ? c.tint : c.card }}><T kind="strong" color={i === at ? c.bg : i < at ? c.accent : c.ink}>{l}</T></Pressable>)}</Row>}
-    <View ref={stand} style={{ flexDirection: 'row', gap: narrow ? 10 : 28, alignItems: 'stretch' }}>
+    <View ref={stand} style={{ flexDirection: narrow && live ? 'column' : 'row', gap: narrow ? 10 : 28, alignItems: 'stretch' }}>
       <Card style={panel}>
         <Row style={{ justifyContent: 'space-between', minHeight: 46, flexWrap: 'nowrap' }}><T kind={narrow && name.length > 1 ? 'heading' : 'title'} style={{ flexShrink: 1 }}>{name}</T>{narrow ? !done && <IconButton icon="arrow-right" label="Next" onPress={next} /> : <Button kind={right ? 'primary' : undefined} icon="arrow-right" label="Next" disabled={done} onPress={next} />}</Row>
         <Demo sign={sign} letter={letter} width={inner} height={stage} mirror={live !== lefty} tight={narrow} />
@@ -174,7 +199,7 @@ export default function Signs() {
           <Creature id={app.data.profile.animal || 'myna'} size={narrow ? 110 : 180} call={cheer} />
           <T center>You reached the end of {spelled}.</T><Button icon="rotate-ccw" label="Spell it again" onPress={() => { setAt(0); fresh() }} />
         </View> : <>
-          {live ? <SignCamera box={{ width: inner, height: stage }} onHands={check.look} onClose={() => { setLive(false); fresh() }} />
+          {live ? <SignCamera box={{ width: inner, height: narrow ? 260 : Math.max(stage,inner*.75) }} onHands={check.look} onClose={() => { setLive(false); fresh() }} />
             : <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 }}>
               <Creature id={app.data.profile.animal || 'myna'} size={narrow ? 104 : 170} call={cheer} />
               {right ? <T center color={c.muted}>You practised {name}.</T> : !narrow && camera}
@@ -196,6 +221,6 @@ export default function Signs() {
           : [...ALPHABET].map(l => tile(l, l, <HandShape letter={l === 'J' ? 'I' : l === 'Z' ? 'D' : l} size={64} />, !spelling && l === single, 108, () => pick(l)))}
       </View>
     </Card>
-    <T kind="small">Letter shapes and the letter checker come from ASLNow!, landmarks of volunteers’ hands (MIT licence). Signs were drawn for Eaves from the descriptions at Lifeprint, ASL University and other ASL references. Signs vary by region, and no Deaf signer has reviewed this page. Indian Sign Language is a different language and is not here yet.</T>
+    <T kind="small">Letter shapes and the letter checker come from ASLNow!, landmarks of volunteers’ hands (MIT licence). Signs were drawn for Eaves from the descriptions at Lifeprint, ASL University and other ASL references. Signs vary by region, and no Deaf signer has reviewed this page. </T></>}
   </Screen>
 }

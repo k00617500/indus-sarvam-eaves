@@ -28,8 +28,8 @@ const mix = <X,>(list: readonly X[], random: () => number) => list.map(v => [ran
 export const plain = (s: string) => s.replace(/[đĐ]/g, 'd').normalize('NFD').replace(/(?<=\p{Script=Latin})\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
 
 /** `book` holds the lessons this device made online, by "language:phrase". */
-export function makeLevel(lang: Lang, level: number, random: () => number = Math.random, book: Record<string, Said> = {}, focus: string[] = []): Question[] {
-  const pack: Partial<Record<string, Said>> = PACKS[lang] ?? Object.fromEntries(PHRASES.flatMap(p => { const line = book[`${lang}:${p.id}`]; return line ? [[p.id, line]] : [] })), all = PHRASES.filter(p => pack[p.id])
+export function makeLevel(lang: Lang, level: number, random: () => number = Math.random, book: Record<string, Said> = {}, focus: string[] = [], meaning?: (phrase: Phrase)=>string): Question[] {
+  const pack: Partial<Record<string, Said>> = PACKS[lang] ?? Object.fromEntries(PHRASES.flatMap(p => { const line = book[`${lang}:${p.id}`]; return line ? [[p.id, line]] : [] })), all = PHRASES.filter(p => pack[p.id]).map(p=>meaning ? {...p,en:meaning(p)} : p)
   if (all.length < 5) return []
   // Later levels in a tier reach further into the phrase list.
   const reach = all.slice(0, Math.max(8, Math.ceil(all.length * Math.min(1, .35 + level * .035)))), kinds: readonly Kind[] = TIERS[tierOf(level)]!.kinds

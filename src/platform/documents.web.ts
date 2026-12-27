@@ -12,7 +12,7 @@ function sheet(w: number, h: number) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h)
   return ctx
 }
-async function* render(file: File) {
+export async function* render(file: File) {
   if (/\.pdf$/i.test(file.name)) {
     const win = window as Window & { eavesPDF?: typeof PDF }
     if (!win.eavesPDF) await new Promise<void>((ok, fail) => {
@@ -48,7 +48,7 @@ export async function readText(file: File) {
     const bytes = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: f => f.name === name && f.originalSize < 32000000 })[name]
     if (!bytes) throw Error('Cannot read this DOCX.')
     const doc = new DOMParser().parseFromString(strFromU8(bytes), 'application/xml')
-    return Array.from(doc.getElementsByTagNameNS('*','p'), p => p.textContent).join('\n')
+    return Array.from(doc.getElementsByTagNameNS('*','t'), p => p.textContent).join('\n')
   }
   if (/\.html?$/i.test(file.name)) {
     const template = document.createElement('template')
@@ -59,7 +59,7 @@ export async function readText(file: File) {
   return null
 }
 
-export async function parsePages(file: File, signal: AbortSignal, progress: (v: string) => void) {
+export async function parsePages(file: File, signal: AbortSignal, progress: (v: string) => void, layout: Region[][] = []) {
   const text = await readText(file)
   if (text !== null) return [text]
   const pages: string[] = []
@@ -72,7 +72,9 @@ export async function parsePages(file: File, signal: AbortSignal, progress: (v: 
       if (input.length < 1890000) break
     }
     if (input.length >= 1890000) throw Error('This page is too dense. Try a smaller scan.')
-    pages.push((await convert({ mode: 'Parse', input }, signal)).text)
+    const response=await convert({ mode: 'Parse', input }, signal)
+    pages.push(response.text)
+    layout.push(response.blocks?.length ? response.blocks : [{text:response.text}])
     canvas.width = 0
   }
   return pages
@@ -104,7 +106,24 @@ function docx(text: string) {
   })
   return blob(data,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
 }
-export async function output(file: File, ext: string, result: string, starts?: number[]) {
+export async function output(file: File, ext: string, result: string, starts?: number[], layout?:Region[][]) {
+  if(ext==='docx' && layout && /\.docx$/i.test(file.name)){
+    let total=0
+    const data=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>{
+      total+=f.originalSize
+      if(total>80000000)throw Error('This document expands beyond 80 MB.')
+      return true
+    }})
+    const name='word/document.xml'
+    const doc=new DOMParser().parseFromString(strFromU8(data[name]!), 'application/xml')
+    Array.from(doc.getElementsByTagNameNS('*','t')).forEach((node,i)=>{
+      const block=layout?.[0]?.[i]
+      if(block?.translated)node.textContent=block.translated
+    })
+    data[name]=strToU8(new XMLSerializer().serializeToString(doc))
+    return blob(zipSync(data),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  }
+  if(/\.(docx|html?)$/i.test(file.name))layout=undefined
   const win = window as Window & { PDFLib?: typeof import('pdf-lib') }
   if (!win.PDFLib && (starts || ext === 'pdf')) await new Promise<void>((ok, fail) => {
     const tag = document.createElement('script')
@@ -132,7 +151,9 @@ export async function output(file: File, ext: string, result: string, starts?: n
       return new Blob(['<!doctype html><meta charset="utf-8"><title>Eaves</title><pre style="white-space:pre-wrap">'+xml(text)+'</pre>'], { type:'text/html' })
     }
     const pdf = ext === 'pdf' ? await win.PDFLib!.PDFDocument.create() : null
-    for await (const c of text ? typeset(text) : render(file)) {
+    let index=0
+    for await (const c of text && !layout ? typeset(text) : render(file)) {
+      if(layout)paint(c,layout[index++]!)
       const b = await image(c, ext === 'png' ? 'image/png' : 'image/jpeg')
       const bytes = new Uint8Array(await b.arrayBuffer())
       if (pdf) {
@@ -146,4 +167,35 @@ export async function output(file: File, ext: string, result: string, starts?: n
     if (Object.keys(zip).length === 1) return blob(Object.values(zip)[0]!, ext === 'png' ? 'image/png' : 'image/jpeg')
   }
   return blob(zipSync(zip, { level: 0 }), 'application/zip')
+}
+
+export type Region={text:string;box?:number[];translated?:string}
+function paint(canvas:HTMLCanvasElement,regions:Region[]){
+  const g=canvas.getContext('2d')!
+  for(const r of regions){
+    if(!r.translated||r.text===r.translated)continue
+    if(!r.box||r.box.length!==4)throw Error('No layout for this page. Choose DOCX or HTML.')
+    const [x,y,right,bottom]=r.box.map((n,i)=>Math.round(n*(i%2?canvas.height:canvas.width))) as [number,number,number,number]
+    const w=right-x,h=bottom-y
+    if(w<=0||h<=0)continue
+    const [a,b,c]=g.getImageData(Math.max(0,x-2),Math.max(0,y),1,1).data
+    g.save();g.beginPath();g.rect(x,y,w,h);g.clip()
+    g.fillStyle='rgb('+[a,b,c]+')';g.fillRect(x,y,w,h)
+    g.fillStyle=a!+b!+c!>370?'#111':'white'
+    let size=Math.min(72,h*.76), lines:string[]=[]
+    for(;size>=4;size*=.9){
+      g.font=size+'px sans-serif';lines=[]
+      for(const p of r.translated.replace(/<[^>]+>/g,' ').split('\n')){
+        let line=''
+        for(const word of p.split(/\s+/)){
+          if(line && g.measureText(line+' '+word).width>w){lines.push(line);line=''}
+          line+= (line?' ':'')+word
+        }
+        lines.push(line)
+      }
+      if(lines.length*size*1.25<=h)break
+    }
+    lines.forEach((line,i)=>g.fillText(line,x,y+(i+.8)*h/lines.length,w))
+    g.restore()
+  }
 }
