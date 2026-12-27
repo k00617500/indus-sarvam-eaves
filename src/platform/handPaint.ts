@@ -14,7 +14,7 @@ vec2 near(vec2 a,vec2 b){return a.x<b.x?a:b;}
 // Fingers meet each other with a soft fold and a web of skin, as on a real hand.
 vec2 finger(vec3 p,vec3 a,vec3 b,vec3 c,vec3 d,float r,vec2 palm){
   vec2 base=melt(bone(p,a,b,r*1.08,r*.90,.5,.7),palm,.045);
-  vec2 rest=melt(bone(p,b,c,r*.92,r*.78,.7,.86),bone(p,c,d,r*.78,r*.60,.86,1.),.012);
+  vec2 rest=melt(bone(p,b,c,r*.95,r*.82,.7,.86),bone(p,c,d,r*.82,r*.68,.86,1.),.012);
   return melt(base,rest,.014);
 }
 vec2 hand(vec3 p){
@@ -23,7 +23,7 @@ vec2 hand(vec3 p){
   vec3 flat_=normalize(cross(J[5]-w,J[17]-w)+vec3(0.,0.,1e-4));
   vec3 q_=p+flat_*dot(p-w,flat_)*.3;
   vec3 i=J[5]+flat_*dot(J[5]-w,flat_)*.3,m=J[9]+flat_*dot(J[9]-w,flat_)*.3,r=J[13]+flat_*dot(J[13]-w,flat_)*.3,l=J[17]+flat_*dot(J[17]-w,flat_)*.3;
-  vec3 wi=w+side*.052,wl=w-side*.048;
+  vec3 wi=w+side*.060,wl=w-side*.055;
   vec2 palm=bone(q_,wi,i,.064,.052,.1,.5);
   palm=melt(palm,bone(q_,w+side*.018,m,.068,.054,.1,.5),.06);
   palm=melt(palm,bone(q_,w-side*.018,r,.068,.052,.1,.5),.06);
@@ -33,8 +33,8 @@ vec2 hand(vec3 p){
   palm=melt(palm,bone(q_,wl,mix(w,l,.65),.062,.050,.12,.3),.05);
   // Forearm: a slim wrist that widens gently.
   vec3 low=mix(w,e,.5);
-  vec2 arm=melt(bone(q_,wi*.85+w*.15,low+side*.026,.060,.060,.1,-.15),bone(q_,wl*.85+w*.15,low-side*.026,.058,.058,.1,-.15),.06);
-  arm=melt(arm,bone(q_,low,e,.078,.096,-.15,-.45),.08);
+  vec2 arm=melt(bone(q_,wi*.85+w*.15,low+side*.026,.070,.067,.1,-.15),bone(q_,wl*.85+w*.15,low-side*.026,.068,.066,.1,-.15),.06);
+  arm=melt(arm,bone(q_,low,e,.088,.108,-.15,-.45),.08);
   palm=melt(palm,arm,.06);
   // Webs between neighbouring fingers reach a quarter of the way up them.
   palm=melt(palm,bone(p,mix(J[5],J[6],.22),mix(J[9],J[10],.22),.017,.017,.6,.6),.035);
@@ -44,8 +44,8 @@ vec2 hand(vec3 p){
   thumb=melt(thumb,bone(p,J[2],J[3],.049,.042,.55,.8),.018);thumb=melt(thumb,bone(p,J[3],J[4],.043,.030,.8,1.),.012);
   // The web from the thumb to the first finger.
   thumb=melt(thumb,bone(p,mix(J[2],J[3],.15),mix(J[5],w,.25),.013,.02,.45,.4),.055);
-  vec2 all=near(finger(p,J[5],J[6],J[7],J[8],.0455,palm),finger(p,J[9],J[10],J[11],J[12],.047,palm));
-  all=near(all,finger(p,J[13],J[14],J[15],J[16],.044,palm));all=near(all,finger(p,J[17],J[18],J[19],J[20],.039,palm));
+  vec2 all=near(finger(p,J[5],J[6],J[7],J[8],.050,palm),finger(p,J[9],J[10],J[11],J[12],.052,palm));
+  all=near(all,finger(p,J[13],J[14],J[15],J[16],.048,palm));all=near(all,finger(p,J[17],J[18],J[19],J[20],.042,palm));
   return near(all,thumb);
 }
 // A thin shallow line in the skin from a to b.

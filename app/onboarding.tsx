@@ -1,3 +1,5 @@
+import { Welcome, WELCOME } from '../src/features/Welcome'
+import { InterfacePicker } from '../src/features/InterfacePicker'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -6,8 +8,6 @@ import { PURPOSES } from '../src/core/data'
 import { LANGUAGES, NATIVE_NAMES } from '../src/core/places'
 import { Bar, Button, Card, Row, T } from '../src/design/ui'
 import { useTheme } from '../src/design/theme'
-import { Globe } from '../src/motion/Globe'
-import { HelloTurn } from '../src/motion/Hello'
 import { Swipe } from '../src/motion/Swipe'
 import { Reveal } from '../src/motion/Reveal'
 import { PlacePicker } from '../src/features/PlacePicker'
@@ -36,35 +36,34 @@ export default function Onboarding() {
   const app = useApp()
   const router = useRouter()
   const c = useTheme()
-  const [city, setCity] = useState(-1)
   const { step: raw } = useLocalSearchParams<{ step?: string }>()
-  const step = Math.min(STEPS.length - 1, Math.max(0, Math.trunc(Number(raw)) || 0))
-  const go = (n: number) => router.setParams({ step: String(n) })
+  const page = Math.min(STEPS.length + WELCOME.length - 2, Math.max(0, Math.trunc(Number(raw)) || 0))
+  const step = page - WELCOME.length + 1
+  const go = (n: number) => router.setParams({ step: String(n + WELCOME.length - 1) })
   const finish = () => { app.update(() => ({ onboarded: true })); router.replace('/app') }
+  if (step <= 0) return <Welcome key={page} page={page} go={n => router.setParams({ step: String(n) })} />
   const [title, lead] = STEPS[step]!
   const p = app.data.profile
   const scene = app.recommend(() => 0.5)
   return (
     <View style={{ flex: 1 }}><GlassPage key={step} header={
       <Row style={{ width: '100%', alignSelf: 'center', maxWidth: 560, paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'nowrap', gap: 16 }}>
-        <Bar value={(step + 1) / STEPS.length} label="Setup progress" />
-        <T kind="small">{step + 1} of {STEPS.length}</T>
+        <Bar value={(page + 1) / (STEPS.length + WELCOME.length - 1)} label="Setup progress" />
+        <T kind="small">{page + 1} of {STEPS.length + WELCOME.length - 1}</T>
 
       </Row>
     } content={{ flexGrow: 1, maxWidth: 560, padding: 24, gap: 20 }}>
-      {step === 0 && <View style={{ alignItems: 'center' }}><Globe size={260} show={city} onPick={setCity} /></View>}
       <Swipe left={step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
         right={step > 0 ? { label: 'Back', icon: 'arrow-left', run: () => go(step - 1) } : undefined}>
         <Reveal key={step} style={{ gap: 12, paddingVertical: 8 }}>
-          <T kind={step === 0 ? 'hero' : 'title'}>{title}</T>
+          <T kind="title">{title}</T>
           <T color={c.muted}>{lead}</T>
-          {step === 0 && <HelloTurn />}
         </Reveal>
       </Swipe>
       {step === 1 && <Reveal key="f1" index={2}><View style={{ gap: 20 }}><ProfilePhoto /><AboutFields /></View></Reveal>}
       {step === 2 && <Reveal key="f2" index={2}><GenderFields /></Reveal>}
       {step === 3 && <Reveal key="f3" index={2}><VoicePicker /></Reveal>}
-      {step === 4 && <Reveal key="f4" index={2}><LanguageFields /></Reveal>}
+      {step === 4 && <Reveal key="f4" index={2}><><InterfacePicker /><LanguageFields /></></Reveal>}
       {step === 5 && <Reveal key="f5" index={2}><PurposeFields /></Reveal>}
       {step === 6 && <Reveal key="f6" index={2}><PlacePicker /></Reveal>}
       {step === 7 && <Reveal key="f7" index={2}><PreferenceFields /></Reveal>}
@@ -77,11 +76,12 @@ export default function Onboarding() {
         <T kind="strong">Your first practice takes {p.minutes} minutes.</T>
       </Card>}
       <View style={{ flexGrow: 1 }} />
+      {step === 1 && <Button kind="plain" label="Explore without setup" onPress={finish} />}
       <Row style={{ justifyContent: 'space-between' }}>
-        {step > 0 ? <Button kind="plain" icon="arrow-left" label="Back" onPress={() => go(step - 1)} /> : <Button kind="plain" label="Explore without setup" onPress={finish} />}
+        <Button kind="plain" icon="arrow-left" label="Back" onPress={() => go(step - 1)} />
         <Row>
           {step > 0 && step < 9 && <Button kind="plain" label="Skip" onPress={() => go(step + 1)} />}
-          <Button kind="primary" label={step === 0 ? 'Get started' : step === 9 ? 'Start exploring' : 'Continue'} onPress={() => (step === 9 ? finish() : go(step + 1))} />
+          <Button kind="primary" label={step === 9 ? 'Start exploring' : 'Continue'} onPress={() => (step === 9 ? finish() : go(step + 1))} />
         </Row>
       </Row>
     </GlassPage><PlayerBar /></View>)

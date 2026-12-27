@@ -8,7 +8,7 @@ import './ocr.mjs'
 // Expo reads .env too, so the security policy and the app agree on the service address.
 try { process.loadEnvFile() } catch { /* no .env here */ }
 const release = process.argv.includes('--cloudflare')
-const output = release ? '.expo/cloudflare' : 'dist'
+const output = release ? '.expo/cloudflare' : process.env.EAVES_OUT === '.expo/local-check' ? '.expo/local-check' : 'dist'
 const base = release ? '' : process.env.EAVES_BASE || ''
 rmSync(output, { recursive: true, force: true })
 execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdio: 'inherit', env: { ...process.env, EAVES_BASE: base, EXPO_PUBLIC_LOCAL_GATEWAY:base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'1':'0' } })
@@ -16,6 +16,13 @@ execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdi
 // The router's sample icons are never shown, so they are left out.
 rmSync(join(output, 'assets/node_modules/expo-router'), { recursive: true, force: true })
 rmSync(join(output, 'metadata.json'), { force: true })
+// PDF.js loads on demand in Convert, with a same-origin worker.
+mkdirSync(join(output, 'pdf'), { recursive: true })
+for (const file of ['pdf.min', 'pdf.worker.min']) copyFileSync('node_modules/pdfjs-dist/build/' + file + '.mjs', join(output, 'pdf', file + '.js'))
+writeFileSync(join(output, 'pdf/start.js'), "import * as pdf from './pdf.min.js'\npdf.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.js',import.meta.url).href\nglobalThis.eavesPDF=pdf")
+copyFileSync('node_modules/pdf-lib/dist/pdf-lib.min.js', join(output, 'pdf/write.js'))
+copyFileSync('node_modules/pdf-lib/LICENSE.md', join(output, 'pdf/pdf-lib-LICENSE.md'))
+copyFileSync('node_modules/pdfjs-dist/LICENSE', join(output, 'pdf/LICENSE.txt'))
 // The street map engine is served as plain files, because its worker has to load from our own address. Named .js so every web server sends them as scripts.
 mkdirSync(join(output, 'map'), { recursive: true })
 for (const name of ['maplibre-gl', 'maplibre-gl-worker', 'maplibre-gl-shared'])
@@ -62,7 +69,7 @@ if (window.self === window.top && 'serviceWorker' in navigator) navigator.servic
 })\n`)
 // The reader, its language files and the hand tracker are large, so they are cached only once used.
 const files = walk(output).map(f => relative(output, f).replaceAll('\\', '/'))
-  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('hands/') && !f.startsWith('voices/') && !f.startsWith('install/') && !['sw.js', 'metadata.json'].includes(f))
+  .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('pdf/') && !f.startsWith('hands/') && !f.startsWith('voices/') && !f.startsWith('install/') && !['sw.js', 'metadata.json'].includes(f))
 const version = createHash('sha256').update(files.map(f => f + createHash('sha1').update(readFileSync(join(output, f))).digest('hex')).join()).digest('hex').slice(0, 10)
 writeFileSync(join(output, 'sw.js'), `const CACHE = 'eaves-${version}', OCR = 'eaves-ocr-1', HANDS = 'eaves-hands-1.5.0', BASE = '${base}/'
 const FILES = ${JSON.stringify([`${base}/`, ...files.map(f => `${base}/${f}`)])}

@@ -26,7 +26,7 @@ interface Line { id: number; me: boolean; text: string; bad?: boolean; /** Shown
 let talk: Line[] = []
 onWipe(() => { talk = [] })
 
-const QUICK: [Icon, string][] = [['zap', 'Quiz me'], ['repeat', 'How do you say “How much is this?” in Tamil'], ['camera', 'Open scan'], ['mic', 'Open listen'], ['shopping-bag', 'Useful market phrases'], ['map-pin', 'Where is India Gate?'], ['bar-chart-2', 'What should I practice next?'], ['heart', 'Tell me a polite way to refuse food in India']]
+const quickFor = (language: string): [Icon, string][] => [['zap', 'Quiz me'], ['repeat', `How do you say “How much is this?” in ${language}?`], ['camera', 'Open scan'], ['mic', 'Open listen'], ['shopping-bag', 'Useful market phrases'], ['map-pin', 'Where is India Gate?'], ['bar-chart-2', 'What should I practice next?'], ['heart', 'How can I politely ask to try this dish in India?']]
 
 export default function Assistant() {
   const app = useApp()
@@ -86,7 +86,7 @@ export default function Assistant() {
         <Creature id={animal} size={Math.min(230, height * .3)} call={call} />
         <T kind="title" center>What do you need to say?</T>
         <T center color={c.muted}>Ask in any language. I can translate, read aloud, find places, start practice and open any page.</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 8 }}>{QUICK.map(([icon, q]) => <Button key={q} icon={icon} label={q} onPress={() => void ask(q)} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 8 }}>{quickFor(LANGUAGES[app.lang]).map(([icon, q]) => <Button key={q} icon={icon} label={q} onPress={() => void ask(q)} />)}</View>
       </View> : lines.map(l => <Reveal key={l.id} style={{ alignItems: l.me ? 'flex-end' : 'flex-start', gap: 8 }}>
         <View style={{ maxWidth: '86%', paddingHorizontal: 16, paddingVertical: 11, borderRadius: 20, borderBottomRightRadius: l.me ? 5 : 20, borderBottomLeftRadius: l.me ? 20 : 5, backgroundColor: l.me ? '#22577A' : c.pane, borderWidth: l.me ? 0 : 1, borderColor: l.bad ? c.danger : c.rim }}><T>{l.text}</T></View>
         {l.show && 'words' in l.show && <View style={{ width: '100%', maxWidth: 520, borderRadius: 16, borderWidth: 1, borderColor: '#38A3A5', padding: 16, gap: 10 }}><T kind="small">{nameOf(l.show.lang)}{l.show.from ? ` · ${l.show.from}` : ''}</T><T kind="script">{l.show.words}</T><Player track={speechOf(l.show.words, l.show.lang)} /></View>}
@@ -98,7 +98,7 @@ export default function Assistant() {
       {busy && <T kind="small">Eaves is thinking…</T>}
     </ScrollView>
     <View style={{ gap: 8, paddingVertical: 12 }}>
-      {!first && <Chips>{QUICK.slice(0, 6).map(([icon, q]) => <Button key={q} icon={icon} label={q} disabled={busy} onPress={() => void ask(q)} />)}</Chips>}
+      {!first && <Chips>{quickFor(LANGUAGES[app.lang]).slice(0, 6).map(([icon, q]) => <Button key={q} icon={icon} label={q} disabled={busy} onPress={() => void ask(q)} />)}</Chips>}
       {mic && <View style={{ borderWidth: 1, borderColor: c.rim, borderRadius: 18, padding: 14 }}><Recorder small clip={null} limit={30} busy={busy} status={busy ? 'Writing it down…' : undefined} note="Sarvam Dictate writes it down when you stop." onClip={clip => { if (!clip) return; setBusy(true); setNote(''); dictate(clip).then(t => { if (!t) throw new Error('No clear speech came through.'); setText(t); setMic(false) }).catch(e => setNote(errorText(e))).finally(() => setBusy(false)) }} /></View>}
       <Note text={note} bad />
       <View {...act('box')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: c.rim, borderRadius: 26, padding: 6, backgroundColor: c.pane }}>

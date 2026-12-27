@@ -28,3 +28,14 @@ it('keeps the climb after the last level', () => {
   const data = { ...EMPTY, ladder: { es: { level: LEVELS, xp: 900, stars: { [LEVELS]: 3 } } } }
   expect(parseData(JSON.stringify(data))?.ladder.es?.level).toBe(LEVELS)
 })
+
+it('signs out to the landing page and clears the open PIN session', async () => {
+  const replace = vi.fn()
+  vi.stubGlobal('location', { replace })
+  sessionStorage.setItem('eaves-open', '1234')
+  sessionStorage.setItem('eaves-account', '1234')
+  ;(await import('../src/platform/account.web')).leaveDemo()
+  expect(replace).toHaveBeenCalledWith('/')
+  expect(sessionStorage.getItem('eaves-open')).toBeNull()
+  expect(sessionStorage.getItem('eaves-account')).toBeNull()
+})

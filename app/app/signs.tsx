@@ -1,3 +1,5 @@
+import { curriculum } from '../../src/core/curriculum'
+import { Tabs } from '../../src/design/Tabs'
 import { usePathname } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Platform, Pressable, View } from 'react-native'
@@ -109,6 +111,11 @@ export default function Signs() {
 
   const fresh = () => { check.reset(); setRight(false) }
   const pick = (to: string) => { fresh(); show(); if (sign) return setSignId(to); setSingle(to); setWord(''); setAt(0) }
+  const { level, focus } = curriculum(app.data, app.lang)
+  const suggested = [...SIGNS].filter(s => !saved.includes('p:' + s.id) && !saved.includes(own('p:' + s.id)))
+    .sort((a,b) => Number(focus.includes(b.id)) - Number(focus.includes(a.id)) || a.en.length - b.en.length)
+  const step = Math.min(50, level + Math.floor(saved.length / 4))
+  const suggestion = suggested[Math.floor((suggested.length - 1) * (step - 1) / 49)] ?? SIGNS[(step + saved.length) % SIGNS.length]!
   const next = () => {
     fresh()
     if (spelling) return setAt(i => i + 1)
@@ -149,8 +156,9 @@ export default function Signs() {
     {!hand ? <Card tone="aqua"><T kind="heading">Which hand are you comfortable practising with?</T><T kind="small">The demo and the camera check follow your choice.</T>
       <Row><Button kind="primary" label="Right hand" onPress={() => choose('right')} /><Button kind="primary" label="Left hand" onPress={() => choose('left')} /></Row></Card>
       : <Row><T kind="small">Practising with your {hand} hand.</T><Button kind="plain" icon="repeat" label={`Use my ${lefty ? 'right' : 'left'} hand`} onPress={() => choose(lefty ? 'right' : 'left')} /></Row>}
-    <Row>{(['letters', 'phrases'] as const).map(t => <Button key={t} label={t === 'letters' ? 'Letters' : 'Phrases'} selected={tab === t} onPress={() => { fresh(); setTab(t) }} />)}</Row>
-    {sign ? <Chips>{SCENE_IDS.map(s => <Button key={s} label={SCENES[s]} selected={s === scene} onPress={() => { fresh(); setScene(s); setSignId(SIGNS.find(x => x.scene === s)!.id) }} />)}</Chips>
+    <Row><T kind="small">ASL · {finished} of {all.length}</T><Button icon="shuffle" label={'Practice · ' + suggestion.en} onPress={() => { fresh(); setTab('phrases'); setScene(suggestion.scene); setSignId(suggestion.id); show() }} /></Row>
+    <Tabs label="Signs" tabs={[['letters','Letters'],['phrases','Phrases']] as const} open={tab} onOpen={t => { fresh(); setTab(t) }} />
+    {sign ? <Tabs label="Sign topics" tabs={SCENE_IDS.map(s => [s,SCENES[s]] as const)} open={scene} onOpen={s => { fresh(); setScene(s); setSignId(SIGNS.find(x => x.scene === s)!.id) }} />
       : <Field label="Spell a word or your name" value={word} maxLength={16} autoCorrect={false} onChangeText={w => { setWord(w); setAt(0); fresh() }} />}
     {spelling && <Row>{[...spelled].map((l, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Letter ${i + 1}, ${l}`} accessibilityState={{ selected: i === at }} onPress={() => { setAt(i); fresh() }}
       style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: i === at ? c.ink : i < at ? c.tint : c.card }}><T kind="strong" color={i === at ? c.bg : i < at ? c.accent : c.ink}>{l}</T></Pressable>)}</Row>}

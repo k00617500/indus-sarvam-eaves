@@ -11,7 +11,7 @@ export const ANIMALS: Animal[] = [
   row('Asia', 'koel', 'Koel', 'Its rising call is known across India.', 'bird', 'koel', 1, { tail: 1.5 }),
   row('Asia', 'parakeet', 'Parakeet', 'Learns and copies sounds.', 'parrot', 'squawk', 1.3, { tail: 1.6, size: .9 }),
   row('Asia', 'elephant-asia', 'Asian Elephant', 'Speaks in very low rumbles.', 'elephant', 'trumpet', 1, { ear: .7 }),
-  row('Asia', 'fruit-bat', 'Fruit Bat', 'Argues with its neighbours by voice.', 'bat', 'chatter', 1),
+  row('Asia', 'tiger', 'Bengal Tiger', 'In India’s forests, a low chuff can mean hello.', 'beast', 'roar', .84, { ear: .68, tail: 1.3, nose: .83 }),
   row('Asia', 'otter', 'Asian Small-Clawed Otter', 'Has a dozen calls for its family.', 'otter', 'yip', 1.5),
   row('Asia', 'panda', 'Giant Panda', 'Bleats like a lamb to say hello.', 'panda', 'bleat', 1),
   row('Africa', 'grey-parrot', 'African Grey Parrot', 'One of the best mimics alive.', 'parrot', 'mimic', 1, { tail: .6 }),

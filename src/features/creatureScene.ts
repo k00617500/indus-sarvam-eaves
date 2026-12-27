@@ -5,7 +5,7 @@ import { shapeOf } from '../core/shapes'
 const MOST = 26
 /** One soft body: rounded limbs melted together, coloured by a gradient that flows over the surface. */
 const FRAG = `precision highp float;
-uniform vec2 size; uniform float time, turn, nod, wake, hue; uniform int count, dark; uniform vec4 a[${MOST}], b[${MOST}]; uniform vec4 eye; uniform vec3 look;
+uniform vec2 size; uniform float tiger; uniform float time, turn, nod, wake, hue; uniform int count, dark; uniform vec4 a[${MOST}], b[${MOST}]; uniform vec4 eye; uniform vec3 look;
 float limb(vec3 p, vec4 a, vec4 b) { vec3 d = b.xyz - a.xyz; float h = clamp(dot(p - a.xyz, d) / max(dot(d, d), 1e-5), 0., 1.); return length(p - a.xyz - d * h) - mix(a.w, b.w, h); }
 float body(vec3 p) {
   p.z = sqrt(p.z * p.z + .0004); float d = 9.;
@@ -43,6 +43,10 @@ void main() {
   vec3 q = p; q.z = abs(q.z); float s = length((q - eye.xyz) / vec3(1., 1.12, 1.)) - eye.w * 1.25;
   c = mix(vec3(.01, .01, .03), c, smoothstep(-.004, .012, s));
   c += vec3(1.) * (1. - smoothstep(.0, .012, length(q - eye.xyz - vec3(-.35, .45, .75) * eye.w) - eye.w * .24)) * step(s, .03);
+  if (tiger > .5) {
+    float stripe = smoothstep(.65,.89,cos(35.*p.y + 4.*sin(5.*p.x) + 6.*p.z)) * smoothstep(.04,.24,abs(p.x));
+    c = mix(c, vec3(.04,.03,.12), stripe * .87);
+  }
   gl_FragColor = vec4(pow(c, vec3(.92)), 1.);
 }`
 
@@ -50,13 +54,14 @@ void main() {
 export function creature(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' })
   const blank = () => Array.from({ length: MOST }, () => new Vector4())
-  const uniforms = { size: { value: new Vector2() }, time: { value: 0 }, turn: { value: 0 }, nod: { value: 0 }, wake: { value: 0 }, hue: { value: 0 }, count: { value: 0 }, dark: { value: MOST }, a: { value: blank() }, b: { value: blank() }, eye: { value: new Vector4() }, look: { value: new Vector3() } }
+  const uniforms = { tiger: { value: 0 }, size: { value: new Vector2() }, time: { value: 0 }, turn: { value: 0 }, nod: { value: 0 }, wake: { value: 0 }, hue: { value: 0 }, count: { value: 0 }, dark: { value: MOST }, a: { value: blank() }, b: { value: blank() }, eye: { value: new Vector4() }, look: { value: new Vector3() } }
   const material = new ShaderMaterial({ uniforms, transparent: true, depthTest: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FRAG })
   const plane = new PlaneGeometry(2, 2), scene = new Scene().add(new Mesh(plane, material)), camera = new OrthographicCamera()
   return {
     uniforms,
     show(animal: Animal) {
       const { limbs, eye, look, dark = MOST } = shapeOf(animal)
+      uniforms.tiger.value = animal.id === 'tiger' ? 1 : 0
       uniforms.dark.value = dark
       limbs.slice(0, MOST).forEach(([ax, ay, az, ra, bx, by, bz, rb], i) => { uniforms.a.value[i]!.set(ax, ay, az, ra); uniforms.b.value[i]!.set(bx, by, bz, rb) })
       uniforms.count.value = Math.min(MOST, limbs.length); uniforms.eye.value.set(...eye); uniforms.look.value.set(...look)

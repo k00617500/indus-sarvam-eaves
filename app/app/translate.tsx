@@ -1,3 +1,4 @@
+import { Tabs as ModeTabs } from '../../src/design/ui'
 import { dayKey } from '../../src/core/data'
 import { caught } from '../../src/core/daily'
 import { sameCode } from '../../src/core/identify'
@@ -173,7 +174,7 @@ export default function Translate() {
     <View style={{ flexDirection: two ? 'row' : 'column', gap: 16, alignItems: 'stretch' }}>
       <Card style={half}>
         <Row style={{ justifyContent: 'space-between' }}><T kind="label">{text.trim() || from !== 'auto' ? nameOf(spoken) : 'Your words'}</T>
-          <Row><Button icon="edit-3" label="Type" selected={!talk} onPress={() => setTalk(false)} /><Button icon="mic" label="Speak" selected={talk} onPress={() => setTalk(true)} /></Row></Row>
+          <ModeTabs label="Translate" options={[['type','Type','edit-3'],['talk','Speak','mic']] as const} value={talk ? 'talk' : 'type'} onChange={v=>setTalk(v==='talk')} /></Row>
         {talk && <Recorder small clip={clip} onClip={n => void listen(n)} busy={!!busy} status={busy || undefined} />}
         <TextInput accessibilityLabel="What you want to say" value={text} onChangeText={t => { setText(t); if (from !== 'auto' && clip) setClip(null) }} multiline maxLength={1000} placeholderTextColor={c.muted} placeholder={talk ? 'Your words appear here. You can correct them.' : 'Type or paste here'}
           style={{ ...words, flex: 1, minHeight: talk ? 90 : 150, borderRadius: 12, color: c.ink, textAlignVertical: 'top', padding: 4, marginHorizontal: -4 }} />
@@ -193,7 +194,7 @@ export default function Translate() {
         {out && <>
           {isRough(out.native) && <T kind="small">First draft. This language is hard for the AI, so tap Fix it when you know better.</T>}
           <Player track={speechOf(out.native, out.lang)} />
-          <Row>{own ? <><Button icon="user" label="My voice" selected={own.on} onPress={() => void useMine(true)} /><Button label="Standard voice" selected={!own.on} onPress={() => void useMine(false)} /></> : <Button icon="user" label="Hear it in your own voice" onPress={() => router.push('/app/voice')} />}</Row>
+          <Row>{own ? <ModeTabs label="Voice" options={[['own','My voice','user'],['standard','Standard voice','volume-2']] as const} value={own.on ? 'own' : 'standard'} onChange={v=>void useMine(v==='own')} /> : <Button icon="user" label="Hear it in your own voice" onPress={() => router.push('/app/voice')} />}</Row>
           <Row>
             <IconButton icon="copy" label="Copy the translation" onPress={() => { remember(); void copyText(out.native) }} />
             <IconButton icon="refresh-cw" label="Translate again" onPress={() => { force.current = true; setAgain(n => n + 1) }} />

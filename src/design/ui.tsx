@@ -1,3 +1,4 @@
+import { useUI } from './locale'
 import { Tour } from '../features/Tour'
 import { usePlayer } from '../features/tracks'
 import { LiveCount } from '../features/LiveCount'
@@ -22,12 +23,13 @@ const kinds = {
 } as const
 const tracking: Partial<Record<keyof typeof kinds, number>> = { hero: -1.4, title: -0.9, heading: -0.3 }
 
-export function T({ children, kind = 'body', color, style, center, lines }: { children: ReactNode; /** Cut off after this many lines. */ lines?: number; kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; center?: boolean }) {
+export function T({ children, literal, kind = 'body', color, style, center, lines }: { children: ReactNode; literal?: boolean; /** Cut off after this many lines. */ lines?: number; kind?: keyof typeof kinds; color?: string; style?: StyleProp<TextStyle>; center?: boolean }) {
   const c = useTheme()
+  const tr = useUI()
   const [fontSize, lineHeight, fontFamily] = kinds[kind]
   return <Text numberOfLines={lines} accessibilityRole={kind === 'hero' || kind === 'title' ? 'header' : undefined}
     style={[{ fontSize, lineHeight, fontFamily, letterSpacing: tracking[kind], color: color ?? (kind === 'small' || kind === 'eyebrow' ? c.muted : c.ink) },
-      center && { textAlign: 'center' }, style]}>{children}</Text>
+      center && { textAlign: 'center' }, style]}>{!literal && typeof children === 'string' ? tr(children) : children}</Text>
 }
 
 export const Mark = ({ size = 24, color }: { size?: number; color?: string }) => {
@@ -54,6 +56,9 @@ export function Button({ label, onPress, icon, kind = 'quiet', disabled, selecte
   label: string; onPress: () => void; icon?: Icon; kind?: 'primary' | 'quiet' | 'plain' | 'danger'; disabled?: boolean; selected?: boolean; /** Shows a tick and this word for a moment after it worked. */ sent?: string; style?: StyleProp<ViewStyle>
 }) {
   const c = useTheme()
+  const tr = useUI()
+  label = tr(label)
+  if (sent) sent = tr(sent)
   const bg = kind === 'primary' ? c.action : selected ? c.ink : kind === 'quiet' ? c.pane : 'transparent'
   const fg = kind === 'primary' ? '#12160A' : selected ? c.bg : kind === 'danger' ? c.danger : c.ink
   return (
@@ -99,7 +104,9 @@ export function Note({ text, bad }: { text?: string; bad?: boolean }) {
 }
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
-  const c = useTheme()
+  const c = useTheme(), tr = useUI()
+  label = tr(label)
+  if (props.placeholder) props.placeholder = tr(props.placeholder)
   return <View style={{ gap: 6 }}>
     <T kind="label">{label}</T>
     <TextInput accessibilityLabel={label} placeholderTextColor={c.muted} autoCorrect={false} {...props}
@@ -147,8 +154,9 @@ export function useLayout() {
 /** Pages inside a page: one rounded bar with the open one filled. */
 export function Tabs<V extends string>({ options, value, onChange, label }: { options: readonly (readonly [V, string, Icon?])[]; value: V; onChange: (v: V) => void; label: string }) {
   const c = useTheme()
+  const tr = useUI()
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={{ flexGrow: 0, maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 26, backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim }} contentContainerStyle={{ padding: 4, gap: 2 }}>
-    {options.map(([v, text, icon]) => <Pressable key={v} accessibilityRole="tab" accessibilityLabel={text} accessibilityState={{ selected: v === value }} aria-selected={v === value} onPress={() => onChange(v)}
+    {options.map(([v, text, icon]) => <Pressable key={v} accessibilityRole="tab" accessibilityLabel={tr(text)} accessibilityState={{ selected: v === value }} aria-selected={v === value} onPress={() => onChange(v)}
       style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v === value ? c.ink : 'transparent', opacity: pressed ? .7 : 1 })}>
       {icon && <Glyph name={icon} size={17} color={v === value ? c.bg : c.muted} />}<T kind="label" color={v === value ? c.bg : c.ink}>{text}</T></Pressable>)}
   </ScrollView>

@@ -1,3 +1,5 @@
+import { ProfileMenu } from '../../src/features/ProfileMenu'
+import { useUI } from '../../src/design/locale'
 import { Slot, usePathname, useRouter, type Href } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { Animated, Easing, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
@@ -44,7 +46,7 @@ function Marker({ index, wide, step }: { index: number; wide: boolean; step: num
 
 function Line({ icon, label, on, onPress }: { icon: Icon; label: string; on?: boolean; onPress: () => void }) {
   const c = useTheme()
-  return <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ selected: on }} aria-current={on ? 'page' : undefined} onPress={onPress}
+  return <Pressable accessibilityRole="link" accessibilityLabel={useUI()(label)} accessibilityState={{ selected: on }} aria-current={on ? 'page' : undefined} onPress={onPress}
     style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 46, paddingHorizontal: 12, borderRadius: 23, backgroundColor: on ? c.soft : 'transparent' }}>
     <Glyph name={icon} size={18} color={c.ink} /><T style={{ flex: 1 }}>{label}</T>
   </Pressable>
@@ -55,6 +57,7 @@ function Pages({ path }: { path: string }) {
   const c = useTheme()
   const app = useApp()
   const router = useRouter()
+  const tr = useUI()
   const group = groupOf(path)
   const [query, setQuery] = useState('')
   const box = useRef<ComponentRef<typeof TextInput>>(null)
@@ -67,7 +70,7 @@ function Pages({ path }: { path: string }) {
   const q = query.trim().toLowerCase()
   const go = (href: Href) => { setQuery(''); router.navigate(href) }
   const found = q ? [
-    ...GROUPS.flatMap(g => g.places).filter(p => p.label.toLowerCase().includes(q)).map(p => ({ key: p.path, icon: p.icon, label: p.label, href: p.path as Href })),
+    ...GROUPS.flatMap(g => g.places).filter(p => tr(p.label).toLowerCase().includes(q)).map(p => ({ key: p.path, icon: p.icon, label: p.label, href: p.path as Href })),
     ...PHRASES.filter(p => p.en.toLowerCase().includes(q)).slice(0, 6).map(p => ({ key: p.id, icon: 'message-square' as Icon, label: p.en, href: { pathname: '/app/learn', params: { scene: p.scene } } as Href })),
   ] : []
   return <View style={{ width: 244, backgroundColor: c.panel, borderRadius: 24, padding: 14, gap: 12 }}>
@@ -118,7 +121,7 @@ export default function Shell() {
         </View>
         {roomy && <View style={{ alignItems: 'center', gap: 8 }}>
           {!full && <Pressable accessibilityRole="button" accessibilityLabel="Show the page list" onPress={toggleMenu} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Glyph name="sidebar" size={18} color={c.muted} /></Pressable>}
-          <Pressable accessibilityRole="link" accessibilityLabel="Your profile" onPress={() => router.navigate('/app/settings')} style={{ padding: 2 }}><Avatar uri={avatar} animal={animal} name={handle || name || 'You'} size={42} /></Pressable>
+          <ProfileMenu><Avatar uri={avatar} animal={animal} name={handle || name || 'You'} size={42} /></ProfileMenu>
         </View>}
       </View>}
       {full && <Pages path={path} />}

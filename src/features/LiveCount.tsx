@@ -8,7 +8,16 @@ import { API } from '../providers/sarvam'
 /** One ping for the whole tab, however many headers show the number. */
 let count = 0, timer: ReturnType<typeof setInterval> | undefined
 const watching = new Set<() => void>()
-const id = Array.from({ length: 16 }, () => Math.floor(Math.random() * 36).toString(36)).join('')
+const id = (() => {
+  const fresh = () => Array.from({ length: 16 }, () => Math.floor(Math.random() * 36).toString(36)).join('')
+  try {
+    const old = sessionStorage.getItem('eaves-presence')
+    if (old && /^[a-z0-9]{16}$/.test(old)) return old
+    const key = fresh()
+    sessionStorage.setItem('eaves-presence', key)
+    return key
+  } catch { return fresh() }
+})()
 async function ping() {
   if (Platform.OS === 'web' && document.hidden) return
   try {

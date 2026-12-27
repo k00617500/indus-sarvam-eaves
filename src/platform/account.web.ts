@@ -13,7 +13,13 @@ function go(pin: string, to: string) {
     if (pin) sessionStorage.setItem('eaves-open', pin); else sessionStorage.removeItem('eaves-open')
   } catch { return }
   // The app's own base, not the current address: a demo PIN can be typed on any page.
-  location.assign((process.env.EXPO_BASE_URL ?? '') + to)
+  const path = (process.env.EXPO_BASE_URL ?? '') + to
+  if (pin) location.assign(path)
+  else location.replace(path)
 }
 export const enterDemo = (pin: string) => go(pin, '/app')
-export const leaveDemo = () => go('', '/start')
+export const leaveDemo = () => go('', '/')
+
+if (typeof window !== 'undefined') window.addEventListener('pageshow', event => {
+  if (event.persisted && (sessionStorage.getItem(KEY) !== (here || null) || !sessionStorage.getItem('eaves-open'))) location.reload()
+})

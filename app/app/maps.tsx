@@ -1,3 +1,4 @@
+import { Tabs as MapTabs } from '../../src/design/ui'
 import { Tabs } from '../../src/design/Tabs'
 import { useEffect, useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
@@ -125,7 +126,7 @@ export default function Maps() {
       {found && !found.length && <T kind="small" style={{ padding: 10 }}>No address matches that.</T>}
       {!found && <Button icon="search" label={busy ? 'Searching…' : `Search addresses for “${query.trim().slice(0, 18)}”`} disabled={busy || q.length < 2} onPress={() => void search()} />}
     </View>}
-    {!q && <Chips>{([['all', 'All'], ['spots', 'Mine'], ['posts', 'Posts'], ['cities', `${CITIES.length.toLocaleString('en')} cities`]] as [Show, string][]).map(([k, l]) => <Button key={k} label={l} selected={show === k} onPress={() => setShow(k)} style={{ backgroundColor: show === k ? '#fff' : '#0E0F13F2', borderRadius: 22 }} />)}</Chips>}
+    {!q && <MapTabs label="Map" options={[['all','All','globe'],['spots','Mine','map-pin'],['posts','Posts','message-circle'],['cities',CITIES.length+' cities','map']] as const} value={show} onChange={setShow} />}
   </View>
   const list = (title: string, items: Chosen[], empty: string) => <Card>
     <T kind="heading">{title}</T>

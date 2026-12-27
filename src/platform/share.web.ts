@@ -67,13 +67,18 @@ export async function drawCard({ title, stats, streak, week, avatar }: CardFacts
 }
 export async function saveImage(url: string) {
   const a = document.createElement('a')
-  a.href = url; a.download = 'eaves-story.png'; a.click()
+  a.href = url; a.download = 'eaves-story.png'; a.hidden=true; document.body.append(a); a.click(); a.remove()
 }
 /** Says what really happened, because sharing a picture is not offered everywhere. */
 export async function shareCard(f: CardFacts, url: string): Promise<'shared' | 'closed' | 'saved'> {
   const bytes = Uint8Array.from(atob(url.split(',')[1]!), ch => ch.charCodeAt(0))
   const file = new File([bytes], 'eaves-story.png', { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) try { await navigator.share({ files: [file], text: cardText(f) }); return 'shared' } catch (e) { if ((e as Error).name === 'AbortError') return 'closed' }
+  try {
+    if (navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))) {
+      await navigator.share({ files:[file] })
+      return 'shared'
+    }
+  } catch (e) { if ((e as Error).name === 'AbortError') return 'closed' }
   await saveImage(url)
   return 'saved'
 }

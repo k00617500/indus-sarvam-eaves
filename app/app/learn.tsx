@@ -1,3 +1,4 @@
+import { LevelPractice } from '../../src/features/LevelPractice'
 import { Creature } from '../../src/features/Creature'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -10,7 +11,7 @@ import { LANGUAGES } from '../../src/core/places'
 import { sarvamCode } from '../../src/core/support'
 import { Glyph } from '../../src/design/Glyph'
 import { useTheme } from '../../src/design/theme'
-import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T, Chips, useLayout } from '../../src/design/ui'
+import { Bar, Button, Card, Columns, Field, Note, Row, Screen, T, Tabs, useLayout } from '../../src/design/ui'
 import { forget } from '../../src/platform/audio'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
@@ -85,13 +86,7 @@ export default function Learn() {
         <Note text={error} bad />
         {!busy && !isDemo && <Button kind="primary" icon="download" label="Retry lesson" onPress={() => retry(n => n + 1)} />}
       </Card> : <>
-        <Chips>
-          <Button label="Flashcards" selected={kind === 'cards'} style={{ paddingHorizontal: 13 }} onPress={() => turn('cards')} />
-          <Button label="Say it" selected={kind === 'recall'} style={{ paddingHorizontal: 13 }} onPress={() => turn('recall')} />
-          <Button label="Understand" selected={kind === 'choose'} style={{ paddingHorizontal: 13 }} onPress={() => turn('choose')} />
-          <Button label="Match" selected={kind === 'match'} style={{ paddingHorizontal: 13 }} onPress={() => turn('match')} />
-          <Button label="Test" selected={kind === 'test'} style={{ paddingHorizontal: 13 }} onPress={() => turn('test')} />
-        </Chips>
+        <Tabs label="Practice modes" options={[['cards','Flashcards','layers'],['recall','Say it','mic'],['choose','Understand','headphones'],['match','Match','grid'],['test','Test','check-circle']] as const} value={kind} onChange={turn} />
         {tip && <Row style={{ justifyContent: 'space-between', backgroundColor: c.tint, borderRadius: 16, paddingLeft: 16, padding: 8 }}><T style={{ flex: 1, minWidth: 160 }}>Your answers say “{DRILL_NAMES[tip]}” would teach you more now.</T><Row><Button kind="primary" label="Switch" onPress={() => turn(tip)} /><Button kind="plain" label="Stay" onPress={() => setTip(undefined)} /></Row></Row>}
         {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}
         {kind === 'test' && <Test key={app.lang + scene} scene={scene} />}
@@ -100,6 +95,7 @@ export default function Learn() {
         {kind === 'match' && <Match key={app.lang + scene} scene={scene} />}
       </>}
       </>}>
+      <LevelPractice key={app.lang + scene} scene={scene} />
       <Path scene={scene} onPick={s => pick(s, '')} />
       <Row>
         <Button icon="shuffle" label="Choose for me" onPress={() => { const n = app.recommend(); pick(n.scene, n.why) }} />

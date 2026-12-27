@@ -1,3 +1,4 @@
+import { InterfaceContext } from './design/locale'
 import { clearPin } from './platform/devicePin'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene } from './content/phrases'
@@ -148,5 +149,5 @@ const Ctx = createContext<Store | null>(null)
 export const useApp = () => useContext(Ctx)!
 export function Provider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const store = useStore()
-  return store ? <Ctx.Provider value={store}>{children}</Ctx.Provider> : <>{fallback}</>
+  return store ? <Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}</InterfaceContext.Provider></Ctx.Provider> : <>{fallback}</>
 }

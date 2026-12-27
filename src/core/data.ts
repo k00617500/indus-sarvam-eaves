@@ -26,6 +26,7 @@ export const KEEP = 60
 /** A place the person named on the map. It never leaves the device. */
 export interface Spot { name: string; icon: 'home' | 'work' | 'study' | 'star'; lat: number; lon: number; at: number }
 export interface Profile {
+  uiLanguage?: string
   name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
   /** The hand this person signs with. Asked on the Signs page. */
@@ -108,6 +109,7 @@ export function parseData(json: string | null): Data | null {
   }
   const d = out as unknown as Data
   const profile = { ...EMPTY.profile, ...d.profile }
+  if (profile.animal === 'fruit-bat') profile.animal = 'tiger'
   // The langur made way for the panda.
   if (profile.animal === 'langur') profile.animal = 'panda'
   // Any city on the list may be chosen. Its language may need a name first.

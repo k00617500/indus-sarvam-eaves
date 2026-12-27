@@ -1,3 +1,5 @@
+import { curriculum } from '../core/curriculum'
+import { Tabs as LevelTabs } from '../design/ui'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Pressable, TextInput, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg'
@@ -24,7 +26,7 @@ export interface Run { score: number; right: number; total: number; hearts: numb
 export function Play({ lang, level, quiz: fixed, title, onEnd, onQuit }: { lang: Lang; level: number; /** Set questions, in place of random ones for the level. */ quiz?: Question[]; title?: string; onEnd: (r: Run) => void; onQuit: () => void }) {
   const c = useTheme()
   const app = useApp()
-  const [quiz] = useState<Question[]>(() => fixed ?? makeLevel(lang, level, Math.random, app.data.book))
+  const [quiz] = useState<Question[]>(() => fixed ?? makeLevel(lang, level, Math.random, app.data.book, curriculum(app.data, lang, level).focus))
   const [at, setAt] = useState(0)
   const [hearts, setHearts] = useState(HEARTS)
   const [run, setRun] = useState({ score: 0, right: 0, row: 0, best: 0 })
@@ -164,7 +166,7 @@ export function Ladder({ onShare, sharing, note, start }: { onShare: () => void;
       ].map(([a, b]) => <View key={a} style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 8 }}><T kind="label">{a}</T><T kind="small">{b}</T></View>)}</View>}
     </Card>
     <Card style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{TIERS.map((t, i) => <Button key={t.name} label={t.name} selected={tier === i} icon={i > tierOf(climb.level) ? 'lock' : undefined} onPress={() => setTier(i)} />)}</View>
+      <LevelTabs label="Difficulty" options={TIERS.map((t,i) => [String(i), t.name, i > tierOf(climb.level) ? 'lock' : 'zap'] as const)} value={String(tier)} onChange={v => setTier(Number(v))} />
       <T kind="small">{TIERS[tier]!.about} Levels {from} to {from + 9}.</T>
       <Trail from={from} climb={climb} enough={enough} onPick={setLevel} />
     </Card>

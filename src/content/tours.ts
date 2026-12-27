@@ -4,6 +4,7 @@ export const TOURS: Record<string, Step[]> = {
   '/app': [{ at: 'minutes of', say: 'Press the round button to practise the suggested topic.' }, { at: 'Hear', say: 'Hear the phrase said aloud.' }, { at: 'Quick actions', say: 'Jump straight to recording, scanning, translating or posting.' }],
   '/app/listen': [{ at: 'Detect language', say: 'Leave this on detect, or choose the language you expect.' }, { at: 'Record', say: 'Tap, let the person speak, then tap stop. The words, language and meaning appear.' }],
   '/app/scan': [{ at: 'camera', say: 'Point at a sign or menu and take the photo.' }, { at: 'photo', say: 'Or pick a photo you already have. Each text gets a box and a translation.' }],
+  '/app/convert': [{ at: 'Upload document', say: 'Choose a document or take a photo of a page.' }, { at: 'Parse', say: 'Choose what you want to do. Extract needs field names and Classify needs categories.' }, { at: 'Run', say: 'Review your result and choose the extension for your download.' }],
   '/app/translate': [{ at: 'Text to translate', say: 'Type here, or use the microphone and speak.' }, { at: 'Swap', say: 'Swap the two languages for the reply.' }],
   '/app/assistant': [{ at: 'Message', say: 'Ask anything. It can open pages, translate or start practice for you.' }],
   '/app/learn': [{ at: 'Hear', say: 'Listen first, then answer. What you miss comes back sooner.' }],

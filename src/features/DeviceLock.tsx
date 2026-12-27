@@ -1,4 +1,4 @@
-import { Redirect, usePathname, useRouter } from 'expo-router'
+import { Redirect, useGlobalSearchParams, usePathname, useRouter } from 'expo-router'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -40,7 +40,9 @@ export function DeviceLock({ children }: { children: ReactNode }) {
   }, [gate])
   const lock = useCallback((change: boolean) => { if (isDemo) return; if (change) return set('change'); stayOpen(false); gate() }, [gate])
   const value = { lock, open: isDemo || step === 'open' }
-  const free = path === '/' || path === '/privacy' || path === '/start'
+  const { step: page } = useGlobalSearchParams<{ step?: string }>()
+  const intro = path === '/onboarding' && !app.data.onboarded && /^(?:[0-5])$/.test(page ?? '0')
+  const free = intro || path === '/' || path === '/about' || path === '/privacy' || path === '/start'
   const pad = !value.open && (!free || ['change', 'choose', 'confirm'].includes(step))
   // Nobody has used Eaves here yet, so they first say whether they are new.
   const ask = step === 'first' && !app.data.onboarded && path !== '/onboarding' && !free

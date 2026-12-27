@@ -1,5 +1,8 @@
+import { AccountActions } from '../../src/features/ProfileMenu'
+import { InterfacePicker } from '../../src/features/InterfacePicker'
+import { SarvamBrand } from '../../src/features/BuiltWith'
 import { useLock } from '../../src/features/DeviceLock'
-import { ScrollStrip } from '../../src/design/ScrollStrip'
+import { Tabs } from '../../src/design/Tabs'
 import { ProfilePhoto } from '../../src/features/ProfilePhoto'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -44,9 +47,7 @@ export default function Settings() {
   }
   return (
     <Screen width={760} title="Settings" lead="Your progress stays on this device.">
-      <ScrollStrip label="settings sections" selected={SECTIONS.indexOf(open)}>
-        {SECTIONS.map(s => <Button key={s} label={s} selected={open === s} onPress={() => setOpen(s)} />)}
-      </ScrollStrip>
+      <Tabs label="settings sections" tabs={SECTIONS.map(s => [s, s] as const)} open={open} onOpen={setOpen} />
       {open === 'Data' ? <>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}><T kind="heading">Your data</T>
@@ -81,18 +82,19 @@ export default function Settings() {
         <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map, New to this place and the sign alphabet. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
         <Row>
           <InstallButton />
+          <AccountActions />
           <Button label="Privacy and help" onPress={() => router.push('/privacy')} />
           <Button label="Run setup again" onPress={() => router.push('/onboarding')} />
         </Row>
       </Card>
       <Card tone="blue" style={{ flexGrow: 1 }}>
-        <T kind="heading">Sarvam AI</T>
+        <SarvamBrand />
         <T>Built into Eaves. Online features share about 500 requests a day, with up to 30 a minute for each visitor.</T>
         <T kind="small">Recordings, text and photos you submit for AI processing go through the Eaves gateway to Sarvam. When Sarvam does not know a language, Google Gemini gets the same item, and ElevenLabs may read it aloud.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />
       </Card>
       </> : <Card>
-        {open === 'Language' && <><T kind="small">Choose what you are learning and what you already speak. Home, Practice, Phrasebook, Challenges, Translate, Scan and Progress all follow this.</T><LanguageFields /></>}
+        {open === 'Language' && <><InterfacePicker /><T kind="small">Choose what you are learning and what you already speak. Home, Practice, Phrasebook, Challenges, Translate, Scan and Progress all follow this.</T><LanguageFields /></>}
         {open === 'Avatar' && <ProfilePhoto big={200} />}
         {open === 'You' && <AboutFields />}
         {open === 'Voice' && <><GenderFields /><VoicePicker /><Button icon="mic" label="Record your own voice" onPress={() => router.push('/app/voice')} /></>}

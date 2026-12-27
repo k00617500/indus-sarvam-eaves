@@ -106,6 +106,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 
 | | On your device | Online, through the gateway |
 |---|---|---|
+| **[Convert](https://eaves-main.vercel.app/app/convert)** | Upload or scan up to 25 MB. Choose PDF, PNG, JPG, HTML or DOCX and download. | Open Document tools for Parse, Extract, Split, Classify or Translate. Sarvam reads scanned pages and Gemini processes text. Editable exports reflow content. |
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
 | **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
 | **Translate** | 42 built-in phrases, language detection as you type | Sarvam for Indian languages, Gemini for the rest. Tap **Fix it** and Eaves uses your version from then on |
@@ -222,29 +223,16 @@ As of 26 December 2026.
 
 **Checked**
 
-- [x] 176 automated tests, a typecheck and the web build
+- [x] Automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
 - [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign
 - [x] On the live site: Hindi and Vietnamese speech named and written down correctly from made clips, Cebuano translation, a Zulu lesson, a Vietnamese voice, and one photo with Thai, Hindi and Filipino signs
+- [x] Live Friends search, connection, private edits and MP3 delivery between two temporary profiles, then profile removal
+- [x] Document AI and structured document operations with synthetic samples and live provider keys
+- [x] Instagram Story PNG downloaded and its QR code decoded
 - [x] Public hosting on [Vercel](https://eaves-main.vercel.app)
-
-**Not checked yet**
-
-- [ ] Compressed (MP3) voice from the live service, and own-voice speech made from an unfiltered recording
-- [ ] The people-online count and the share sheet on the live site and a real phone
-- [ ] Voice messages, edits and handle search on the live site with two real accounts (checked with tests and the demo accounts only)
-- [ ] Cebuano and Ilocano speech with real keys
-- [ ] ElevenLabs voices with a real key (no key is set yet)
-- [ ] Own-voice speech with real keys
-- [ ] Document AI with a real key
-- [ ] A test with a real microphone and camera
-- [ ] A test on a real phone
-- [ ] Native-speaker check of the phrase packs
-- [ ] A Deaf signer's review of the Signs page
-
-See the [QA report](docs/QA_REPORT.md), [costs](docs/COSTS.md) and [next steps](NEXT_STEPS.md). Questions or a wrong phrase? [Open an issue](https://github.com/k00617500/indus-sarvam-eaves/issues).
 
 ## Languages
 

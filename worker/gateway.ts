@@ -1,3 +1,4 @@
+import { allowedTask, processText } from './convert'
 import { topicFor, generateLesson } from './lesson'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { nameOf } from '../src/core/languages'
@@ -187,7 +188,7 @@ async function look(data: Record<string, string>, sign: Record<string, unknown>,
 
 const DOC = 'https://api.sarvam.ai/doc-ai/v1/job/'
 /** Document AI works as a job: send the page, wait for it here, and give back only the words. */
-async function readPage(input: string, key: string) {
+async function readPage(input: string, key: string, layout = false) {
   const headers = { 'api-subscription-key': key }, until = Date.now() + 52_000
   const body = new FormData()
   body.set('file', new Blob([Buffer.from(input.slice(input.indexOf(',') + 1), 'base64')], { type: 'image/jpeg' }), 'page.jpg')
@@ -207,8 +208,8 @@ async function readPage(input: string, key: string) {
     if (['failed', 'rejected'].includes(status) || Date.now() > until) throw new Error('document ' + status)
   }
   const out = await ask(id + '/results') as { documents: { language?: string; pages: { blocks: { text?: string; reading_order: number }[] }[] }[] }
-  const text = out.documents.flatMap(d => d.pages.flatMap(p => [...p.blocks].sort((a, b) => a.reading_order - b.reading_order).map(b => (b.text ?? '').replace(/<\/t[dh]>/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]*>/g, '').replace(/[ \t]{2,}/g, ' ').trim()))).filter(Boolean).join('\n')
-  return { text: text.slice(0, 1000), language: out.documents[0]?.language ?? 'und', clear: !!text }
+  const text = out.documents.flatMap(d => d.pages.flatMap(p => [...p.blocks].sort((a, b) => a.reading_order - b.reading_order).map(b => layout ? (b.text ?? '').trim() : (b.text ?? '').replace(/<\/t[dh]>/g, ' ').replace(/<\/tr>/g, '\n').replace(/<[^>]*>/g, '').replace(/[ \t]{2,}/g, ' ').trim()))).filter(Boolean).join('\n')
+  return { text: layout ? text : text.slice(0, 1000), language: out.documents[0]?.language ?? 'und', clear: !!text }
 }
 
 export async function handle(request: Request, take: (visitor: string, units?: number) =>Promise<'ok'|'day'|'minute'>) {
@@ -222,11 +223,11 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
-  const key = path === '/lesson' ? process.env.GEMINI_KEY || keyFor('/assist') : keyFor(path)
+  const key = path === '/convert' ? keyFor('/document') : path === '/examples' ? process.env.GEMINI_KEY : path === '/lesson' ? process.env.GEMINI_KEY || keyFor('/assist') : keyFor(path)
   if (!key) return fail(503, 'configuration')
   const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
-  if (!(length > 0 && length <= (audio || voice ? 4_200_000 : ['/scan', '/document', '/see'].includes(path) ? 1_910_000 : 16_000))) return fail(413, 'size')
+  if (!(length > 0 && length <= (audio || voice ? 4_200_000 : ['/scan', '/document', '/see', '/convert'].includes(path) ? 1_910_000 : 16_000))) return fail(413, 'size')
   let topic: ReturnType<typeof topicFor>
   let task: { path: string; body: unknown } | undefined, clip: Clip | undefined, data: Record<string, string> = {}
   try {
@@ -234,7 +235,9 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     else {
       data = await request.json() as Record<string, string>
       if (['input', 'from', 'to', 'sample', 'pass', 'voice'].some(k => k in data && typeof data[k] !== 'string')) return fail(400, 'input')
-      if (path === '/lesson') {
+      if (path === '/convert' || path === '/examples') {
+        if (allowedTask(path, data)) task = { path, body: data }
+      } else if (path === '/lesson') {
         topic = topicFor(data.to, data.input)
         if (topic) task = { path, body: topic }
       } else if (voice) {
@@ -271,6 +274,8 @@ export async function handle(request: Request, take: (visitor: string, units?: n
       if (typeof out === 'string') return fail(429, out)
       return Response.json(out, { headers })
     }
+    if (path === '/convert' && data.mode === 'Parse') return Response.json(await readPage(data.input!, key, true), { headers })
+    if (path === '/convert' || path === '/examples') return Response.json(await processText(path, data), { headers })
     if (path === '/enrol') {
       const bytes = new Uint8Array(Buffer.from(data.sample!, 'base64'))
       const { transcript } = await saaras({ bytes, type: 'audio/wav', lang: 'en', parts: [bytes] }, key)
@@ -278,7 +283,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
-    if (path === '/text-to-speech' && !speaks(data.to!)) return Response.json(await speakBeyond(data.input!, data.to!).catch(e => { console.error('voice', (e as Error).message.slice(0, 40)); throw new Error('no voice') }), { headers })
+    if (path === '/text-to-speech' && !speaks(data.to!)) return Response.json(await speakBeyond(data.input!, data.to!, retry).catch(e => { console.error('voice', (e as Error).message.slice(0, 40)); throw new Error('no voice') }), { headers })
     if (path === '/world' && hasGemini() && (beyondSarvam(data.from!) || beyondSarvam(data.to!))) try { return Response.json(await translateBeyond(data.input!, data.from!, data.to!), { headers }) } catch (e) { await retry(e) }
     if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })

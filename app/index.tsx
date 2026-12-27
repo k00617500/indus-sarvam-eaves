@@ -118,7 +118,7 @@ export default function Landing() {
     </View>
     <View style={{ gap: 18 }}>
       <Row style={{ justifyContent: 'space-between' }}><T kind="title">Fifty levels, three hearts</T><Button icon="zap" label="Play level 1" onPress={() => router.push('/app/challenges')} /></Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{TIERS.map((t, i) => <View key={t.name} style={{ flexGrow: 1, flexBasis: wide ? 0 : '46%', minHeight: 130, borderRadius: 18, padding: 18, justifyContent: 'space-between', backgroundColor: ['#57CC99', '#38A3A5', '#22577A', '#123B5D', '#0B2340'][i] }}><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>Levels {i * 10 + 1} to {i * 10 + 10}</T><View><T kind="heading" color={i ? '#fff' : '#06281C'}>{t.name}</T><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>{t.about}</T></View></View>)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{TIERS.map((t, i) => <View key={t.name} style={{ flexGrow: 1, flexBasis: wide ? 0 : '46%', minWidth: wide ? 165 : 138, minHeight: 125, borderRadius: 18, padding: wide ? 16 : 12, gap: 7, backgroundColor: ['#57CC99', '#38A3A5', '#22577A', '#123B5D', '#0B2340'][i] }}><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>Levels {i * 10 + 1} to {i * 10 + 10}</T><View><T kind="heading" color={i ? '#fff' : '#06281C'} style={{ fontSize: wide ? 23 : 20, lineHeight: 29 }}>{t.name}</T><T kind="small" color={i ? '#E6F7EF' : '#06281C'}>{['Pick the meaning.', 'Listen and choose.', 'Order the words.', 'Type from memory.', 'Beat the clock.'][i]}</T></View></View>)}</View>
     </View>
     <View>
       {TOOLS.map(([name, text], i) => <Reveal key={name} index={i} style={{ borderTopWidth: 1, borderColor: c.line }}>
