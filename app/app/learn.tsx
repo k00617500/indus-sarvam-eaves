@@ -1,4 +1,3 @@
-import { Playbooks } from '../../src/features/Playbooks'
 import { LevelPractice } from '../../src/features/LevelPractice'
 import { Creature } from '../../src/features/Creature'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -25,7 +24,7 @@ import { FixLine } from '../../src/features/FixLine'
 import { Swipe } from '../../src/motion/Swipe'
 import { MASTERED, useApp } from '../../src/state'
 
-type Kind = 'cards' | 'recall' | 'choose' | 'match' | 'test'
+type Kind = 'level' | 'cards' | 'recall' | 'choose' | 'match' | 'test'
 const shuffle = <X,>(x: X[]) => x.map(v => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1])
 
 export default function Learn() {
@@ -43,7 +42,7 @@ export default function Learn() {
   const [error, setError] = useState('')
   const inScene = PHRASES.filter(p => p.scene === scene)
   const missing = inScene.filter(p => !app.said(p))
-  const pick = (s: Scene, reason: string) => { router.setParams({ scene: s }); setWhy(reason); if (kind !== 'test') setKind(app.drillFor(s).drill); setSince(app.data.attempts.length) }
+  const pick = (s: Scene, reason: string) => { router.setParams({ scene: s }); setWhy(reason); if (kind !== 'test' && kind !== 'level') setKind(app.drillFor(s).drill); setSince(app.data.attempts.length) }
   const [tip, setTip] = useState<Drill>()
   useEffect(() => {
     if (app.data.attempts.length < since) return setSince(app.data.attempts.length)
@@ -80,15 +79,14 @@ export default function Learn() {
   const done = inScene.filter(p => app.mastery(p.id, 'produce') >= MASTERED).length
   return (
     <Screen width={1080} title="Learn" lead={`${LANGUAGES[app.lang]} · ${SCENES[scene]}`}>
-      <Playbooks key={app.lang + app.data.profile.native} />
+      <Tabs label="Practice modes" options={[['level','Level','star'],['cards','Flashcards','layers'],['recall','Say it','mic'],['choose','Understand','headphones'],['match','Match','grid'],['test','Test','check-circle']] as const} value={kind} onChange={turn} />
       <Columns sideFirst side={<>
-      {missing.length > 0 ? <Card>
+      {kind === 'level' ? <LevelPractice key={app.lang + scene} scene={scene} /> : missing.length > 0 ? <Card>
         <T kind="heading">{busy ? 'Preparing ' : ''}{LANGUAGES[lang]} · {SCENES[scene]}</T>
         <T kind="small">{isDemo ? 'Open Eaves to get this lesson.' : 'Made online for this language, then saved on this device. Once ready, you can practise offline.'}</T>
         <Note text={error} bad />
         {!busy && !isDemo && <Button kind="primary" icon="download" label="Retry lesson" onPress={() => retry(n => n + 1)} />}
       </Card> : <>
-        <Tabs label="Practice modes" options={[['cards','Flashcards','layers'],['recall','Say it','mic'],['choose','Understand','headphones'],['match','Match','grid'],['test','Test','check-circle']] as const} value={kind} onChange={turn} />
         {tip && <Row style={{ justifyContent: 'space-between', backgroundColor: c.tint, borderRadius: 16, paddingLeft: 16, padding: 8 }}><T style={{ flex: 1, minWidth: 160 }}>Your answers say “{DRILL_NAMES[tip]}” would teach you more now.</T><Row><Button kind="primary" label="Switch" onPress={() => turn(tip)} /><Button kind="plain" label="Stay" onPress={() => setTip(undefined)} /></Row></Row>}
         {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}
         {kind === 'test' && <Test key={app.lang + scene} scene={scene} />}
@@ -97,7 +95,7 @@ export default function Learn() {
         {kind === 'match' && <Match key={app.lang + scene} scene={scene} />}
       </>}
       </>}>
-      <LevelPractice key={app.lang + scene} scene={scene} />
+
       <Path scene={scene} onPick={s => pick(s, '')} />
       <Row>
         <Button icon="shuffle" label="Choose for me" onPress={() => { const n = app.recommend(); pick(n.scene, n.why) }} />

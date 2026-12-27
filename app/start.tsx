@@ -1,3 +1,4 @@
+import { Drop } from '../src/features/Drop'
 import * as Files from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import { useRouter } from 'expo-router'
@@ -21,12 +22,12 @@ export default function Start() {
   const router = useRouter(), app = useApp(), c = useTheme(), { open, lock } = useLock()
   const { name, avatar, animal } = app.data.profile, here = app.data.onboarded
   const [back, setBack] = useState(false), [note, setNote] = useState('')
-  async function restore() {
+  async function restore(drop?: Blob) {
     setNote('')
     try {
-      const got = await Files.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/json', '*/*'], copyToCacheDirectory: true })
-      if (got.canceled) return
-      const data = fromBackup(await (got.assets[0]!.file ? got.assets[0]!.file.text() : new File(got.assets[0]!.uri).text()))
+      const got = drop ? null : await Files.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/json', '*/*'], copyToCacheDirectory: true })
+      if (got?.canceled) return
+      const data = fromBackup(!got ? await drop!.text() : await (got.assets[0]!.file ? got.assets[0]!.file.text() : new File(got.assets[0]!.uri).text()))
       if (!data) return setNote('That is not an Eaves backup. Choose the CSV you saved in Settings.')
       // The secret behind a public handle is never in a backup, so the handle is chosen again.
       app.update(() => ({ ...data, onboarded: true, profile: { ...data.profile, handle: '' } })); router.push('/app')
@@ -42,7 +43,7 @@ export default function Start() {
     <Reveal key={String(back)} style={{ gap: 26 }}>
       <View style={{ gap: 8 }}><T kind="hero">{back ? 'Bring your progress back' : here ? 'Good to see you' : 'Have we met?'}</T>
         <T color={c.muted}>{back ? 'Your profile lives on your own device, not on a server. Choose the CSV backup you saved from the other one.' : here ? 'Your progress is on this device, right where you left it.' : 'No email and no password. Just a PIN for this device.'}</T></View>
-      {back ? <View style={{ gap: 12 }}><Button kind="primary" icon="upload" label="Choose my backup" onPress={() => void restore()} /><Button label="I have no backup. Start fresh" onPress={() => router.push('/onboarding')} /><Note text={note} bad /></View>
+      {back ? <View style={{ gap: 12 }}><Drop label="Choose my backup" detail="Eaves CSV or JSON" pick={()=>void restore()} warn={setNote} file={f=>{if(window.confirm('Restore your profile and progress from this backup?'))void restore(f)}} /><Button label="I have no backup. Start fresh" onPress={() => router.push('/onboarding')} /><Note text={note} bad /></View>
         : <View style={{ gap: 14 }}>
           {here ? choice(null, `Continue as ${name || 'me'}`, open ? 'Already unlocked' : 'Enter your PIN', () => router.push('/app'), true) : choice('star', 'I am new here', 'Choose a PIN and set up your profile', () => router.push('/onboarding'), true)}
           {here ? choice('user-plus', 'Someone else', 'Lock this profile, then start over from Settings', () => { lock(false); setNote('This device keeps one profile at a time. Save a CSV backup in Settings, delete the data there, and the next person can start.') }) : choice('log-in', 'I already have an account', 'Bring your progress from another device', () => setBack(true))}

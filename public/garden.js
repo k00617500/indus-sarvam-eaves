@@ -30,7 +30,10 @@ const bell='<g class="sway"><path fill="url(#evberry)" d="M-86 52C-30 7 -80 -65 
 const fish='<g class="breathe"><path fill="url(#evnight)" d="M-6 -120Q-112 -36 -9 53L-56 119L0 99L62 119L8 53Q109 -28 -6 -120"/><circle cx="-14" cy="-66" r="17" fill="#fff59f"/><circle cx="-17" cy="-69" r="9"/>'+Array.from({length:5},(_,i)=>'<path transform="translate(0 '+(i*15)+')" d="M-48 -31Q0 7 47 -31Q0 23 -48 -31" fill="url(#evplume)"/>').join('')+'</g>'
 const lotus='<g class="breathe">'+bloom+'<g transform="translate(0 -1) scale(.78 -1)">'+bloom+'</g><circle r="34" fill="url(#evsun)"/></g>'
 const wheel='<g class="spin">'+rays+'<g transform="rotate(180)">'+rays+'</g><circle r="24" fill="url(#evsun)"/></g>'
+const iris='<g class="spin">'+Array.from({length:24},(_,i)=>'<path transform="rotate('+i*15+')" d="M0 0Q-60 -72 -14 -120L-4 -115L3 -124C48 -65 -31 -60 0 0" fill="url(#evplume)"/>').join('')+'</g><g class="blink"><path d="M-39 0Q0 -48 39 0Q0 48 -39 0" fill="#fff4ff"/><circle r="19" fill="url(#evberry)"/><circle r="11" fill="#10031e"/><circle r="5" cx="6" cy="-7" fill="white"/></g>'
+const halo='<g class="spin">'+[16,12,8].map((n,k)=>Array.from({length:n},(_,i)=>'<circle transform="rotate('+360*i/n+')" cy="'+(-97+32*k)+'" r="30" fill="url(#'+['evgreen','evplume','evberry'][k]+')"/>').join('')).join('')+'</g><circle r="20" fill="url(#evsun)"/>'
 const motifs=[mandala,diya,feather,kite,paisley,bell,fish,lotus,'<g transform="scale(1.6)">'+wheel+'</g>','<g transform="translate(-65 -418)">'+flowers+'</g>','<g transform="translate(504 -335) scale(-1 1)">'+bird+'</g>']
+motifs.push(iris,halo)
 const routes=['','start','app','listen','scan','convert','translate','assistant','learn','phrasebook','signs','progress','algorithms','maps','guide','explore','rooms','friends','community','challenges','leaderboard','journal','settings','voice','privacy','about','onboarding']
 const patterns=[[9,0,10],[1,7,5],[10,4,2],[5,8,1],[4,10,0],[3,2,7],[6,0,6],[10,8,5],[2,5,3],[7,4,1],[5,3,7],[1,0,1],[8,4,8],[3,10,3],[4,9,1],[6,7,2],[1,5,0],[10,7,10],[4,2,7],[8,3,5],[0,1,2],[2,4,9],[9,2,9],[5,10,5],[7,8,4],[10,9,1],[3,4,2]]
 // Move the boundary in whole cells. Both layers share the same stepped edge.
@@ -87,7 +90,7 @@ const slug=path+'-'+stage
 if(active===slug)return
 active=slug
 const n=Math.max(0,routes.indexOf(path))
-const order=patterns[n],color=(n*23+stage*33)%360
+const order=path==='audiobook'?[12,11,12]:path==='learn'?[2,11,3]:path==='convert'?[11,12,7]:patterns[n],color=(n*23+stage*33)%360
 const previous=[...document.querySelectorAll('.edge:not([data-exit])')]
 previous.forEach(el=>{el.dataset.exit='1';el.style.pointerEvents='none'})
 for(const right of [false,true]){

@@ -13,7 +13,7 @@ export function Playbooks(){
   const home=homeCode(app.data.profile.native,app.lang)
   const level=curriculum(app.data,app.lang).level
   const band=['A1','A2','B1','B2','C1'][Math.floor((level-1)/10)]!
-  const [open,toggle]=useState(false), [index,select]=useState(0)
+  const [index,select]=useState(0)
   const [lines,set]=useState<string[]>([]), [at,move]=useState(0)
   const [busy,wait]=useState(false), [error,warn]=useState('')
   const request=useRef<AbortController|null>(null)
@@ -37,9 +37,8 @@ export function Playbooks(){
     }catch(e){if(!job.signal.aborted)warn(e instanceof Error?e.message:'Try again')}
     finally{wait(false)}
   }
-  if(!open)return <Row><Button label="Audio lessons" icon="headphones" onPress={()=>toggle(true)} /></Row>
   return <Card>
-    <Row><T kind="heading">Audio lessons</T><Button label="Close" onPress={()=>{stop();toggle(false)}} /></Row>
+    <Row><T kind="heading">Episodes</T></Row>
     <T kind="small">{LANGUAGES[home as Lang]} → {LANGUAGES[app.lang]} · {band} · about 7 minutes · generated on demand</T>
     <T kind="heading">{index+1}. {topic}</T>
     <Row>

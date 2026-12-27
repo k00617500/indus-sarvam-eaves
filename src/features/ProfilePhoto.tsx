@@ -1,3 +1,4 @@
+import { Drop } from './Drop'
 import * as Picker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { useEffect, useState } from 'react'
@@ -55,7 +56,7 @@ export function ProfilePhoto({ big = 230 }: { big?: number }) {
       <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}><T kind="heading">{avatar ? 'Your photo' : now.name}</T><T kind="small" center>{avatar ? 'It stays on this device.' : now.fact}</T></View>
       <Row style={{ justifyContent: 'center' }}>
         {!avatar && <Button icon="volume-2" label="Hear its call" onPress={() => speak()} />}
-        <Button icon="image" label={avatar ? 'Change photo' : 'Use my photo'} onPress={() => void choose()} />
+        <Drop label={avatar ? 'Change photo' : 'Use my photo'} pick={()=>void choose()} photo={setPicked} warn={setError} compact />
         {avatar && <Button label="Use an animal" onPress={() => set({ avatar: undefined })} />}
       </Row>
     </View>

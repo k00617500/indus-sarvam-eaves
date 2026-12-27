@@ -1,3 +1,5 @@
+import { Drop } from './Drop'
+import { Camera, liveCamera } from './Camera'
 import { useEffect, useRef, useState } from 'react'
 import { DocumentPreview,mainLanguage,translatePages } from './DocumentPreview.web'
 import type { Region } from '../platform/documents.web'
@@ -27,10 +29,15 @@ export function Convert() {
   const clear = () => { show(''); warn('') }
   const [tools, expand] = useState(false)
 
-  const select = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [live,openCamera]=useState(false)
+  const select = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
-    if (!f || active.current) return
+    if(f)void accept(f)
+  }
+  async function accept(f:File){
+    if (active.current) return
+    openCamera(false)
     clear(); choose(undefined); cached.current = []
     if (!f.size || f.size > 25 * 1024 * 1024) return warn('Choose a non-empty file up to 25 MB.')
     if (!/\.(docx|html?|jpe?g|png|pdf)$/i.test(f.name)) return warn('Use a PDF, PNG, JPG, HTML or DOCX file.')
@@ -103,19 +110,21 @@ export function Convert() {
   }
   return <>
     {busy ? <Card>
-      <T>{status}</T>
+      <div className="ember" role="status">{status}</div>
       <progress aria-label={status} style={{width:'100%',accentColor:'#dfff50'}} max={100} value={undefined} />
       <Button label="Cancel" onPress={()=>active.current?.abort()} />
     </Card> : !file ? <Card>
-      <T kind="heading">Choose a file</T>
-      <T kind="small">PDF, PNG, JPG, HTML or DOCX · 25 MB maximum</T>
-      <T kind="small">One file at a time. Scans and PDF pages use online text recognition.</T>
+      {live ? <Camera onShot={({uri})=>{
+        const bytes=Uint8Array.from(atob(uri.split(',')[1]!), c=>c.charCodeAt(0))
+        void accept(new File([bytes],'scan.jpg',{type:'image/jpeg'}))
+      }} onChoose={()=>input.current?.click()} onClose={()=>openCamera(false)} /> : <>
+      <Drop label="Upload document" detail="PDF, PNG, JPG, HTML or DOCX · 25 MB maximum" pick={()=>input.current?.click()} file={accept} warn={warn} />
+      <T center kind="small">One file at a time. Scans and PDF pages use online text recognition.</T>
+      <Button label="Scan document" icon="camera" onPress={()=>liveCamera?openCamera(true):camera.current?.click()} />
+      </>}
       <input hidden ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.html,.htm" onChange={select} />
       <input hidden ref={camera} type="file" capture="environment" accept="image/jpeg,image/png" onChange={select} />
-      <Row>
-        <Button label="Upload document" kind="primary" disabled={busy} icon="upload" onPress={()=>input.current?.click()} />
-        {<Button label="Scan document" disabled={busy} icon="camera" onPress={()=>camera.current?.click()} />}
-      </Row>
+
 
     </Card> : <>
       <Columns side={<>

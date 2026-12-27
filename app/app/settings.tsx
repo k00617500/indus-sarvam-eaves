@@ -1,3 +1,4 @@
+import { Drop } from '../../src/features/Drop'
 import { AccountActions } from '../../src/features/ProfileMenu'
 import { InterfacePicker } from '../../src/features/InterfacePicker'
 import { SarvamBrand } from '../../src/features/BuiltWith'
@@ -31,8 +32,9 @@ export default function Settings() {
   const [confirm, setConfirm] = useState(false)
   const [note, setNote] = useState('')
 
-  async function openFile() {
+  async function openFile(drop?: Blob) {
     try {
+      if(drop)return restore(await drop.text())
       const picked = await Files.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'application/json', 'application/vnd.ms-excel', 'text/plain'], copyToCacheDirectory: true })
       if (picked.canceled) return
       // The page may not fetch data addresses, so the browser's own file is read directly.
@@ -56,7 +58,7 @@ export default function Settings() {
         <T kind="small">Your profile, progress, saved phrases and translations in one file. The CSV opens in Excel or Sheets and can be restored here too. Recordings, posts and your own voice are not in it.</T>
         <Row>
           <Button kind="primary" icon="download" label="Save as CSV" onPress={() => void saveFile(`eaves-backup-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(app.data))} />
-          <Button icon="upload" label="Restore a backup" onPress={() => void openFile()} />
+          <Drop compact label="Restore a backup" pick={()=>void openFile()} warn={setNote} file={f=>{if(window.confirm('Replace your current progress with this backup?'))void openFile(f)}} />
           <Button label="Clear history" onPress={() => { app.update(() => ({ history: [], heard: [], words: {} })); setNote('Translations, language guesses and word counts cleared.') }} />
         </Row>
         <Check label="Show the assistant button on every page" checked={!app.data.floater.hidden} onPress={() => app.update(d => ({ floater: { x: 1, y: 1, hidden: !d.floater.hidden } }))} />

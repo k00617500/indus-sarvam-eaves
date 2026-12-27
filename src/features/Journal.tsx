@@ -1,3 +1,4 @@
+import { Drop } from './Drop'
 import { Tabs } from '../design/Tabs'
 import { nameOf } from '../core/languages'
 import * as Picker from 'expo-image-picker'
@@ -80,12 +81,15 @@ export function Journal() {
     } catch { setNote('Could not save changes. Check device storage.'); return false }
     finally { setBusy(false) }
   }
-  async function choosePhoto() {
+  async function choosePhoto(drop?:{uri:string;width:number;height:number;fileSize?:number}) {
     setBusy(true)
     try {
-      const result = await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], exif: false })
-      if (result.canceled) return
-      const a = result.assets[0]!
+      let a=drop
+      if(!a){
+        const result = await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], exif: false })
+        if(result.canceled)return
+        a=result.assets[0]!
+      }
       if ((a.fileSize ?? 0) > 15000000) throw Error()
       const context = ImageManipulator.manipulate(a.uri)
       if (Math.max(a.width,a.height) > 850) context.resize(a.width > a.height ? { width: 850 } : { height: 850 })
@@ -97,11 +101,12 @@ export function Journal() {
     } catch { setNote('Could not prepare that photo. Try a smaller image.') }
     finally { setBusy(false) }
   }
-  async function importPost() {
+  async function importPost(drop?:Blob) {
     try {
-      const result = await Documents.getDocumentAsync({ type: 'application/json', base64: false })
-      if (result.canceled) return
-      const item = readPost(JSON.parse(await readFile(result.assets[0]!)))
+      if(drop && drop.size>520000)throw Error()
+      const result = drop ? null : await Documents.getDocumentAsync({ type: 'application/json', base64: false })
+      if (result?.canceled) return
+      const item = readPost(JSON.parse(result ? await readFile(result.assets[0]!) : await drop!.text()))
       if (!item) throw Error()
       setIncoming(item); setNote('')
     } catch { setNote('Choose a valid Eaves post file under 520 KB.') }
@@ -122,7 +127,7 @@ export function Journal() {
       <Field label="What is new?" multiline maxLength={500} value={caption} onChangeText={setCaption} placeholder="What did you learn today? Use #tags and @mentions" />
       {photo && <Image accessibilityLabel="Selected photo" source={{uri:photo}} style={{ width:'100%', height:200 }} resizeMode="contain" />}
       <Row>
-        <Button icon="image" disabled={busy} label={photo ? 'Remove photo' : 'Add photo'} onPress={() => photo ? setPhoto(undefined) : void choosePhoto()} />
+        {photo ? <Button icon="image" disabled={busy} label="Remove photo" onPress={()=>setPhoto(undefined)} /> : <Drop label="Add photo" disabled={busy} pick={()=>void choosePhoto()} photo={choosePhoto} warn={setNote} compact />}
         {latest && !phrase && <Button label="Add last translation" icon="repeat" onPress={() => { setPhrase(latest.native.slice(0,1000)); setLanguage(nameOf(latest.lang) ?? latest.lang) }} />}
       </Row>
       <Field label="Translation (optional)" value={phrase} maxLength={1000} onChangeText={setPhrase} placeholder="A phrase in any language" />
@@ -135,7 +140,7 @@ export function Journal() {
     </Card></>}
     {part === 'mine' && <>
     <Row style={{justifyContent:'space-between'}}><T kind="heading">Your posts</T>
-      <Button icon="upload" label="Open post file" disabled={busy} onPress={() => void importPost()} /></Row>
+      <Drop compact label="Open post file" disabled={busy} pick={()=>void importPost()} warn={setNote} file={importPost} /></Row>
     {posts.length > 1 && <SearchBar label="Search threads" value={query} onChange={setQuery} placeholder="Words, #tags or @people" />}
     {tags.length > 0 && <Row>{tags.map(t => <Button key={t} label={t} selected={query === t} onPress={() => setQuery(query === t ? '' : t)} />)}</Row>}
     <Note text={note} />
@@ -155,8 +160,10 @@ export function Journal() {
         <Button kind="plain" icon="heart" label={item.liked ? 'Liked' : 'Like'} selected={item.liked} disabled={busy} onPress={() => void change(item, { liked: !item.liked })} />
         <Button kind="plain" icon="message-circle" label={item.replies?.length ? `Reply · ${item.replies.length}` : 'Reply'} onPress={() => { setReplying(replying === item.at ? undefined : item.at); setReply('') }} />
         <Button kind="plain" icon="repeat" label={item.reposted ? 'Undo repost' : 'Repost'} disabled={busy} onPress={() => void change(item, { reposted: !item.reposted })} />
-        <Button kind="plain" icon="share" label="Share" onPress={() => void exportPost(JSON.stringify({ ...item, replies: undefined, liked: undefined, reposted: undefined })).catch(() => setNote('Sharing was canceled or unavailable.'))} />
+        <View testID="story-actions" style={{flexDirection:'row'}}>
+        <Button icon="share" kind="primary" label="Share" onPress={() => void exportPost(JSON.stringify({ ...item, replies: undefined, liked: undefined, reposted: undefined })).catch(() => setNote('Sharing was canceled or unavailable.'))} />
         <Button kind="plain" icon="copy" label="Copy" onPress={() => void copyText(postText(item)).then(() => setNote('Copied.'), () => setNote('Could not copy the text.'))} />
+        </View>
         <Button kind="plain" icon="trash-2" disabled={busy} label={remove === item.at ? 'Confirm delete' : 'Delete'} onPress={() => remove === item.at ? void update(posts.filter(p => p !== item),'Post removed.') : setRemove(item.at)} />
       </Row>
       {replying === item.at && <>

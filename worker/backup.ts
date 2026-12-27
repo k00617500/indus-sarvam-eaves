@@ -53,10 +53,10 @@ export async function translateBeyond(input: string, from: string, to: string) {
 const ELEVEN: Record<string, string> = Object.fromEntries('af ar hy as ast az be bn bs bg my yue ca ceb ny hr cs da nl en et fil fi fr gl ka de el gu ha he hi hu is id ga it ja jv kn kk ky ko lv ln lt lb mk ms ml mt zh mi mr mn ne no oc or ps fa pl pt pa ro ru sr sd sk sl so es sw sv tg ta te th tr uk ur uz vi cy yo'.split(' ').map(c => [c, c]))
 ELEVEN.tl = 'fil'; ELEVEN.arz = 'ar'; ELEVEN.wuu = 'zh'; ELEVEN.pnb = 'pa'
 /** Speech for a language Bulbul does not speak. ElevenLabs first when it is set up and lists the language, then Gemini. */
-export async function speakBeyond(input: string, to: string, retry?: (error: Error) => Promise<void>) {
+export async function speakBeyond(input: string, to: string, retry?: (error: Error) => Promise<void>, host?:string) {
   const code = ELEVEN[to.split('-')[0]!]
   if (elevenKey() && code) try {
-    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/21m00Tcm4TlvDq8ikWAM?output_format=mp3_44100_128', {
+    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+(host==='kabir'?'pNInz6obpgDQGcFmaJgB':'21m00Tcm4TlvDq8ikWAM')+'?output_format=mp3_44100_128', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'xi-api-key': elevenKey(), 'content-type': 'application/json' }, body: JSON.stringify({ text: input, model_id: 'eleven_v3', language_code: code }),
     })
     if (!r.ok) throw new Error('eleven ' + r.status)
@@ -69,10 +69,10 @@ export async function speakBeyond(input: string, to: string, retry?: (error: Err
   if (!sound?.data) throw new Error('gemini silent')
   return { audios: [/wav/i.test(sound.mimeType ?? '') || sound.data.startsWith('UklGR') ? sound.data : wrap(Buffer.from(sound.data, 'base64'), +(/rate=(\d+)/.exec(sound.mimeType ?? '')?.[1] ?? 24_000))], by: 'gemini' }
   }
-  try { return await speak('Kore') } catch (error) {
+  try { return await speak(host==='kabir'?'Puck':'Kore') } catch (error) {
     if (!retry || /gemini 4/.test((error as Error).message)) throw error
     await retry(error as Error)
-    return speak('Aoede')
+    return speak(host==='kabir'?'Charon':'Aoede')
   }
 }
 /** Bare 16-bit samples get the header that players need. */

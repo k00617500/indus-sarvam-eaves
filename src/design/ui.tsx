@@ -27,7 +27,7 @@ export function T({ children, literal, kind = 'body', color, style, center, line
   const c = useTheme()
   const tr = useUI()
   const [fontSize, lineHeight, fontFamily] = kinds[kind]
-  return <Text numberOfLines={lines} accessibilityRole={kind === 'hero' || kind === 'title' ? 'header' : undefined}
+  return <Text {...(Platform.OS==='web' && typeof children==='string' && /^(Loading|Getting|Thinking|Reading|Writing|Preparing|Translating|Listening|Saving|Waiting|Checking|Generating|Opening|Connecting|Working|Scanning).*…$/.test(children)?{testID:'pending'}:{})} numberOfLines={lines} accessibilityRole={kind === 'hero' || kind === 'title' ? 'header' : undefined}
     style={[{ fontSize, lineHeight, fontFamily, letterSpacing: tracking[kind], color: color ?? (kind === 'small' || kind === 'eyebrow' ? c.muted : c.ink) },
       center && { textAlign: 'center' }, style]}>{!literal && typeof children === 'string' ? tr(children) : children}</Text>
 }
@@ -62,7 +62,7 @@ export function Button({ label, onPress, icon, kind = 'quiet', disabled, selecte
   const bg = kind === 'primary' ? c.action : selected ? c.ink : kind === 'quiet' ? c.pane : 'transparent'
   const fg = kind === 'primary' ? '#12160A' : selected ? c.bg : kind === 'danger' ? c.danger : c.ink
   return (
-    <Pressable {...(kind === 'quiet' ? act('fill') : kind === 'plain' && !icon ? act('pen') : {})} accessibilityRole="button" accessibilityLabel={sent ?? label} accessibilityState={{ disabled: !!disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
+    <Pressable {...(disabled && label.endsWith('…')?{testID:'pending'}:{})} {...(kind === 'quiet' ? act('fill') : kind === 'plain' && !icon ? act('pen') : {})} accessibilityRole="button" accessibilityLabel={sent ?? label} accessibilityState={{ disabled: !!disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 11, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1, transform: Platform.OS === 'web' ? undefined : [{ scale: pressed ? 0.96 : 1 }], borderWidth: kind === 'danger' || (kind === 'quiet' && !selected) ? 1 : 0, borderColor: kind === 'danger' ? c.danger : c.rim }, style]}>
       {sent ? <View {...act('sent')} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Glyph name="check" size={18} color={fg} /><Label text={sent} color={fg} roll={false} /></View> : <>
         {icon && (icon.startsWith('arrow') ? <Arrow name={icon} color={fg} /> : <Glyph name={icon} size={18} color={fg} />)}
@@ -201,7 +201,7 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: short ? 6 : big ? 18 : 12 }}>
       {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>
-        <T kind="title" style={{ fontSize: short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
+        <T kind="title" style={{ fontSize: !big && title==="Audiobook" ? Math.max(17,Math.min(26,(room-210)/5)) : short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
       </View>
       {big && path.startsWith('/app') && <LiveCount />}
       {path.startsWith('/app') && path !== '/app/scan' && <IconButton label="Scan text" icon="camera" onPress={() => router.push('/app/scan')} />}
@@ -212,7 +212,7 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
     </View>
     </View>
   } content={{ maxWidth, paddingHorizontal: pad, paddingTop: short ? 10 : 20, paddingBottom: (short ? 24 : 64) + (playing ? 140 : 0), gap: 16 }}>
-    {near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}
+    {near.some(p=>p.path==='/app/audiobook') ? <Row>{near.map(p=><Button key={p.path} label={p.label} selected={p.path===path} onPress={()=>router.navigate(p.path as Href)} style={{flexGrow:1,flexBasis:120,paddingHorizontal:6}}/>)}</Row> : near.length > 1 && <Chips>{near.map(p => <Button key={p.path} label={p.label} selected={p.path === path} onPress={() => router.navigate(p.path as Href)} style={{ paddingHorizontal: 15 }} />)}</Chips>}
     {lead && <T color={c.muted} style={{ fontSize: big ? 18 : 16 }}>{lead}</T>}
     {Children.map(children, (child, i) => child ? <Reveal index={i} style={{ gap: 16 }}>{child}</Reveal> : null)}
   </GlassPage>

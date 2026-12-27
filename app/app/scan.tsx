@@ -1,3 +1,4 @@
+import { Drop } from '../../src/features/Drop'
 import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { useRouter } from 'expo-router'
@@ -210,7 +211,7 @@ export default function Scan() {
           </View>}
           {many && picked.length > 0 && <Row style={{ justifyContent: 'center', marginTop: 8 }}>
             <Button icon="copy" label="Copy" onPress={() => void copyText(joined)} /><Button icon="repeat" label="Translate together" onPress={() => { const code = blocks![picked[0]!]!.code; handOff(joined.slice(0, 1000), nameOf(code) ? code : 'unknown'); router.push('/app/translate') }} /></Row>}
-        </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><View style={{ gap: 14, alignSelf: 'stretch' }}><T center color={c.muted}>Signs, menus, labels, forms. Several languages in one photo are fine.</T>
+        </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><View style={{ gap: 14, alignSelf: 'stretch' }}><Drop label="Scan a photo" pick={()=>void pick(false)} photo={use} warn={setError} disabled={!!busy} />
           {ocrSupported && <><T kind="small" center>No sign nearby? Try one of these.</T><View style={{ flexDirection: 'row', gap: 8 }}>{SAMPLES.map(s => <Button key={s.id} label={`${s.title}, ${s.about}`} onPress={() => void sample(s.id, s.script)} style={{ flex: 1, minHeight: 64, paddingHorizontal: 8 }} />)}</View></>}</View></View>}
         {!live && <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setWhole(undefined); setPhoto(undefined); setLive(true) } else void pick(true) }} style={{ flex: 1, minHeight: 52, borderRadius: 26 }} />

@@ -65,7 +65,7 @@ export function SignCamera({ onHands, onClose, box }: SignProps) {
   const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', transform: 'scaleX(-1)' } as const
   const wait = error || state === 'on' ? '' : state === 'camera' ? 'Waiting for the camera…' : 'Loading the hand tracker, about 20 MB the first time…'
   return <View style={{ gap: 12 }}>
-    {(!error || box) && <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', background: '#000', width:'100%',aspectRatio:'4 / 3',maxHeight:'70vh' }}>
+    {(!error || box) && <div style={{ position: 'relative', minWidth:0, maxWidth:'100%', boxSizing:'border-box', border:'2px dashed #ffffff55',borderRadius: 22, overflow: 'hidden', background: '#000', width:'100%',aspectRatio:'4 / 3',maxHeight:'70vh' }}>
       {!error && <video ref={video} muted playsInline aria-label="Camera, shown like a mirror" style={fill} />}
       {!error && <canvas ref={layer} aria-hidden style={fill} />}
       {box && <div style={{ position: 'absolute', top: 6, right: 6 }}><IconButton icon="x" label="Close camera" onPress={onClose} /></div>}

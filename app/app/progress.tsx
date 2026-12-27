@@ -112,11 +112,11 @@ export default function Progress() {
         <Field label="Headline" value={title} onChangeText={t => { setTitle(t); setImage('') }} maxLength={60} placeholder={`I am learning ${language}`} />
         <Check label="Include my streak" checked={withStreak} onPress={() => { setWithStreak(!withStreak); setImage('') }} />
         {image ? <Image source={{ uri: image }} accessibilityLabel={share} style={{ width: '100%', maxWidth: 360, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: 16 }} /> : null}
-        <Row>
+        <View testID="story-actions" style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center'}}>
           {image ? <Button kind="primary" icon="share" label="Share" onPress={() => void shareCard(facts, image).then(how => setNote(how === 'saved' ? 'This browser cannot hand the picture to another app, so it was saved. Add it to your story from your photos.' : how === 'shared' ? 'Shared.' : ''), () => setNote('Sharing did not work. Save the image instead.'))} /> : null}
           {image ? <Button icon="download" label="Save for Instagram Story" onPress={() => void saveImage(image)} /> : null}
           <Button icon={canSaveImage ? 'copy' : 'share'} label={canSaveImage ? 'Copy post text' : 'Share post text'} onPress={() => void copyText(share).then(() => setNote(canSaveImage ? 'Copied.' : ''))} />
-        </Row>
+        </View>
         <Note text={note} />
       </Card>}
     </Screen>)

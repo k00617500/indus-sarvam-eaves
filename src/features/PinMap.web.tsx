@@ -189,7 +189,7 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
       {ask && !card && <div role="dialog" aria-label="Use your location?" style={{ ...over, left: 14, right: 14, bottom: 34, maxWidth: 380, margin: '0 auto', background: '#0E0F13F5', border: '1px solid #FFFFFF2E', borderRadius: 18, padding: 18, display: 'grid', gap: 10 }}>
         <T kind="heading">Show where you are?</T><T kind="small">Your position stays on this device. Eaves requests street tiles from CARTO for the area on screen. Allow it once and the map finds you each time you open it.</T>
         <Row><Button kind="primary" icon="navigation" label="Allow" onPress={() => answer(true)} /><Button label="Not now" onPress={() => answer(false)} /></Row></div>}
-      {streets === 'loading' && <div role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
+      {streets === 'loading' && <div className="ember" role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
     </div>
     <Row style={{justifyContent:'center'}}>
       {tool(style==='dark'?'sun':'moon',style==='dark'?'CARTO light':'CARTO dark',()=>{setStyle(style==='dark'?'light':'dark');setPixels(false)})}
