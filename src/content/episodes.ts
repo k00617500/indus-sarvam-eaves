@@ -40,3 +40,25 @@ export const summaries = [
   'Listen for hesitation and check what the speaker means.',
   'Thank a new friend and make a plan to meet again.'
 ]
+
+// A starter conversation for the demo when generation is unavailable.
+export const firstHello = [
+  'कबीर, कल कैफ़े में मेरे पीछे एक लंबी लाइन थी। सामने वाली लड़की ने पूछा, Hi, how’s it going? मैंने घड़ी देखी और कहा, Ten thirty.',
+  'अरे! आपने सुना क्या था? What time is it?',
+  'बिल्कुल। एक पल तो लगा कि अब चुप ही रहूँ। फिर मैंने कहा, Sorry, could you say that again? यानी माफ़ कीजिए, क्या आप फिर से कह सकती हैं?',
+  'तो पहली काम की बात यही है। मुझे हर शब्द समझ में नहीं आया, फिर भी मैं बात जारी रख सकता हूँ। Sorry, could you say that again?',
+  'हाँ। अब मैं कैफ़े वाली लड़की हूँ। Hi, how’s it going?',
+  'It’s going to the station! नहीं, रुकिए। आप पूछ रही हैं कि मेरा हाल कैसा है। Pretty good, thanks. How about you?',
+  'एकदम सही। Pretty good, thanks. मतलब काफ़ी अच्छा हूँ, शुक्रिया। How about you? यानी और आप? जवाब के बाद ये छोटा सा सवाल सामने वाले को भी बोलने की जगह देता है।',
+  'लेकिन अगर दिन अच्छा नहीं जा रहा है? मुझे झूठ बोलना तो नहीं पड़ेगा?',
+  'बिल्कुल नहीं। आप कह सकते हैं, A bit tired, but I’m okay. थोड़ा थका हूँ, पर ठीक हूँ। सुनिए, A bit tired, but I’m okay.',
+  'और अगर मैं पहली बार अपने नए मैनेजर से मिल रहा हूँ, तो भी वही बोलूँ?',
+  'वहाँ शुरुआत कुछ ऐसी कर सकते हैं। Good morning, I’m Priya. Nice to meet you. यानी सुप्रभात, मैं प्रिया हूँ। आपसे मिलकर खुशी हुई। अब आपकी बारी।',
+  'Good morning, I’m Kabir. Nice to meet you.',
+  'Nice to meet you too. इसमें आख़िर का too बताता है कि मुझे भी आपसे मिलकर खुशी हुई। अब सुनने वाले अपनी बारी आज़माएँ। अगर मेरी बात साफ़ नहीं सुनाई दे तो आप क्या कहेंगे?',
+  'मैं दो सेकंड रुकता हूँ। पहले आप बोलिए।',
+  'Sorry, could you say that again? और अगर आपको बस एक शब्द समझ में नहीं आया, तो वही दोहरा कर पूछिए। जैसे, Did you say ten thirty?',
+  'अब मुझे समझ आया कि उस कैफ़े में आपने समय क्यों बताया। मगर आपने कॉफ़ी तो ली ना?',
+  'हाँ, और आज फिर वहीं गई। इस बार मैंने पहले कहा, Hi, how’s it going? उसने कहा, Pretty good, thanks. और हाँ, आज भी साढ़े दस ही बजे थे।',
+  'आज की छोटी सी चुनौती है कि आप किसी से अंग्रेज़ी में हाल पूछें। एक जवाब ध्यान से सुनें। और ज़रूरत पड़े तो फिर से पूछें। यही तो बातचीत है।'
+]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { episodes, summaries, homeCode } from '../src/content/episodes'
+import { episodes, summaries, homeCode, firstHello } from '../src/content/episodes'
 import { groupOf } from '../src/design/menu'
 
 describe('Audiobook', () => {
@@ -8,6 +8,9 @@ describe('Audiobook', () => {
     expect(summaries).toHaveLength(episodes.length)
     expect(new Set(summaries).size).toBe(episodes.length)
     expect(summaries.every(text=>text.trim().length>0)).toBe(true)
+  })
+  it('fits every starter turn inside the speech limit', () => {
+    expect(firstHello.every(line=>line.length>0 && line.length<=1000)).toBe(true)
   })
   it('keeps the two spoken languages distinct', () => {
     expect(homeCode('English','en')).not.toBe('en')

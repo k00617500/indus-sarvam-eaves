@@ -19,12 +19,20 @@ export function allowedTask(path: string, d: Record<string, unknown>) {
   return d.mode === 'Classify' || d.mode === 'Extract'
 }
 
+// Only catalog topics and language/level codes enter this cache. Never store uploads here.
+const library = new Map<string,string[]>()
+
 export async function processText(path: string, d: Record<string, string>) {
   const home = typeof d.from==='string' && isLang(d.from) ? LANGUAGES[d.from] : 'English'
   const language = LANGUAGES[d.to as keyof typeof LANGUAGES]
   if(path==='/episode'){
+    const key=JSON.stringify([d.from,d.to,d.topic,d.level])
+    const existing=library.get(key)
+    if(existing)return {turns:existing}
     const data = await askGemini([{text:`Create an original seven-minute two-host language podcast on "${d.topic}" at CEFR ${d.level}. Explain in ${home}, teach ${language}. Write 22 alternating turns of varied lengths, about 900 words total or equivalent in other scripts. Return JSON {"turns":["first spoken paragraph","second spoken paragraph",...]} with no labels, markup, stage directions or citations. Start with an awkward, specific travel moment. Odd turns are Priya, an enthusiastic explainer connecting patterns. Even turns are Kabir, a curious learner who tries phrases, pushes back, laughs and corrects himself. Respond directly to each other. Mix brief reactions with deeper explanations. Switch languages naturally in dialogue. Show how a nervous beginner recovers from a real misunderstanding and earns a small win. Ask the listener to try it out loud. Avoid generic pep talks. Keep each turn under 700 characters. Model 5 useful phrases in the target script with immediate natural meanings in the home language. Explore register, a common mistake, two short role plays and a retrieval quiz. Give the listener time to answer before revealing. Call back to the opening and end with a real-world challenge. No invented research or statistics.`}],50000,12500)
     if(!Array.isArray(data.turns)||data.turns.length<10||data.turns.length>24||data.turns.some(v=>typeof v!=='string'||!v.trim()||v.length>1000))throw Error('episode format')
+    if(library.size>=64)library.delete(library.keys().next().value!)
+    library.set(key,data.turns as string[])
     return {turns:data.turns as string[]}
   }
   if (path === '/examples') {

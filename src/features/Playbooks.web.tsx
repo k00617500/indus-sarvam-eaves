@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { episodes, homeCode, summaries } from '../content/episodes'
+import { episodes, homeCode, summaries, firstHello } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
 import { LANGUAGES, type Lang } from '../core/places'
 import { useApp } from '../state'
@@ -23,13 +23,14 @@ export function Playbooks(){
   const [index,select]=useState(0), [query,search]=useState('')
   const [at,move]=useState(0), [view,show]=useState('Transcript')
   const [busy,wait]=useState(false), [error,warn]=useState('')
+  const [buffering,buffer]=useState('')
   const request=useRef<AbortController|null>(null), id=useRef('')
   const list=useRef<HTMLDivElement>(null), panel=useRef<HTMLElement>(null)
   const topic=episodes[index]!, key=[home,app.lang,band,topic].join('|')
   const lines=scripts.get(key) ?? []
   const [durations,measure]=useState<number[]>([])
   const own=now.track?.id===id.current, playing=own && now.state==='playing'
-  const loading=busy || (own && now.state==='loading')
+  const loading=busy || (own && !!buffering) || (own && now.state==='loading')
   useShown(id.current)
   function stop(){
     request.current?.abort()
@@ -43,9 +44,11 @@ export function Playbooks(){
     track.id=key+'|'+i+'|'+track.id
     if(now.loop)player.loop()
     id.current=track.id
-    move(i)
+    buffer(track.id);move(i)
     void playTrack(track).then(()=>{
-      if(offset && id.current===track.id)player.seek(offset)
+      if(id.current!==track.id)return
+      buffer('')
+      if(offset)player.seek(offset)
     })
   }
   useEffect(()=>{
@@ -68,7 +71,13 @@ export function Playbooks(){
     try{
       const {turns}=await episode(app.lang,home,band,topic,job.signal)
       if(!job.signal.aborted){scripts.set(key,turns);play(0,turns)}
-    }catch(e){if(!job.signal.aborted)warn(e instanceof Error?e.message:'Try again')}
+    }catch(e){
+      if(job.signal.aborted)return
+      if(index===0 && home.startsWith('hi') && app.lang==='en'){
+        scripts.set(key,firstHello)
+        play(0,firstHello)
+      }else warn((e instanceof Error?e.message:'Episode unavailable.')+' Press play to retry.')
+    }
     finally{if(request.current===job)wait(false)}
   }
   function choose(i:number){
@@ -109,6 +118,7 @@ export function Playbooks(){
           <button disabled={!lines.length||loading} aria-label="Forward 15 seconds" onClick={()=>seek(Math.min(total-1,elapsed+15))}>15↷</button>
           <button disabled={index===episodes.length-1} aria-label="Next episode" onClick={()=>choose(index+1)}>❯</button>
         </div>
+        {lines===firstHello && <small>Built-in conversation · Hindi to English</small>}
         {loading && <div className="ember" role="status">{busy?'Writing your episode':'Preparing audio'}</div>}
         {(error||own&&now.error)?<p role="alert">{error||now.error}</p>:null}
         {!lines.length?<p>{summaries[index]} Press play to generate the conversation and transcript.</p>:<>
