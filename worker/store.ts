@@ -6,7 +6,8 @@ export function store<X>(file: string, empty: X, fresh = 8000) {
   const load = async () => {
     try {
       const found = await get(file, { access: 'private', useCache: false })
-      kept = found?.stream ? { value: JSON.parse(await new Response(found.stream).text()) as X, etag: found.blob.etag, at: Date.now() } : { value: empty, at: Date.now() }
+      // Compressed reads can return W/"version". Blob's conditional write expects "version".
+      kept = found?.stream ? { value: JSON.parse(await new Response(found.stream).text()) as X, etag: found.blob.etag?.replace(/^W\//, ''), at: Date.now() } : { value: empty, at: Date.now() }
     } catch (e) { if (!(e instanceof BlobNotFoundError)) throw e; kept = { value: empty, at: Date.now() } }
     return kept
   }
