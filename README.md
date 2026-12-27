@@ -106,7 +106,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 
 | | On your device | Online, through the gateway |
 |---|---|---|
-| **[Convert](https://eaves-main.vercel.app/app/convert)** | Upload or scan one file up to 25 MB. Preview the source, confirm its main language and optionally translate all pages. Choose PDF, PNG, JPG, HTML or DOCX and download. | Open Document tools for Parse, Extract, Split, Classify or Translate. Sarvam reads scanned pages and Gemini processes text. Editable exports reflow content. |
+| **[Convert](https://eaves-main.vercel.app/app/convert)** | Upload or scan one file up to 25 MB. PDFs and images are read online on selection. Preview the source, confirm its main language and optionally translate all pages. Choose PDF, PNG, JPG, HTML or DOCX and download. | Open Document tools for Parse, Extract, Split, Classify or Translate. Sarvam reads scanned pages and Gemini processes text. Editable exports reflow content. |
 | **Listen** | Recorder with waveform, pause and playback; noise reduction; a trained language check | Transcript, meaning, likely languages with confidence, language switches |
 | **Scan** | PaddleOCR and Tesseract read 16 kinds of writing, from Latin and Chinese to Hindi and Thai (web) | A box, language and translation for each sign or label |
 | **Translate** | 42 built-in phrases, language detection as you type | Sarvam for Indian languages, Gemini for the rest. Tap **Fix it** and Eaves uses your version from then on |

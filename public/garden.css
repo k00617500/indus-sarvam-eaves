@@ -1,0 +1,25 @@
+:root{--rim:clamp(48px,7vw,14vh)}body:has(.edge) #root{margin-inline:var(--rim);width:auto}
+.edge{position:fixed;top:0;bottom:0;width:var(--rim);overflow:hidden;z-index:2;filter:hue-rotate(var(--hue));touch-action:pan-y;cursor:pointer}
+.east{right:0}
+.west{left:0}
+.eaves-garden{width:100%;height:100%;pointer-events:none;overflow:visible;display:block}
+.eaves-garden .spin{transform-box:fill-box;transform-origin:center;animation:spin 60s linear infinite}
+.east .spin{animation-direction:reverse}
+.jewel{position:absolute;width:100%;height:27%;transform:translateY(-50%);transition:transform .45s,filter .38s;pointer-events:none}
+.jewel .breathe,.jewel .blink{animation-delay:var(--delay)!important}
+.edge:hover .glow{transform:translateY(-50%) scale(1.15);filter:brightness(1.28) drop-shadow(0 0 7px #ff558f88)}
+.vine{opacity:.78}
+@media(max-width:1250px){:root{--rim:4.5vw}}@media(max-width:800px){:root{--rim:clamp(16px,5vw,35px)}
+.vine{opacity:.65}
+.jewel{height:19%}}@media(max-width:380px){:root{--rim:13px}}@media(max-height:520px){:root{--rim:min(7vh,4vw)}}@media(prefers-reduced-motion:reduce){.edge .glow{transition:none;transform:translateY(-50%)}}
+.eaves-garden :is(.blink,.gaze,.sway,.bird,.crest,.breathe,.star){transform-box:fill-box;transform-origin:center}
+.eaves-garden .blink{animation:blink 6s ease infinite}
+.eaves-garden .gaze{animation:gaze 8s ease-in-out infinite}
+.eaves-garden .sway,.eaves-garden .bird,.eaves-garden .crest{transform-origin:bottom;animation:sway 4s ease-in-out alternate infinite}
+.eaves-garden .bird{animation-duration:6s;animation-delay:-4s}
+.eaves-garden .crest{animation-duration:2.4s}
+.eaves-garden .breathe{animation:breathe 3s ease-in-out alternate infinite}
+.eaves-garden .star{animation:sparkle 2.1s ease-in-out alternate infinite}
+.eaves-garden .dust{animation:spin 120s linear infinite;transform-box:view-box}@keyframes spin{to{transform:rotate(360deg)}}@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}@keyframes blink{0%,68%,72%,100%{transform:scaleY(1)}70%{transform:scaleY(.03)}}@keyframes gaze{0%,100%{transform:translateX(-6px)}50%,65%{transform:translateX(6px)}}@keyframes breathe{from{transform:scale(.93) rotate(-5deg)}to{transform:scale(1.08) rotate(6deg)}}@keyframes sparkle{from{opacity:.2;transform:scale(.4)}to{opacity:1;transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.eaves-garden *{animation:none!important}}@media(max-width:800px){.jewel{width:115%;left:-7.5%}
+.vine{opacity:.92}
+.edge .jewel:nth-child(3){width:136%;left:-18%}}@media(hover:hover){.edge:has(.glow){background:radial-gradient(ellipse at 50% 50%,#2a194833,transparent 84%)}}

@@ -39,7 +39,7 @@ for (const name of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) cop
 copyFileSync('assets/hand/hand_landmarker.task', join(output, 'hands/hand_landmarker.task'))
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
-html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
+html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; frame-src 'self' https://www.youtube-nocookie.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Hear it. Understand it. Speak it.">
   <link rel="manifest" href="${base}/manifest.webmanifest">
@@ -48,6 +48,8 @@ html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" con
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Eaves">
   <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png">
+  <link rel="stylesheet" href="${base}/garden.css">
+  <script src="${base}/garden.js" defer></script>
   <script src="${base}/register.js" defer></script>
 </head>`)
 writeFileSync(join(output, 'index.html'), html)
