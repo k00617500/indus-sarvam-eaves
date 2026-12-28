@@ -1,3 +1,4 @@
+import { LearnPicker } from '../src/features/LearnPicker'
 import { Welcome, WELCOME } from '../src/features/Welcome'
 import { InterfacePicker } from '../src/features/InterfacePicker'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -21,14 +22,15 @@ import { useApp } from '../src/state'
 
 const STEPS = [
   ['The world speaks. Now you can, too.', 'Eaves helps you hear, understand and speak the language around you.'],
-  ['Make your profile', 'Pick an animal with a famous voice, or use your own photo. You can change it later.'],
+  ['Your background', 'Choose 1–3 languages. The first guides your host and subtitles.'],
+  ['Make your profile', 'Pick a companion or add a photo.'],
   ['How do you identify?', 'Optional. We use it only to sort the voices you can choose from.'],
-  ['Choose your voice', 'This voice reads translations and phrases aloud. Listen to the samples, then choose the one you like.'],
-  ['Your languages', 'Select as many as you like. You can change these later.'],
+  ['Choose your voice', 'Preview a reading voice.'],
+  ['Your languages', 'Choose your app language and learning goal.'],
   ['What brings you to Eaves?', 'Pick any. This changes which scenes come first.'],
   ['Where are you exploring?', 'This only suggests a language. People anywhere speak many.'],
   ['How do you like to learn?', 'You can change all of this later.'],
-  ['Speak other languages in your own voice', 'Optional. Read one sentence and Sarvam reads your translations in your voice. You can also do this later in Settings.'],
+  ['My Voice', 'Optional. Record one sentence for supported languages.'],
   ['Your first conversation starts here', 'A few minutes of practice can make the next hello easier.'],
 ] as const
 
@@ -44,6 +46,7 @@ export default function Onboarding() {
   if (step <= 0) return <Welcome key={page} page={page} go={n => router.setParams({ step: String(n) })} />
   const [title, lead] = STEPS[step]!
   const p = app.data.profile
+  const blocked = step === 1 && (!p.native || !p.nationality?.trim())
   const scene = app.recommend(() => 0.5)
   return (
     <View style={{ flex: 1 }}><GlassPage key={step} header={
@@ -53,22 +56,23 @@ export default function Onboarding() {
 
       </Row>
     } content={{ flexGrow: 1, maxWidth: 560, padding: 24, gap: 20 }}>
-      <Swipe left={step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
+      <Swipe left={!blocked && step < STEPS.length - 1 ? { label: 'Next', icon: 'arrow-right', run: () => go(step + 1) } : undefined}
         right={step > 0 ? { label: 'Back', icon: 'arrow-left', run: () => go(step - 1) } : undefined}>
         <Reveal key={step} style={{ gap: 12, paddingVertical: 8 }}>
           <T kind="title">{title}</T>
           <T color={c.muted}>{lead}</T>
         </Reveal>
       </Swipe>
-      {step === 1 && <Reveal key="f1" index={2}><View style={{ gap: 20 }}><ProfilePhoto /><AboutFields /></View></Reveal>}
-      {step === 2 && <Reveal key="f2" index={2}><GenderFields /></Reveal>}
-      {step === 3 && <Reveal key="f3" index={2}><VoicePicker /></Reveal>}
-      {step === 4 && <Reveal key="f4" index={2}><><InterfacePicker /><LanguageFields /></></Reveal>}
-      {step === 5 && <Reveal key="f5" index={2}><PurposeFields /></Reveal>}
-      {step === 6 && <Reveal key="f6" index={2}><PlacePicker /></Reveal>}
-      {step === 7 && <Reveal key="f7" index={2}><PreferenceFields /></Reveal>}
-      {step === 8 && <Reveal key="f8" index={2}><VoiceSetup /></Reveal>}
-      {step === 9 && <Card tone="soft">
+      {step === 1 && <LanguageFields backgroundOnly />}
+      {step === 2 && <Reveal key="f1" index={2}><View style={{ gap: 20 }}><ProfilePhoto /><AboutFields /></View></Reveal>}
+      {step === 3 && <Reveal key="f2" index={2}><GenderFields /></Reveal>}
+      {step === 4 && <Reveal key="f3" index={2}><VoicePicker /></Reveal>}
+      {step === 5 && <Reveal key="f4" index={2}><><InterfacePicker /><T kind="heading">I want to learn</T><LearnPicker compact /></></Reveal>}
+      {step === 6 && <Reveal key="f5" index={2}><PurposeFields /></Reveal>}
+      {step === 7 && <Reveal key="f6" index={2}><PlacePicker /></Reveal>}
+      {step === 8 && <Reveal key="f7" index={2}><PreferenceFields /></Reveal>}
+      {step === 9 && <Reveal key="f8" index={2}><VoiceSetup /></Reveal>}
+      {step === 10 && <Card tone="soft">
         <T kind="heading">{p.name ? p.name + ', let’s' : 'Let’s'} speak {LANGUAGES[app.lang]} · {NATIVE_NAMES[app.lang]}</T>
         <T>Start with {scene.scene === 'greet' ? 'a greeting you can use today' : SCENES[scene.scene].toLowerCase()}{p.place && !/^(Worldwide|Somewhere)/.test(p.place) ? ' in ' + p.place : ''}. Listen to the phrase, say it aloud, then try it from memory.</T>
         {p.native && <T>You already speak {[p.native, ...p.also].join(', ')}. Use what you know to spot familiar words.</T>}
@@ -76,12 +80,12 @@ export default function Onboarding() {
         <T kind="strong">Your first practice takes {p.minutes} minutes.</T>
       </Card>}
       <View style={{ flexGrow: 1 }} />
-      {step === 1 && <Button kind="plain" label="Explore without setup" onPress={finish} />}
+      {step === 2 && <Button kind="plain" label="Explore without setup" onPress={finish} />}
       <Row style={{ justifyContent: 'space-between' }}>
         <Button kind="plain" icon="arrow-left" label="Back" onPress={() => go(step - 1)} />
         <Row>
-          {step > 0 && step < 9 && <Button kind="plain" label="Skip" onPress={() => go(step + 1)} />}
-          <Button kind="primary" label={step === 9 ? 'Start exploring' : 'Continue'} onPress={() => (step === 9 ? finish() : go(step + 1))} />
+          {step > 1 && step < 10 && <Button kind="plain" label="Skip" onPress={() => go(step + 1)} />}
+          <Button kind="primary" disabled={blocked} label={step === 10 ? 'Start exploring' : 'Continue'} onPress={() => (step === 10 ? finish() : go(step + 1))} />
         </Row>
       </Row>
     </GlassPage><PlayerBar /></View>)

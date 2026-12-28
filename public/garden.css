@@ -131,3 +131,11 @@
 .beam{filter:drop-shadow(0 0 4px #12c7a2)}
 @media(prefers-reduced-motion:no-preference){.beam{animation:read-page 1.7s ease-in-out infinite alternate}}
 @keyframes read-page{from{transform:translateY(-32px)}to{transform:translateY(32px)}}
+
+.pod .cohosts,.pod .transport button{display:flex;align-items:center;justify-content:center;gap:3px}
+.pod .cohosts{gap:7px;flex-wrap:wrap}
+.pod .script{background:linear-gradient(145deg,hsl(var(--locale-hue) 48% 24%),#181724)}
+.pod .script button{color:#e0dfeb}
+.pod .script button[aria-current=true]{color:white;background:#ffffff14}
+.pod .deck{background:linear-gradient(hsl(var(--locale-hue) 42% 24%),#17171e 55%)!important}
+@container(max-width:390px){.pod .transport button{padding:0 3px;min-width:30px}.pod .transport .listen{width:42px;height:42px}}

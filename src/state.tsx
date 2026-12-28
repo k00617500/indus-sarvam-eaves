@@ -1,3 +1,4 @@
+import { familiarCode } from './content/episodes'
 import { AppearanceContext } from './design/theme'
 import { InterfaceContext } from './design/locale'
 import { clearPin } from './platform/devicePin'
@@ -11,10 +12,10 @@ import { BKT, believe, countWords, pickScene, trace, type Hearing } from './core
 import { priorFor } from './core/cities'
 import { LANGUAGES, isLang, type Lang } from './core/places'
 import { clearKey } from './platform/secret'
-import { setVoice } from './core/voices'
+import { setVoice, setAccent } from './core/voices'
 import { wiped } from './core/wipe'
 import { fits } from './core/identify'
-import { forgetOwn } from './features/myVoice'
+import { forgetOwn, loadOwn } from './features/myVoice'
 import { player } from './features/tracks'
 import { demoData, demoPosts, personaOf } from './core/demoData'
 import { demoAccount, leaveDemo } from './platform/account'
@@ -55,7 +56,9 @@ function useStore() {
   }, [])
   useEffect(() => { if (data && canSave) void saveData(JSON.stringify(data)).catch(() => setStorageError('Could not save your progress.')) }, [data, canSave])
 
+  useEffect(()=>{if(data)void loadOwn()},[!!data])
   setVoice(data?.profile.voice)
+  setAccent(data?[data.profile.native,...data.profile.also].map(k=>familiarCode(k)??''):[],data?.profile.nationality)
   useEffect(() => { if (data) setSound(data.sound) }, [data?.sound])
 
   const belief = useMemo(() => { if (!data) return []; const prior = priorFor(data.profile.place); return believe(prior, [...new Set([...LANGS, ...Object.keys(prior) as Lang[]])], data.heard) }, [data?.profile.place, data?.heard])

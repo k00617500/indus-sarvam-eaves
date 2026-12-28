@@ -285,7 +285,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
-    if (path === '/text-to-speech' && !speaks(data.to!)) return Response.json(await speakBeyond(data.input!, data.to!, retry, data.voice).catch(e => { console.error('voice', (e as Error).message.slice(0, 40)); throw new Error('no voice') }), { headers })
+    if (path === '/text-to-speech' && !speaks(data.to!)) return Response.json(await speakBeyond(data.input!, data.to!, retry, data.voice,data.region).catch(e => { console.error('voice', (e as Error).message.slice(0, 40)); throw new Error('no voice') }), { headers })
     if (path === '/world' && hasGemini() && (beyondSarvam(data.from!) || beyondSarvam(data.to!))) try { return Response.json(await translateBeyond(data.input!, data.from!, data.to!), { headers }) } catch (e) { await retry(e) }
     if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })

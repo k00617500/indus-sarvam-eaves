@@ -26,7 +26,7 @@ interface Line { id: number; me: boolean; text: string; bad?: boolean; /** Shown
 let talk: Line[] = []
 onWipe(() => { talk = [] })
 
-const quickFor = (language: string): [Icon, string][] => [['zap', 'Quiz me'], ['repeat', `How do you say “How much is this?” in ${language}?`], ['camera', 'Open scan'], ['mic', 'Open listen'], ['shopping-bag', 'Useful market phrases'], ['map-pin', 'Where is India Gate?'], ['bar-chart-2', 'What should I practice next?'], ['heart', 'How can I politely ask to try this dish in India?']]
+const quickFor = (language: string): [Icon, string][] => [['zap', 'Quiz me'], ['repeat', `How do you say “How much is this?” in ${language}?`], ['camera', 'Open scan'], ['mic', 'Open listen'], ['shopping-bag', 'Useful market phrases'], ['map-pin', 'How do I ask for directions?'], ['bar-chart-2', 'What should I practice next?'], ['heart', 'How can I politely ask to try this dish?']]
 
 export default function Assistant() {
   const app = useApp()
@@ -78,7 +78,7 @@ export default function Assistant() {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 }}>
       <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/app'))} />
       {!first && <Creature id={animal} size={54} call={call} />}
-      <View style={{ flex: 1 }}><T kind="heading">Assistant</T><T kind="small">{busy ? 'Thinking…' : 'Powered by Sarvam 105B'}</T></View>
+      <View style={{ flex: 1 }}><T kind="heading">Assistant</T><T kind="small">{busy ? 'Thinking…' : 'Language help'}</T></View>
       {!first && <Button kind="plain" label="Clear" onPress={() => { talk = []; setLines([]) }} />}
     </View>
     <ScrollView ref={end} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 14, paddingVertical: 12, justifyContent: first ? 'center' : 'flex-end' }}>

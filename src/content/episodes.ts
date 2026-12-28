@@ -1,5 +1,14 @@
+import { MORE, EXTRA } from '../core/languages'
+import { WORLD } from '../core/world'
 import { LANGUAGES } from '../core/places'
-export const homeCode = (native:string, target:string) => Object.entries(LANGUAGES).find(([code,name])=>name===native && code!==target)?.[0] ?? (target==='en'?'tl':'en')
+const byName=new Map(WORLD.map(l=>[l.name.toLowerCase(),l.iso]))
+for(const [code,label] of Object.entries({...MORE,...EXTRA,...LANGUAGES}))byName.set(label.toLowerCase(),code)
+export function familiarCode(label:string){
+  const name=label.split(' (')[0]!.trim().toLowerCase()
+  return name==='filipino'?'tl':byName.get(label.toLowerCase()) ?? byName.get(name)
+}
+export const homeCode = (native:string,target:string,also:string[]=[]) =>
+  [native,...also].map(familiarCode).find(code=>code && code!==target) ?? (target==='en'?'tl':'en')
 export const episodes = [
   'A first hello', 'At the auto stand', 'A seat on the train', 'The breakfast menu', 'Asking for a taste',
   'Finding the right street', 'Counting change', 'A room for the night', 'Meeting the neighbours', 'The missing bag',
@@ -51,10 +60,12 @@ export const firstHello = [
   'Pretty good, thanks. How about you?',
   'अच्छा हूँ, शुक्रिया। और आप? इस बार आप कैफ़े वाले बनिए। मैं जवाब दूँगी।',
   'Hey, how’s it going?',
+  'थोड़ी नींद आ रही है। एक कॉफ़ी मिल सकती है?',
   'A little sleepy. I could use a coffee.',
   'थोड़ी नींद आ रही है और एक कॉफ़ी चाहिए। चलिए, अब किसी से पहली बार मिलते हैं।',
-  'Hi, I’m Maya. Nice to meet you.',
-  'Nice to meet you too, Maya.',
+  'Hi, I’m Jamie. Nice to meet you.',
+  'मैं अदिति हूँ। मुझे भी आपसे मिलकर अच्छा लगा।',
+  'You can reply with “Nice to meet you too.”',
   'आख़िर में जोड़ा गया छोटा सा शब्द बताता है कि मुझे भी आपसे मिलकर अच्छा लगा। अब अगर नाम सुनाई नहीं दिया तो?',
   'Sorry, could you say your name again?',
   'बढ़िया। अब श्रोताओं की बारी। अपना नाम बताइए और मेरा हाल पूछिए।',

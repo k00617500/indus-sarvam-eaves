@@ -37,9 +37,3 @@ export function BuiltWith() {
     </View>
   </View>
 }
-
-export function SarvamBrand() {
-  return <View style={{ flexDirection: 'row', gap: 7, alignItems: 'center', flexWrap: 'wrap' }}>
-    <T kind="small">Built with</T><SarvamMark width={95} /><T kind="label">AI</T>
-  </View>
-}

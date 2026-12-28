@@ -1,7 +1,6 @@
 import { Drop } from '../../src/features/Drop'
 import { AccountActions, Appearance } from '../../src/features/ProfileMenu'
 import { InterfacePicker } from '../../src/features/InterfacePicker'
-import { SarvamBrand } from '../../src/features/BuiltWith'
 import { useLock } from '../../src/features/DeviceLock'
 import { Tabs } from '../../src/design/Tabs'
 import { ProfilePhoto } from '../../src/features/ProfilePhoto'
@@ -90,7 +89,6 @@ export default function Settings() {
         </Row>
       </Card>
       <Card tone="blue" style={{ flexGrow: 1 }}>
-        <SarvamBrand />
         <T>Built into Eaves. Online features share about 500 requests a day, with up to 30 a minute for each visitor.</T>
         <T kind="small">Recordings, text and photos you submit for AI processing go through the Eaves gateway to Sarvam. When Sarvam does not know a language, Google Gemini gets the same item, and ElevenLabs may read it aloud.</T>
         <Button label="Privacy details" onPress={() => router.push('/privacy')} />

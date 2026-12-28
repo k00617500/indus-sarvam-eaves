@@ -8,7 +8,6 @@ import { LANGUAGES } from '../core/places'
 import { Button, Card, Columns, Field, Note, Row, T, Tabs } from '../design/ui'
 import { convert } from '../providers/sarvam'
 import { useApp } from '../state'
-import { SarvamBrand } from './BuiltWith'
 import { output, parsePages } from '../platform/documents.web'
 
 // Store exports in memory only. Nothing is uploaded or persisted by the history list.
@@ -201,6 +200,5 @@ export function Convert() {
         }}/>
       </Row>)}
     </Card>}
-    <SarvamBrand />
   </>
 }

@@ -106,8 +106,8 @@ const requestTranslation = (input: string, from: string, to: string) => {
 }
 export const romanise = (input:string, from:string) =>
   post<{transliterated_text:string}>('/transliterate',{ input:input.slice(0,1000),from }).then(o => o.transliterated_text)
-export const tts = (text:string, to:string, voice = '') =>
-  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to,...(voice && { voice }) }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); return o.audios[0] })
+export const tts = (text:string, to:string, voice = '',region='') =>
+  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to,...(region && {region}),...(voice && { voice }) }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); return o.audios[0] })
 export interface Term { native: string; roman: string; meaning: string }
 export const usefulTerms = (transcript:string, from:string) =>
   post<{terms:Term[]}>('/terms',{ input:transcript.slice(0,3000),from }).then(o => o.terms.slice(0,5))

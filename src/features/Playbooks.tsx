@@ -1,6 +1,7 @@
+import { nameOf } from '../core/languages'
 import { Animated, Easing, View } from 'react-native'
 import { useReducedMotion } from '../motion/useReducedMotion'
-import { castFor, localTitle, hostVoice } from '../content/cast'
+import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { useState, useEffect, useRef } from 'react'
 import { episodes, homeCode } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
@@ -28,7 +29,7 @@ function Album({playing,seed}:{playing:boolean;seed:number}){
 
 export function Playbooks(){
   const app=useApp(), now=usePlayer()
-  const home=homeCode(app.data.profile.native,app.lang)
+  const home=homeCode(app.data.profile.native,app.lang,app.data.profile.also)
   const level=curriculum(app.data,app.lang).level
   const band=['A1','A2','B1','B2','C1'][Math.floor((level-1)/10)]!
   const [index,select]=useState(0)
@@ -40,7 +41,7 @@ export function Playbooks(){
   const topic=episodes[index]!
   const next=useRef<ReturnType<typeof speechOf>|null>(null)
   const playing=now.track?.id===id.current && now.state==='playing'
-  const make=(i:number,text:string)=>speechOf(text,languages.current[i]??home,true,hostVoice(app.lang,i),app.lang==='en')
+  const make=(i:number,text:string)=>speechOf(text,languages.current[i]??home,true,hostVoice(i%2?app.lang:home,i),!!(i%2))
   useEffect(()=>{
     if(!playing||!lines[at+1])return
     const track=make(at+1,lines[at+1]!)
@@ -70,8 +71,8 @@ export function Playbooks(){
     finally{wait(false)}
   }
   return <Card>
-    <Row><Album playing={playing} seed={(castFor(app.lang)[2].charCodeAt(0)*31+index*49)%360}/><T kind="heading">Episodes</T><T>{castFor(app.lang).slice(0,2).join(' & ')} · {castFor(app.lang)[2]}</T></Row>
-    <T kind="small">{LANGUAGES[home as Lang]} → {LANGUAGES[app.lang]} · {band} · about 7 minutes · generated on demand</T>
+    <Row><Album playing={playing} seed={(hostsFor(home,app.lang)[2].charCodeAt(0)*31+index*49)%360}/><T kind="heading">Episodes</T><T>{hostsFor(home,app.lang).slice(0,2).join(' & ')} · {hostsFor(home,app.lang)[2]}</T></Row>
+    <T kind="small">{home==='tl'?'Filipino':nameOf(home)} → {LANGUAGES[app.lang]} · {band} · about 7 minutes · generated on demand</T>
     <T kind="heading">{index+1}. {localTitle(topic,app.lang)}</T>
     <Row>
       {!lines.length?<Button kind="primary" disabled={busy} label={busy?'Writing episode…':'Play episode'} onPress={()=>void start()} />:
@@ -79,7 +80,7 @@ export function Playbooks(){
       <Button kind="primary" label={now.track?.id===id.current && now.state==='playing'?'Pause':'Play'} onPress={()=>now.track?.id===id.current && now.state!=='ended'?player.toggle():play(at)} />
       <Button label="Next" disabled={at+1>=lines.length} onPress={()=>play(at+1)} /></>}
     </Row>
-    {!!lines.length && <><T kind="small">{castFor(app.lang)[at%2]} · {at+1} / {lines.length}</T><T>{lines[at]}</T></>}
+    {!!lines.length && <><T kind="small">{hostsFor(home,app.lang)[at%2]} · {at+1} / {lines.length}</T><T>{lines[at]}</T></>}
     <Note bad text={error || (now.track?.id===id.current?now.error:'')} />
     <Row>{episodes.map((v,i)=><Button key={v} selected={i===index} disabled={busy} label={localTitle(v,app.lang)} onPress={()=>{stop();select(i);move(0);set([]);warn('')}} />)}</Row>
   </Card>

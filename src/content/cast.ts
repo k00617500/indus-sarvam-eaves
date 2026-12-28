@@ -1,3 +1,5 @@
+import { nameOf } from '../core/languages'
+import { WORLD, countryName } from '../core/world'
 import { VOICES } from '../core/voices'
 import type { Lang } from '../core/places'
 
@@ -10,7 +12,7 @@ const casts:Record<Lang,[string,string,string]>={
   'od-IN':['Swati','Anil','Bhubaneswar'],'ur-IN':['Sana','Faiz','Lucknow'],'as-IN':['Junali','Ankur','Guwahati'],
   'mai-IN':['Maithili','Amit','Darbhanga'],bho:['Nisha','Manoj','Varanasi'],raj:['Pooja','Vikram','Jaipur'],
   'ks-IN':['Zoya','Adil','Srinagar'],'kok-IN':['Riya','Neil','Panaji'],
-  tl:['Bea','Paolo','Manila'],ceb:['Liza','Nico','Cebu City'],hil:['Mia','Carlo','Iloilo City'],ilo:['Ana','Luis','Laoag'],
+  tl:['Luisa','Paolo','Manila'],ceb:['Liza','Nico','Cebu City'],hil:['Mia','Carlo','Iloilo City'],ilo:['Ana','Luis','Laoag'],
   it:['Giulia','Luca','Rome'],nl:['Sanne','Daan','Amsterdam'],sv:['Linnea','Emil','Stockholm'],pl:['Zosia','Jan','Warsaw'],
   uk:['Olena','Taras','Kyiv'],el:['Eleni','Nikos','Athens'],ms:['Aina','Amir','Kuala Lumpur'],he:['Noa','Amit','Tel Aviv'],
   fi:['Aino','Eero','Helsinki'],ar:['Nour','Omar','Riyadh'],fr:['Camille','Jules','Paris'],pt:['Bia','João','São Paulo'],
@@ -20,7 +22,17 @@ const casts:Record<Lang,[string,string,string]>={
   wuu:['Xiaoyu','Wei','Shanghai'],fa:['Leila','Reza','Tehran'],ko:['Ji-eun','Min-jun','Seoul'],am:['Selam','Dawit','Addis Ababa'],
   th:['Mali','Niran','Bangkok']
 }
-export const castFor=(code:string)=>casts[code as Lang]??casts.en
+export function castFor(code:string):[string,string,string]{
+  if(Object.hasOwn(casts,code))return casts[code as Lang]
+  const region=WORLD.find(l=>l.iso===code)?.countries[0]
+  const seed=Array.from(code).reduce((v,c)=>v*31+c.charCodeAt(0),0)
+  const guests=[['Ana','Leo'],['Mira','Sam'],['Nia','Daniel'],['Sara','Noah'],['Lina','Alex']]
+  const pair=guests[seed%guests.length]!
+  return [pair[0]!,pair[1]!,region?countryName(region):nameOf(code)??code]
+}
+
+export const hostsFor=(home:string,target:string) =>
+  [castFor(home)[0],castFor(target)[1],castFor(target)[2]] as const
 
 export function localTitle(title:string,code:string){
   const city=castFor(code)[2]

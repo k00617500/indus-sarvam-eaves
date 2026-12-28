@@ -17,3 +17,29 @@ export const groupFor = (g?: Gender): 'man' | 'woman' | 'all' => (g === 'man' ||
 let current = ''
 export const setVoice = (v?: string) => { current = isVoice(v) ? v : '' }
 export const chosenVoice = () => current
+
+const nationalities:Record<string,string>={
+  filipino:'PH',filipina:'PH',indian:'IN',italian:'IT',american:'US',british:'GB',english:'GB',irish:'IE',canadian:'CA',australian:'AU',singaporean:'SG',nigerian:'NG',kenyan:'KE',ghanaian:'GH',pakistani:'PK',bangladeshi:'BD',mexican:'MX',spanish:'ES',brazilian:'BR',portuguese:'PT',french:'FR',indonesian:'ID',german:'DE',chinese:'CN',japanese:'JP',korean:'KR',taiwanese:'TW',argentinian:'AR',colombian:'CO',egyptian:'EG',malaysian:'MY',vietnamese:'VN',thai:'TH',dutch:'NL','south african':'ZA'
+}
+const countries = new Map<string,string>()
+export function regionOf(value=''){
+  const key=value.trim().toLowerCase()
+  if(Object.hasOwn(nationalities,key))return nationalities[key]!
+  if(/^[a-z]{2}$/.test(key))return key.toUpperCase()
+  if(!key || key==='prefer not to say')return ''
+  if(!countries.size && typeof Intl.DisplayNames==='function'){
+    const names=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'})
+    for(let i=0;i<676;i++){
+      const code=String.fromCharCode(65+Math.floor(i/26),65+i%26)
+      const name=names.of(code)
+      if(name)countries.set(name.toLowerCase(),code)
+    }
+  }
+  return countries.get(key)??''
+}
+let known:string[]=[], region=''
+export function setAccent(codes:string[],nationality?:string){
+  known=codes
+  region=regionOf(nationality)
+}
+export const accentFor=(lang:string)=>known.includes(lang)?region:''

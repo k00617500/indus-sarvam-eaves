@@ -1,9 +1,11 @@
-import { castFor, localTitle, hostVoice } from '../content/cast'
+import { nameOf } from '../core/languages'
+import { Glyph } from '../design/Glyph'
+import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { Flag } from '../design/Flag'
 import { memo, useEffect, useRef, useState } from 'react'
 import { episodes, homeCode, summaries, firstHello } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
-import { LANGUAGES, type Lang } from '../core/places'
+import { LANGUAGES } from '../core/places'
 import { useApp } from '../state'
 import { episode } from '../providers/sarvam'
 import { player, usePlayer, useShown, playTrack } from './tracks'
@@ -11,16 +13,18 @@ import { speechOf } from './useSay'
 
 const scripts = new Map<string,{turns:string[];languages:string[]}>()
 const clock = (seconds:number) => Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
-const Cover=memo(function Cover({i}:{i:number}) {
+const Cover=memo(function Cover({i,lang}:{i:number;lang:string}) {
+  const seed=Array.from(lang).reduce((v,k)=>v*31+k.charCodeAt(0),0)
+  const count=5+seed%7
   return <span aria-hidden className="sleeve" style={{'--art-hue':i*49+'deg',filter:'hue-rotate('+i*49+'deg)'} as React.CSSProperties}>
-    {Array.from({length:12},(_,j)=><i key={j} style={{transform:'rotate('+j*30+'deg) translateY(-'+(14+i%5*3)+'%) rotate('+i*17+'deg)'}}/>)}
+    {Array.from({length:count},(_,j)=><i key={j} style={{borderRadius:['100% 8%','50%','10% 65%'][seed%3],transform:'rotate('+j*360/count+'deg) translateY(-'+(14+i%5*3)+'%) rotate('+i*17+'deg)'}}/>)}
   </span>
 })
 
 export function Playbooks(){
   const app=useApp(), now=usePlayer()
-  const home=homeCode(app.data.profile.native,app.lang)
-  const [first,second,city]=castFor(app.lang)
+  const home=homeCode(app.data.profile.native,app.lang,app.data.profile.also)
+  const [first,second,city]=hostsFor(home,app.lang)
   const level=curriculum(app.data,app.lang).level
   const band=['A1','A2','B1','B2','C1'][Math.floor((level-1)/10)]!
   const [index,select]=useState(0), [query,search]=useState('')
@@ -49,7 +53,7 @@ export function Playbooks(){
   },[key])
   function makeTrack(i:number,text:string){
     const lang=scripts.get(key)?.languages[i]??home
-    const track=speechOf(text,lang,true,hostVoice(app.lang,i),app.lang==='en')
+    const track=speechOf(text,lang,true,hostVoice(i%2?app.lang:home,i),!!(i%2))
     return {...track,id:'episode|'+key+'|'+i+'|'+track.id}
   }
   useEffect(()=>{
@@ -125,40 +129,40 @@ export function Playbooks(){
       <section ref={panel} tabIndex={-1} data-started={!!lines.length} aria-label="Episode player" className="deck">
         <header key={index}>
           <div className="constellation" aria-hidden>
-            {Array.from({length:10},(_,j)=><span key={j} style={{transform:'rotate('+j*36+'deg) translateX('+(j%2?68:58)+'px)'}}><Cover i={index+j}/></span>)}
-            <Cover i={index}/>
+            {Array.from({length:10},(_,j)=><span key={j} style={{transform:'rotate('+j*36+'deg) translateX('+(j%2?68:58)+'px)'}}><Cover lang={app.lang} i={index+j}/></span>)}
+            <Cover lang={app.lang} i={index}/>
           </div>
           <small>EPISODE {String(index+1).padStart(2,'0')} · {band}</small>
           <h2>{localTitle(topic,app.lang)}</h2>
-          <div>{first} &amp; {second} · {city}</div>
+          <div className="cohosts"><Flag code={home}/>{first} &amp; {second}<Flag code={app.lang}/> · {city}</div>
         </header>
         <div className="transport">
           <button aria-label="Playback speed" onClick={()=>player.rate(now.rate >= 2 ? .75 : now.rate+.25)}>{now.rate}×</button>
-          <button disabled={!index} aria-label="Previous episode" onClick={()=>choose(index-1)}>❮</button>
-          <button disabled={!lines.length||loading} aria-label="Back 15 seconds" onClick={()=>seek(Math.max(0,elapsed-15))}>↶15</button>
-          <button className="listen" disabled={loading} aria-label={playing?'Pause':'Play episode'} onClick={()=>void start()}>{playing?'Ⅱ':'▶'}</button>
-          <button disabled={!lines.length||loading} aria-label="Forward 15 seconds" onClick={()=>seek(Math.min(total-1,elapsed+15))}>15↷</button>
-          <button disabled={index===episodes.length-1} aria-label="Next episode" onClick={()=>choose(index+1)}>❯</button>
+          <button disabled={!index} aria-label="Previous episode" onClick={()=>choose(index-1)}><Glyph name="chevron-left" color="white" size={20}/></button>
+          <button disabled={!lines.length||loading} aria-label="Back 15 seconds" onClick={()=>seek(Math.max(0,elapsed-15))}><Glyph name="rotate-ccw" color="white" size={16}/>15</button>
+          <button className="listen" disabled={loading} aria-label={playing?'Pause':'Play episode'} onClick={()=>void start()}><Glyph name={playing?'pause':'play'} size={26} color="#111"/></button>
+          <button disabled={!lines.length||loading} aria-label="Forward 15 seconds" onClick={()=>seek(Math.min(total-1,elapsed+15))}>15<Glyph name="rotate-cw" color="white" size={16}/></button>
+          <button disabled={index===episodes.length-1} aria-label="Next episode" onClick={()=>choose(index+1)}><Glyph name="chevron-right" color="white" size={20}/></button>
         </div>
         {lines===firstHello && <small>Built-in conversation · Hindi to English</small>}
         {loading && <div className="ember" role="status">{busy?'Writing your episode':'Preparing audio'}</div>}
         {(error||own&&now.error)?<p role="alert">{error||now.error}</p>:null}
         {!lines.length?<p>{summaries[index]} Press play to generate the conversation and transcript.</p>:<>
           <div className="timeline">{clock(elapsed)}<input aria-label="Episode position (estimated)" type="range" max={total} step=".1" disabled={loading} value={elapsed} onChange={e=>seek(+e.target.value)}/>≈{clock(total)}</div>
-          <small>{at%2?second:first} · {LANGUAGES[script?.languages[at] as Lang]} · AI voice · Turn {at+1} of {lines.length}</small>
+          <small>{at%2?second:first} · {nameOf(script?.languages[at]??'')} · AI voice · Turn {at+1} of {lines.length}</small>
           <nav>{['Summary','Transcript','Chapters'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</nav>
           {view==='Summary'?<p>{summaries[index]}</p>:view==='Chapters'?<div className="script">{lines.map((line,i)=>i%4===0?<button key={i} onClick={()=>play(i)}><small>PART {1+i/4} · ≈{clock(sum(i))}</small>{line.split(/[.!?。？！]/)[0]?.slice(0,100)}</button>:null)}</div>:
           <div ref={list} className="script">{lines.map((line,i)=><button key={i} aria-current={at===i} onClick={()=>play(i)}><small>{i%2?second:first} · ≈{clock(sum(i))}</small><span lang={script?.languages[i]} dir="auto">{line}</span></button>)}</div>}
         </>}
       </section>
       <section className="catalog">
-        <small><Flag code={home}/> {LANGUAGES[home as Lang]} → <Flag code={app.lang}/> {LANGUAGES[app.lang]}</small>
+        <small><Flag code={home}/> {home==='tl'?'Filipino':nameOf(home)} → <Flag code={app.lang}/> {LANGUAGES[app.lang]}</small>
         <h2>Episode library</h2>
         <input type="search" aria-label="Search episodes" placeholder={'Search '+episodes.length+' episodes'} value={query} onChange={e=>search(e.target.value)}/>
         <div className="records">
           {!matches.length && <p>No episodes match your search.</p>}
           {matches.map(({title,i})=><button key={title} aria-pressed={index===i} onClick={()=>choose(i)}>
-            <Cover i={i}/><span><b>{title}</b><small>{summaries[i]}</small></span>
+            <Cover lang={app.lang} i={i}/><span><b>{title}</b><small>{summaries[i]}</small></span>
             {index===i && playing?<span className="bars" aria-label="Playing"><i/><i/><i/></span>:<small>{String(i+1).padStart(2,"0")}</small>}
           </button>)}
         </div>

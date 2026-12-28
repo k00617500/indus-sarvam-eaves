@@ -27,7 +27,7 @@ export const KEEP = 60
 export interface Spot { name: string; icon: 'home' | 'work' | 'study' | 'star'; lat: number; lon: number; at: number }
 export interface Profile {
   uiLanguage?: string
-  name: string; handle: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
+  name: string; handle: string; nationality?: string; native: string; also: string[]; target: Lang | ''; targets: Lang[]
   purposes: string[]; level: 'beginner' | 'intermediate' | 'advanced'; minutes: number; place: string
   /** The hand this person signs with. Asked on the Signs page. */
   hand?: 'left' | 'right'
@@ -80,7 +80,7 @@ export interface Data {
 }
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
-  profile: { name: '', handle: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
+  profile: { name: '', handle: '', nationality: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
   heard: [], fixes: {}, words: {}, book: {}, skills: {}, scenes: {}, attempts: [], coach: {}, taught: [], saved: [], history: [], spots: [], signs: [], ladder: {}, floater: { x: 1, y: 1, hidden: false }, days: {}, visited: [], seen: {}, hidden: [],
 }
 
@@ -126,7 +126,8 @@ export function parseData(json: string | null): Data | null {
   if (!isVoice(profile.voice)) delete profile.voice
   if (profile.account && !/^[a-f0-9]{48}$/.test(profile.account)) delete profile.account
   if (typeof profile.native !== 'string') profile.native = ''
-  profile.also = Array.isArray(profile.also) ? [...new Set(profile.also.filter(k => typeof k === 'string' && k !== profile.native))] : []
+  profile.nationality = typeof profile.nationality === 'string' ? profile.nationality.slice(0,50) : ''
+  profile.also = Array.isArray(profile.also) ? [...new Set(profile.also.filter(k => typeof k === 'string' && k !== profile.native))].slice(0,2) : []
   if (!Array.isArray(profile.purposes)) profile.purposes = []
   const texts = (o: unknown, keys: string[]) => isObject(o) && keys.every(k => typeof o[k] === 'string')
   const num = (x: unknown, min: number, max: number) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max

@@ -1,5 +1,6 @@
 import { PACKS, PHRASES, type Phrase } from '../content/phrases'
-import { LANGUAGES, type Lang } from './places'
+import { homeCode } from '../content/episodes'
+import { type Lang } from './places'
 import type { Data } from './data'
 import { dice } from './ladder'
 
@@ -21,6 +22,6 @@ export function curriculum(data: Data, lang: Lang, at?: number) {
 }
 
 export function meaningFor(data: Data, lang: Lang) {
-  const home = (Object.keys(LANGUAGES) as Lang[]).find(k => LANGUAGES[k] === data.profile.native)
+  const home = homeCode(data.profile.native,lang,data.profile.also) as Lang
   return (p: Phrase) => home && home !== lang ? PACKS[home]?.[p.id]?.native ?? data.book[home + ':' + p.id]?.native ?? (home === 'tl' ? p.fil : p.en) : lang === 'en' ? p.fil : p.en
 }

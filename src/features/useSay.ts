@@ -1,6 +1,6 @@
 import { nameOf } from '../core/languages'
 import { canVoice, sarvamCode } from '../core/support'
-import { chosenVoice, voiceName } from '../core/voices'
+import { chosenVoice, voiceName, accentFor } from '../core/voices'
 import { tts } from '../providers/sarvam'
 import { canMine, ownMade, sayMine } from './myVoice'
 import { kept, store } from './speechStore'
@@ -9,9 +9,10 @@ import { playTrack, type Loaded, type Track } from './tracks'
 const cache = new Map<string, Loaded>()
 const keep = (id: string, value: Loaded) => { cache.set(id, value); if (cache.size > 40) cache.delete(cache.keys().next().value!); return value }
 /** Text read aloud: the person's own voice when it is on, then a standard voice, then the device itself. It always says which. */
-export function speechOf(text: string, lang: string, standard = false, voice = chosenVoice(), americanEnglish=false): Track {
-  const locale=americanEnglish && lang==='en'?'en':sarvamCode(lang)
-  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' + ownMade() : 'std' + voice}|${locale}|${text}`
+export function speechOf(text: string, lang: string, standard = false, voice = chosenVoice(), targetHost=false, privateText=false): Track {
+  const region=targetHost?'':accentFor(lang)
+  const locale=lang==='en' && region!=='IN'?'en':sarvamCode(lang)
+  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' + ownMade() : 'std' + voice}|${region}|${locale}|${text}`
   return { id, title: text, load: async () => {
     const old = cache.get(id)
     if (old) return old
@@ -19,8 +20,8 @@ export function speechOf(text: string, lang: string, standard = false, voice = c
     if (mine) try { return keep(id, { sound: { base64: await sayMine(text, lang) }, note: 'Your voice, made by AI' }) } catch { missed = 'Your voice did not work this time. ' }
     try {
       const note = missed + (voice && locale!=='en' && (lang === 'en-IN' || canVoice(lang)) ? voiceName(voice) + ', AI voice by Sarvam' : 'Standard AI voice')
-      const saved = await kept(id), base64 = saved || await tts(text, locale, voice)
-      if (!saved) store(id, base64)
+      const saved = !privateText && await kept(id), base64 = saved || await tts(text, locale, voice,region)
+      if (!privateText && !saved) store(id, base64)
       return keep(id, { sound: { base64 }, note })
     }
     catch (e) {

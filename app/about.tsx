@@ -1,10 +1,8 @@
 import { Linking } from 'react-native'
 import { Button, Screen, T } from '../src/design/ui'
-import { SarvamBrand } from '../src/features/BuiltWith'
 
 export default function About() {
   return <Screen title="About" width={760}>
-    <SarvamBrand />
     <T kind="heading">The second time you hear it</T>
     <T>The first time someone calls out your stop on a crowded bus, you might catch only the name of the street. You watch the door, glance at the other passengers and hope you heard correctly.</T>
     <T>Now imagine the ride home. The same voice comes over the speaker. This time you recognise the words just before the street name. You know when to stand up.</T>

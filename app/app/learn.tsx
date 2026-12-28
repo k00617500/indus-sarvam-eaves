@@ -19,7 +19,6 @@ import { hear, lesson } from '../../src/providers/sarvam'
 import { isDemo } from '../../src/platform/demo'
 import { play } from '../../src/platform/sound'
 import { Turn } from '../../src/motion/Turn'
-import { Flame } from '../../src/features/Streak'
 import { FixLine } from '../../src/features/FixLine'
 import { Swipe } from '../../src/motion/Swipe'
 import { MASTERED, useApp } from '../../src/state'
@@ -108,7 +107,7 @@ export default function Learn() {
 }
 
 /** Least known first. A phrase with a word heard around this person counts as a little more urgent. */
-const weakestFirst = (list: Phrase[], score: (id: string) => number, near: Set<string> = new Set()) => shuffle(list).sort((a, b) => score(a.id) - score(b.id) - (near.has(a.id) ? .15 : 0) + (near.has(b.id) ? .15 : 0))
+const weakestFirst = (list: Phrase[], score: (id: string) => number, near: Set<string> = new Set()) => list.map(p=>({p,rank:Math.random()+score(p.id)*.35-(near.has(p.id) ? .1 : 0)})).sort((a,b)=>a.rank-b.rank).map(v=>v.p)
 /** Phrases that contain a word this person's own recordings keep bringing up. */
 function useNear() {
   const app = useApp(), heard = new Set(topWords(Object.fromEntries(Object.entries(app.data.words[app.lang] ?? {}).filter(([w]) => fits(app.lang, w))), 30).map(([w]) => w))
@@ -332,7 +331,7 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
   const { two } = useLayout()
   const [all, setAll] = useState(false)
   return <View style={{ gap: 8 }}>
-    <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Flame size={22} lit={app.streak > 0} sway /><T kind="label">{app.streak} day streak</T></View></Row>
+    <Row style={{ justifyContent: 'space-between' }}><T kind="label">{xp} XP</T><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Glyph name="zap" size={19} color={app.streak ? c.accent : c.muted}/><T kind="label">{app.streak} day streak</T></View></Row>
     {SCENE_IDS.filter(s => two || all || s === scene).map(s => {
       const list = PHRASES.filter(p => p.scene === s)
       const tried = (id: string, mode: 'produce' | 'recognise') => app.data.skills[`${app.lang}:${id}:${mode}`]?.p ?? 0
@@ -342,7 +341,7 @@ function Path({ scene, onPick }: { scene: Scene; onPick: (s: Scene) => void }) {
       return <Pressable key={s} accessibilityRole="button" accessibilityLabel={SCENES[s]} accessibilityState={{ selected: on }} onPress={() => onPick(s)}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: on ? c.tint : c.card, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
-          <Glyph name={done ? 'check' : on ? 'play' : 'star'} size={18} color={on || done ? c.accent : c.muted} />
+          <Glyph name={done ? 'check' : on ? 'play' : ({greet:'message-circle',way:'navigation',ride:'truck',market:'shopping-bag',food:'coffee',stay:'home',follow:'headphones',help:'life-buoy'} as const)[s]} size={18} color={on || done ? c.accent : c.muted} />
         </View>
         <View style={{ flex: 1, gap: 6, minWidth: 0 }}><T>{SCENES[s]}</T><Bar value={level} label={`${SCENES[s]} progress`} /></View>
         <T kind="small" style={{ width: 44, textAlign: 'right' }}>{done ? 'Done' : level ? `${Math.round(level * 100)}%` : 'Start'}</T>

@@ -26,10 +26,10 @@ export function VoiceSetup({ onDone }: { onDone?: () => void }) {
   if (own && !redo) return <Card>
     <T kind="label">Your voice</T>
     <T kind="heading">Ready to read for you</T>
-    <T>It reads English and 11 Indian languages. Other languages use a standard voice. It is an AI copy, so it sounds close to you but not identical. Replace the recording to make it closer.</T>
+    <T>Your AI voice reads English and 11 Indian languages. Other languages use a standard voice.</T>
     <Player track={{ id: 'own-sample', title: 'Your own recording', seconds: own.seconds, load: async () => ({ sound: { base64: own.sample }, note: 'Your own recording' }) }} />
     {own.on && <><T kind="small">And your AI voice, saying something new</T><Player track={speechOf('Hello! This is my voice, speaking through eaves.', 'en')} /></>}
-    <Check label="Read translations in my voice" checked={own.on} onPress={() => void useMine(!own.on)} />
+    <Check label="Use My Voice in Translate, Speak, Listen and Read Aloud" checked={own.on} onPress={() => void useMine(!own.on)} />
     <Row>
       <Button icon="refresh-cw" label="Replace it" onPress={() => { setRedo(true); setYes(false); setSample(null) }} />
       <Button kind="danger" icon="trash-2" label={sure ? 'Tap again to delete it' : 'Delete my voice'} onPress={() => { if (!sure) return setSure(true); setSure(false); void dropOwn() }} />
