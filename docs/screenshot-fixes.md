@@ -6,4 +6,8 @@
 
 The exact production Explore failure and live speech-provider availability have not been independently confirmed.
 
+## Onboarding
+
+The three welcome screens use a globe, an Italian exit sign with its translation, and a matching Phrasebook example. Short explanations connect Scan, Listen, Practice and Phrasebook to the same station visit. The examples use vector icons and text.
+
 Verification: TypeScript checks passed and all 190 tests passed.

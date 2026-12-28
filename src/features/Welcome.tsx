@@ -6,13 +6,12 @@ import { useTheme } from '../design/theme'
 import { Swipe } from '../motion/Swipe'
 import { Reveal } from '../motion/Reveal'
 import { Globe } from '../motion/Globe'
-import { HelloTurn } from '../motion/Hello'
 import { Glyph } from '../design/Glyph'
 
 export const WELCOME = [
-  ['Where will you go?', 'Choose a place or start with a language.'],
-  ['Catch the words.', 'Listen to a conversation or scan a sign.'],
-  ['Make them yours.', 'Hear a phrase, practice it and save it for later.'],
+  ['Where will you use your next language?', 'Tap a place on the globe to explore. If you already know which language you want, you can choose it during setup.', 'Tell Eaves what brings you there so your first practice fits the conversations ahead.'],
+  ['Which way is the exit?', 'Point Scan at a station sign to read its translation. When someone gives you directions out loud, open Listen to follow their words.'],
+  ['Ask for directions yourself.', 'Hear the question once, then try saying it in Practice. Save it to your Phrasebook so you can find it again at the station.'],
 ] as const
 
 export function Welcome({ page, go }: { page: number; go: (n: number) => void }) {
@@ -25,17 +24,16 @@ export function Welcome({ page, go }: { page: number; go: (n: number) => void })
   </Row>} content={{ flexGrow: 1, maxWidth: 560, padding: 24, gap: 20 }}>
     <View style={{ flexGrow: 1, justifyContent: 'center', gap: 18 }}>
       {page === 0 && <View style={{ alignItems: 'center' }}><Globe size={185} show={city} onPick={choose} /></View>}
-      {page > 0 && <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',paddingVertical:24}}>
-        {(page===1 ? ['mic','repeat','file-text'] as const : ['volume-2','book-open','heart'] as const).map((name,i)=>
-          <View key={name} style={{backgroundColor:i===1?c.accent:c.panel,width:i===1?104:80,height:i===1?104:80,borderRadius:26,borderWidth:1,borderColor:c.rim,alignItems:'center',justifyContent:'center',transform:[{rotate:(i-1)*12+'deg'},{translateY:i===1?-14:6}]}}>
-            <Glyph name={name} color={i===1?'#101114':c.ink} size={i===1?46:34}/>
-          </View>)}
+      {page > 0 && <View style={{ alignSelf: 'center', width: '100%', maxWidth: 360, padding: 22, gap: 12, backgroundColor: c.panel, borderColor: c.rim, borderWidth: 1, borderRadius: 20 }}>
+        <Row><Glyph name={page === 1 ? 'camera' : 'volume-2'} size={24} color={c.accent} /><T kind="small">{page === 1 ? 'Scan · Italian' : 'Phrasebook · Italian'}</T></Row>
+        <T kind="heading">{page === 1 ? 'Uscita →' : 'Dov’è l’uscita?'}</T>
+        <T color={c.muted}>{page === 1 ? 'Exit →' : 'Where is the exit?'}</T>
       </View>}
       <Swipe left={{ label: 'Next', icon: 'arrow-right', run: next }} right={page ? { label: 'Previous', icon: 'arrow-left', run: previous } : undefined}>
         <Reveal style={{ gap: 16 }}>
           <T kind="title">{title}</T>
           {lines.map((line, i) => <T key={i} kind="body">{line}</T>)}
-          {page === 2 && <HelloTurn />}
+
         </Reveal>
       </Swipe>
     </View>
