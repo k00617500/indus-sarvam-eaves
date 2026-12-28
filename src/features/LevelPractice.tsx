@@ -4,7 +4,7 @@ import { PHRASES, SCENES, type Scene } from '../content/phrases'
 import { curriculum, meaningFor } from '../core/curriculum'
 import { dice } from '../core/ladder'
 import { Button, Card, Field, Note, Row, T } from '../design/ui'
-import { examples } from '../providers/sarvam'
+import { examples, SarvamError } from '../providers/sarvam'
 import { useApp } from '../state'
 import { useSay } from './useSay'
 import { plain } from '../core/ladder'
@@ -34,7 +34,7 @@ export function LevelPractice({ scene, list }: { scene: Scene; list?: boolean })
       const { lines } = await examples(app.lang, level, scene, abort.current.signal, homeCode(app.data.profile.native, app.lang,app.data.profile.also))
       setBatch(lines.map((line,i) => ({ ...line, id: 'example-' + scene + '-' + level + '-' + round + '-' + i + '-' + line.native.slice(0,36) })))
       setAt(0); mark(''); setAnswer('')
-    } catch (e) { if (!abort.current.signal.aborted) tell((e as Error).message) }
+    } catch (e) { if (!abort.current.signal.aborted) tell('Could not prepare new examples. Your current practice is still available. ' + (e instanceof SarvamError && e.status !== 502 ? e.message : 'Try again shortly.')) }
     finally { wait(false) }
   }
   const check = (v: string) => {

@@ -24,6 +24,8 @@ Eaves uses a dark appearance throughout. The profile menu is compact, and sound 
 
 The fallback speech service sends the requested text directly to the voice model, without prepending spoken instructions. Previously cached speech is bypassed so old recordings can be regenerated.
 
+When preparing new practice examples, Eaves can try Sarvam if Gemini fails, subject to the shared request limit. If both services fail, the current practice remains available.
+
 **Try it:** five demo accounts. Type a PIN on the lock screen, or tap a name on [the start page](https://eaves-main.vercel.app/start). Each has its own month of progress, phrasebook, history, map places, posts, chats, challenges and scores. The people are invented, their data is kept apart from yours, and nothing in their community is sent.
 
 | PIN | Name | From | Learning |
@@ -284,7 +286,7 @@ As of 28 December 2026. Automated checks do not establish that every language or
 
 **Checked**
 
-- [x] 197 automated tests, a typecheck and the web build
+- [x] 199 automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
