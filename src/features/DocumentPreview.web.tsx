@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react'
 import { identify,sameCode } from '../core/identify'
 import { LANGUAGES } from '../core/places'
-import { convert } from '../providers/sarvam'
+import { convert, SarvamError } from '../providers/sarvam'
 import { render,type Region } from '../platform/documents.web'
 import { Row,Button,T } from '../design/ui'
 
@@ -28,17 +28,33 @@ export async function translatePages(layout:Region[][],from:string,to:string,sig
     })
     return {region,pieces}
   })
+  async function translateBatch(batch:string[]):Promise<string[]> {
+    signal.throwIfAborted()
+    try {
+      const response = await convert({mode:'Segments',input:JSON.stringify(batch),from,to},signal)
+      const values:unknown = JSON.parse(response.text)
+      if (!Array.isArray(values) || values.length !== batch.length || !values.every(v => typeof v === 'string' && v.trim())) {
+        throw new SarvamError('The translation did not include every passage.', 502)
+      }
+      return values
+    } catch (error) {
+      if (signal.aborted || !(error instanceof SarvamError) || error.status !== 502 || batch.length < 2) throw error
+      const middle = Math.ceil(batch.length / 2)
+      const first = await translateBatch(batch.slice(0,middle))
+      const second = await translateBatch(batch.slice(middle))
+      return [...first,...second]
+    }
+  }
   for(let i=0;i<pending.length;){
     signal.throwIfAborted()
     tell('Translating · '+(i+1)+' / '+pending.length)
     const batch:string[]=[]
-    while(i+batch.length<pending.length && batch.length<80){
+    while(i+batch.length<pending.length && batch.length<8){
       const p=pending[i+batch.length]!
-      if(batch.length && JSON.stringify(batch).length+p.pieces[p.index]!.length>5200)break
+      if(batch.length && JSON.stringify(batch).length+p.pieces[p.index]!.length>2400)break
       batch.push(p.pieces[p.index]!)
     }
-    const response=await convert({mode:'Segments',input:JSON.stringify(batch),from,to},signal)
-    const values:string[]=JSON.parse(response.text)
+    const values = await translateBatch(batch)
     values.forEach((v,j)=>{
       const item=pending[i+j]!
       const old=item.pieces[item.index]!

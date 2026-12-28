@@ -6,6 +6,7 @@ import { Tabs } from '../../src/design/Tabs'
 import { ProfilePhoto } from '../../src/features/ProfilePhoto'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
+import { View } from 'react-native'
 import * as Files from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import { fromBackup, toCsv } from '../../src/core/csv'
@@ -84,12 +85,12 @@ export default function Settings() {
       <Card style={{ flexGrow: 1 }}>
         <T kind="heading">This device</T><Appearance/>
         <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map, New to this place and the sign alphabet. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
-        <Row>
-          <InstallButton />
-          <AccountActions />
-          <Button label="Privacy and help" onPress={() => router.push('/privacy')} />
-          <Button label="Run setup again" onPress={() => router.push('/onboarding')} />
-        </Row>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <InstallButton style={{ flexGrow: 1, flexBasis: 180 }} />
+          <AccountActions style={{ flexGrow: 1, flexBasis: 180 }} />
+          <Button label="Privacy and help" icon="shield" style={{ flexGrow: 1, flexBasis: 180 }} onPress={() => router.push('/privacy')} />
+          <Button label="Run setup again" icon="refresh-cw" style={{ flexGrow: 1, flexBasis: 180 }} onPress={() => router.push('/onboarding')} />
+        </View>
       </Card>
       <Card tone="blue" style={{ flexGrow: 1 }}>
         <T>Built into Eaves. Online features share about 500 requests a day, with up to 30 a minute for each visitor.</T>

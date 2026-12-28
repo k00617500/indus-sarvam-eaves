@@ -37,7 +37,7 @@ Open Eaves, choose a new profile, and select your nationality and one to three l
 - **Practice** provides Level, Flashcards, Say it, Understand, Match and Test modes. Choose a topic and scroll the mode bar to reach every mode.
 - **Phrasebook** groups phrases by situation and keeps bookmarks. Select a topic to prepare its phrases and search or save the ones you need.
 - **Audiobook** offers scenario-based episodes, playback controls, transcript and chapters. The home and learning languages select the host pairing.
-- **Signs** shows ASL letter and phrase practice, illustrated ISL numbers 0–8, and links to regional sign-language resources. Choose a number, play or step through the hand formation, and use the browser camera as a practice mirror. The illustrations follow the [ISLRTC number chart](https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf). The chart also shows 9. The illustrations have not yet been reviewed by a Deaf ISL signer.
+- **Signs** shows ASL letter and phrase practice, illustrated ISL numbers 0–9, and links to regional sign-language resources. Choose a number, play or step through the hand formation, and use the browser camera as a practice mirror. The illustrations follow the [ISLRTC number chart](https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf). The illustrations have not yet been reviewed by a Deaf ISL signer.
 
 ### Explore and progress
 
@@ -46,6 +46,7 @@ Open Eaves, choose a new profile, and select your nationality and one to three l
 - **Rooms**, **Feed**, **Friends**, **Challenges** and **Leaderboard** provide community activities. Joining and sharing require the relevant action in the app.
 - **On this device** holds private journal material.
 - **Settings** changes language, profile, accessibility and learning preferences, offers backup and restore, and provides account and data deletion.
+- Eaves uses a dark appearance throughout, including its decorative borders. Older light or system appearance preferences switch to dark when loaded. Sound effects can still be switched on or off.
 - **Your voice** lets a user set up their own reading voice for supported languages. Voice and language availability depend on the provider and device.
 
 ## Why Eaves
@@ -65,3 +66,7 @@ Built-in phrases and previously prepared material may be available offline. Gene
 On 28 December 2026, the landing preview opened Practice, Phrasebook, Signs, Listen, Scan, Convert, Translate, Read Aloud, Assistant, Audiobook, Maps, Places and languages, Analytics, Algorithms, community sections, Settings and Your voice. The account deletion confirmation appeared with its final button disabled until an email was entered. An English learning profile displayed its Hindi familiar-language meanings. Searching for and adding Zulu kept Explore working, and the preview generated a Zulu practice prompt and greeting phrases.
 
 These checks cover the displayed controls and the Zulu lesson and phrasebook responses. They do not verify camera or microphone recording, audio playback, document uploads, every module action, or every language. Provider availability and output can change.
+
+The document translation path now sends smaller batches and splits a rejected batch when possible; a provider can still be unavailable or reject an individual segment. Audiobook scripts request a storytelling structure, audio for the next turn is prepared earlier, and selected destination languages have illustrated covers. These changes do not establish that every provider and language has been tested live.
+
+The Android workflow builds an APK and can publish it through a manually requested release; its current preview signing is not a production distribution identity. The iOS workflow builds a simulator application only. A physical-device iOS package requires Apple signing and provisioning.

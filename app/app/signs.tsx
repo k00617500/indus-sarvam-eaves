@@ -162,7 +162,7 @@ export default function Signs() {
   const place=regional[region] ? regional[region]+' Sign Language' : 'Sign resources for '+castFor(app.lang)[2]
   const numbers=library==='isl'||region==='jp'
   const forms = library === 'isl'
-    ? [['1','point','Raise your index finger.'], ['2','pair','Raise your index and middle fingers.'], ['3','w','Raise your index, middle and ring fingers.'], ['4','four','Raise four fingers with your thumb across your palm.'], ['5','five','Open all five fingers.'], ['6','pinky','Raise your little finger and fold the others.'], ['7','hook','Raise your index finger and bend its tip.'], ['8','three','Raise your thumb, index and middle fingers.'], ['0','flick','Bring your index finger and thumb together in a circle.']] as const
+    ? [['1','point','Raise your index finger.'], ['2','pair','Raise your index and middle fingers.'], ['3','w','Raise your index, middle and ring fingers.'], ['4','four','Raise four fingers with your thumb across your palm.'], ['5','five','Open all five fingers.'], ['6','pinky','Raise your little finger and fold the others.'], ['7','hook','Raise your index finger and bend its tip.'], ['8','three','Raise your thumb, index and middle fingers.'], ['9','nine','Turn a closed hand sideways and point your thumb down.'], ['0','flick','Bring your index finger and thumb together in a circle.']] as const
     : [['1','point','Raise your index finger.'], ['2','pair','Raise two fingers.'], ['3','w','Raise three fingers.'], ['4','four','Raise four fingers.']] as const
   useEffect(()=>{change(local);pickClip('');setLive(false);pickShape(0)},[app.lang])
   const [clip, pickClip] = useState('')

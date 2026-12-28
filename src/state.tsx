@@ -1,5 +1,4 @@
 import { familiarCode } from './content/episodes'
-import { AppearanceContext } from './design/theme'
 import { InterfaceContext } from './design/locale'
 import { clearPin } from './platform/devicePin'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -159,5 +158,5 @@ export function Provider({ children, fallback }: { children: ReactNode; fallback
     document.documentElement.dataset.learning=target
     document.dispatchEvent(new Event('eaves-language'))
   },[target])
-  return store ? <AppearanceContext.Provider value={store.data.theme}><Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}</InterfaceContext.Provider></Ctx.Provider></AppearanceContext.Provider> : <>{fallback}</>
+  return store ? <Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}</InterfaceContext.Provider></Ctx.Provider> : <>{fallback}</>
 }

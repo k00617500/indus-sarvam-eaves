@@ -24,6 +24,7 @@ export const FORMS = {
   e: { thumb: 'across', fingers: all([30, 100]) }, pinch: { thumb: 'meet', fingers: all(REACH) }, c: { thumb: 'out', fingers: all([22, 45]) },
   point: { thumb: 'across', fingers: [OPEN, FIST, FIST, FIST] }, two: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST] }, three: { thumb: 'out', fingers: [OPEN, OPEN, FIST, FIST], wide: .5 },
   hook: { thumb: 'across', fingers: [[0, 90], FIST, FIST, FIST] },
+  nine: { thumb: 'beside', fingers: all(FIST) },
   snap: { thumb: 'meet', fingers: [REACH, REACH, FIST, FIST] }, w: { thumb: 'across', fingers: [OPEN, OPEN, OPEN, FIST], wide: 1 }, l: { thumb: 'out', fingers: [OPEN, FIST, FIST, FIST] },
   r: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST], wide: -1 }, y: { thumb: 'out', fingers: [FIST, FIST, FIST, OPEN], wide: 1 }, fly: { thumb: 'out', fingers: [OPEN, FIST, FIST, OPEN], wide: .6 },
   middle: { thumb: 'out', fingers: [OPEN, [55, 12], OPEN, OPEN], wide: 1 }, pinky: { thumb: 'across', fingers: [FIST, FIST, FIST, OPEN] },
@@ -35,6 +36,8 @@ const LENGTHS = [[.21, .13, .1], [.23, .15, .11], [.21, .14, .1], [.16, .1, .09]
 const SPREAD = [12, 2, -8, -20], CLOSE = [1, 0, -1, -3], rad = Math.PI / 180
 /** The 21 points of a right hand with its palm to the viewer and its fingers up. The wrist is at zero. */
 export function formed(name: FormName): Points {
+  // ISL 9 is a sideways closed hand with the thumb pointing down.
+  if (name === 'nine') return formed('a').map(([x,y,z]) => [y!,x!,z!])
   const f: Form = FORMS[name], wide = f.wide ?? 0
   const fingers = f.fingers.map(([knuckle, rest], i) => {
     const lean = (wide < 0 ? [-7, 8, -1, -3][i]! : CLOSE[i]! + (SPREAD[i]! - CLOSE[i]!) * wide) * rad

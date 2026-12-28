@@ -1,5 +1,6 @@
 import { nameOf } from '../core/languages'
-import { Animated, Easing, View } from 'react-native'
+import { Animated, Easing, Image, View } from 'react-native'
+import { coverTile } from '../content/covers'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { useState, useEffect, useRef } from 'react'
@@ -12,7 +13,7 @@ import { player, usePlayer, playTrack } from './tracks'
 import { speechOf } from './useSay'
 import { LANGUAGES, type Lang } from '../core/places'
 
-function Album({playing,seed}:{playing:boolean;seed:number}){
+function Album({playing,lang}:{playing:boolean;lang:string}){
   const turn=useRef(new Animated.Value(0)).current
   const reduced=useReducedMotion()
   useEffect(()=>{
@@ -21,9 +22,9 @@ function Album({playing,seed}:{playing:boolean;seed:number}){
     spin.start()
     return ()=>{spin.stop();turn.setValue(0)}
   },[playing,reduced,turn])
-  return <Animated.View accessible={false} style={{width:76,height:76,borderRadius:38,backgroundColor:'hsl('+seed+',72%,30%)',alignItems:'center',justifyContent:'center',transform:[{rotate:turn.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']})}]}}>
-    {Array.from({length:12},(_,i)=><View key={i} style={{position:'absolute',width:16,height:33,borderTopLeftRadius:16,borderBottomRightRadius:16,backgroundColor:'hsl('+((seed+i*7)%360)+',92%,76%)',transform:[{rotate:i*30+'deg'},{translateY:-16}]}}/>)}
-    <View style={{width:19,height:19,borderRadius:10,backgroundColor:'#211239',borderColor:'#fffbdf',borderWidth:4}}/>
+  const tile=coverTile(lang)
+  return <Animated.View accessible={false} style={{width:76,height:76,borderRadius:18,overflow:'hidden',transform:[{rotate:turn.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']})}]}}>
+    <Image source={require('../../public/podcast-cultures.png')} resizeMode="stretch" style={{position:'absolute',width:228,height:152,left:-(tile%3)*76,top:-Math.floor(tile/3)*76}} />
   </Animated.View>
 }
 
@@ -71,7 +72,7 @@ export function Playbooks(){
     finally{wait(false)}
   }
   return <Card>
-    <Row><Album playing={playing} seed={(hostsFor(home,app.lang)[2].charCodeAt(0)*31+index*49)%360}/><T kind="heading">Episodes</T><T>{hostsFor(home,app.lang).slice(0,2).join(' & ')} · {hostsFor(home,app.lang)[2]}</T></Row>
+    <Row><Album playing={playing} lang={app.lang}/><T kind="heading">Episodes</T><T>{hostsFor(home,app.lang).slice(0,2).join(' & ')} · {hostsFor(home,app.lang)[2]}</T></Row>
     <T kind="small">{home==='tl'?'Filipino':nameOf(home)} → {LANGUAGES[app.lang]} · {band} · about 7 minutes · generated on demand</T>
     <T kind="heading">{index+1}. {localTitle(topic,app.lang)}</T>
     <Row>

@@ -1,4 +1,5 @@
 :root{--rim:clamp(48px,7vw,14vh)}body:has(.edge) #root{margin-inline:var(--rim);width:auto}
+.edge{background:#000}
 .edge{position:fixed;top:0;bottom:0;width:var(--rim);overflow:hidden;z-index:2;filter:hue-rotate(var(--hue));touch-action:pan-y;cursor:pointer}
 .east{right:0}
 .west{left:0}
@@ -123,6 +124,14 @@
 .pod .sleeve{isolation:isolate}
 .pod .constellation,.records button>.sleeve{filter:hue-rotate(var(--locale-hue))}
 .pod .records button>.sleeve{filter:hue-rotate(var(--locale-hue)) hue-rotate(var(--art-hue))!important}
+.pod .constellation,.pod .records button>.cultureCover{filter:none!important}
+.pod .cultureCover:after{display:none}
+.pod .coverNumber{position:absolute;right:5%;bottom:5%;min-width:25%;padding:2% 5%;border-radius:30px;background:#111c;color:white;font-size:clamp(8px,1.2cqw,14px);line-height:1.2;text-align:center;letter-spacing:.06em}
+.pod .records button>.cultureCover{transform:rotate(var(--episode-turn));transition:transform .2s ease}
+.pod .records button:hover>.cultureCover,.pod .records button[aria-pressed=true]>.cultureCover{transform:rotate(0) scale(1.05)}
+.pod[data-playing=true] .deck[data-started=true] .constellation>span:last-child{animation:none}
+.pod[data-playing=true] .deck[data-started=true] .constellation .cultureCover{animation:coverPulse 3s ease-in-out infinite alternate}
+@keyframes coverPulse{to{transform:scale(1.06) rotate(3deg)}}
 .pod .deck header{background:radial-gradient(ellipse at 80% 10%,hsl(var(--locale-hue) 78% 52%),transparent 58%),linear-gradient(145deg,hsl(calc(var(--locale-hue) + 40deg) 80% 37%),#281334)}
 
 .catalog>small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

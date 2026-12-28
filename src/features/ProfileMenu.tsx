@@ -5,19 +5,19 @@ import { Glyph } from '../design/Glyph'
 import { ScrollView } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { Linking, Modal, Platform, Pressable, View } from 'react-native'
+import { Linking, Modal, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Button, Field, Row, T } from '../design/ui'
 import { leaveDemo } from '../platform/account'
 import { isDemo } from '../platform/demo'
 import { useLock } from './DeviceLock'
 
-export function AccountActions({ close }: { close?: () => void }) {
+export function AccountActions({ close, style }: { close?: () => void; style?: StyleProp<ViewStyle> }) {
   const router = useRouter(), { lock } = useLock()
   const [feedback,open]=useState(false),[stars,rate]=useState(0),[comment,write]=useState(''),[failed,fail]=useState(false)
   const c=useTheme()
   const email = 'meryll.polaron@gmail.com'
   return <>
-    <Button label="Send feedback" icon="mail" onPress={()=>open(true)} />
+    <Button label="Send feedback" icon="mail" style={style} onPress={()=>open(true)} />
     <Modal visible={feedback} transparent animationType="fade" onRequestClose={()=>open(false)}>
       <View style={{flex:1,justifyContent:'center',alignItems:'center',backgroundColor:'#0009'}}>
         <ScrollView keyboardShouldPersistTaps="handled" style={{width:'92%',maxWidth:430,flexGrow:0,backgroundColor:c.panel,borderRadius:24,borderWidth:1,borderColor:c.rim}} contentContainerStyle={{padding:22,gap:14}}>
@@ -34,8 +34,8 @@ export function AccountActions({ close }: { close?: () => void }) {
         </ScrollView>
       </View>
     </Modal>
-    <Button label="About" icon="info" onPress={() => { close?.(); router.push('/about') }} />
-    {!isDemo && <Button label="Sign out" icon="log-out" onPress={() => {
+    <Button label="About" icon="info" style={style} onPress={() => { close?.(); router.push('/about') }} />
+    {!isDemo && <Button label="Sign out" icon="log-out" style={style} onPress={() => {
       close?.()
       if (Platform.OS === 'web') leaveDemo()
       else { lock(false); router.replace('/') }
@@ -52,27 +52,19 @@ export function ProfileMenu({ children }: { children: ReactNode }) {
       onHoverIn={() => set(true)} onPress={() => set(true)} style={{ padding: 2 }}>{children}</Pressable>
     <Modal transparent visible={open} onRequestClose={close} animationType="fade">
       <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: '#0004' }} onPress={close} />
-      <ScrollView style={{position:'absolute',bottom:28,left:18,width:306,maxWidth:'90%',maxHeight:'88%',backgroundColor:c.panel,borderWidth:1,borderColor:c.rim,borderRadius:20}} contentContainerStyle={{gap:8,padding:14}}>
-          <Row><Avatar uri={p.avatar} animal={p.animal} name={p.name||'You'} size={48}/><View style={{flex:1}}><T kind="strong">{p.name||p.handle||'Your profile'}</T><T kind="small">Account</T></View></Row>
-          <Appearance />
-          <Button label="Settings" icon="settings" onPress={() => { close(); router.navigate('/app/settings') }} />
-          <AccountActions close={close} />
+      <ScrollView style={{position:'absolute',bottom:20,left:12,width:250,maxWidth:'88%',maxHeight:'80%',backgroundColor:c.panel,borderWidth:1,borderColor:c.rim,borderRadius:16}} contentContainerStyle={{gap:4,padding:10}}>
+          <Row style={{gap:8}}><Avatar uri={p.avatar} animal={p.animal} name={p.name||'You'} size={36}/><View style={{flex:1}}><T kind="strong">{p.name||p.handle||'Your profile'}</T><T kind="small">Account</T></View></Row>
+          <Appearance compact />
+          <Button label="Settings" icon="settings" style={{justifyContent:'flex-start',paddingVertical:6}} onPress={() => { close(); router.navigate('/app/settings') }} />
+          <AccountActions close={close} style={{justifyContent:'flex-start',paddingVertical:6}} />
       </ScrollView>
     </Modal>
   </>
 }
 
-export function Appearance(){
+export function Appearance({compact=false}:{compact?:boolean}){
   const app=useApp(),c=useTheme()
-  return <View style={{gap:6,borderTopWidth:1,borderColor:c.rim,paddingVertical:10}}>
-    <T kind="small">Appearance</T>
-    <Row style={{backgroundColor:c.soft,padding:4,borderRadius:14}}>
-      {(['light','dark','system','sound'] as const).map((v,i)=>{
-        const sound=v==='sound',on=sound?app.data.sound:app.data.theme===v
-        return <Pressable key={v} accessibilityRole="button" accessibilityLabel={sound?(on?'Mute effects':'Enable effects'):v+' theme'} accessibilityState={{selected:on}} onPress={()=>app.update(d=>v==='sound'?{sound:!d.sound}:{theme:v})} style={{flex:1,borderRadius:10,alignItems:'center',justifyContent:'center',minHeight:44,backgroundColor:on?c.panel:'transparent'}}>
-          <Glyph name={sound?(on?'volume-2':'volume-x'):i===0?'sun':i===1?'moon':'monitor'} color={c.ink} size={20}/>
-        </Pressable>
-      })}
-    </Row>
+  return <View style={{gap:4,borderTopWidth:1,borderColor:c.rim,paddingVertical:compact?6:10}}>
+    <Button icon={app.data.sound?'volume-2':'volume-x'} label={app.data.sound?'Mute sound effects':'Enable sound effects'} style={{justifyContent:'flex-start'}} onPress={()=>app.update(d=>({sound:!d.sound}))}/>
   </View>
 }

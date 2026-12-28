@@ -2,9 +2,16 @@ name: Android APK
 on:
   push: { branches: [main] }
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the APK as a GitHub release
+        type: boolean
+        default: false
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,7 +21,12 @@ jobs:
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       - run: cd android && ./gradlew assembleRelease
-      # Every push checks that the app builds. The APK is only kept (and downloadable) when run by hand.
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
         with: { name: eaves-apk, path: android/app/build/outputs/apk/release/*.apk }
+      - name: Publish Android APK
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/*.apk eaves-android.apk
+          gh release create "android-${GITHUB_SHA:0:12}" eaves-android.apk --title "Eaves Android preview" --notes "Android preview APK. This build uses the Expo preview signing configuration."

@@ -2,6 +2,7 @@ import { nameOf } from '../core/languages'
 import { Glyph } from '../design/Glyph'
 import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { Flag } from '../design/Flag'
+import { coverTile } from '../content/covers'
 import { memo, useEffect, useRef, useState } from 'react'
 import { episodes, homeCode, summaries, firstHello } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
@@ -14,11 +15,14 @@ import { speechOf } from './useSay'
 const scripts = new Map<string,{turns:string[];languages:string[]}>()
 const clock = (seconds:number) => Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
 const Cover=memo(function Cover({i,lang}:{i:number;lang:string}) {
-  const seed=Array.from(lang).reduce((v,k)=>v*31+k.charCodeAt(0),0)
-  const count=5+seed%7
-  return <span aria-hidden className="sleeve" style={{'--art-hue':i*49+'deg',filter:'hue-rotate('+i*49+'deg)'} as React.CSSProperties}>
-    {Array.from({length:count},(_,j)=><i key={j} style={{borderRadius:['100% 8%','50%','10% 65%'][seed%3],transform:'rotate('+j*360/count+'deg) translateY(-'+(14+i%5*3)+'%) rotate('+i*17+'deg)'}}/>)}
-  </span>
+  const tile = coverTile(lang)
+  const base = process.env.EXPO_BASE_URL || ''
+  return <span aria-hidden className="sleeve cultureCover" style={{
+    backgroundImage: `url("${base}/podcast-cultures.png")`,
+    backgroundSize: '300% 200%',
+    backgroundPosition: `${(tile % 3) * 50}% ${Math.floor(tile / 3) * 100}%`,
+    '--episode-turn': `${(i % 5 - 2) * 2}deg`,
+  } as React.CSSProperties}><span className="coverNumber">{String(i+1).padStart(2,'0')}</span></span>
 })
 
 export function Playbooks(){
@@ -56,12 +60,16 @@ export function Playbooks(){
     const track=speechOf(text,lang,true,hostVoice(i%2?app.lang:home,i),!!(i%2))
     return {...track,id:'episode|'+key+'|'+i+'|'+track.id}
   }
-  useEffect(()=>{
-    if(!playing || !lines[at+1])return
-    const track=makeTrack(at+1,lines[at+1]!)
+  function prefetch(i:number, turns:string[]){
+    if (!turns[i]) return
+    const track=makeTrack(i,turns[i]!)
     if(nextTrack.current?.id===track.id)return
     const ready=track.load().catch(()=>null)
     nextTrack.current={...track,load:async()=>await ready??track.load()}
+  }
+  useEffect(()=>{
+    if(!playing || !lines[at+1])return
+    prefetch(at+1,lines)
   },[playing,at,key])
   function play(i:number, turns=lines, offset=0){
     if(!turns[i])return
@@ -97,12 +105,13 @@ export function Playbooks(){
     request.current=job;wait(true);warn('')
     try{
       const result=await episode(app.lang,home,band,topic,job.signal)
-      if(!job.signal.aborted){scripts.set(key,result);play(0,result.turns)}
+      if(!job.signal.aborted){scripts.set(key,result);play(0,result.turns);prefetch(1,result.turns)}
     }catch(e){
       if(job.signal.aborted)return
       if(index===0 && home.startsWith('hi') && app.lang==='en'){
         scripts.set(key,{turns:firstHello,languages:firstHello.map(line=>/[\u0900-\u097f]/.test(line)?home:app.lang)})
         play(0,firstHello)
+        prefetch(1,firstHello)
       }else warn((e instanceof Error?e.message:'Episode unavailable.')+' Press play to retry.')
     }
     finally{if(request.current===job)wait(false)}
