@@ -161,7 +161,9 @@ export default function Signs() {
   const regional:Record<string,string>={cn:'Chinese',jp:'Japanese',ph:'Filipino',es:'Spanish',fr:'French',de:'German',br:'Brazilian',hk:'Hong Kong',kr:'Korean',it:'Italian',pk:'Pakistan',id:'Indonesian',ru:'Russian',il:'Israeli',tr:'Turkish',th:'Thai',pl:'Polish',se:'Swedish',fi:'Finnish',ke:'Kenyan',my:'Malaysian'}
   const place=regional[region] ? regional[region]+' Sign Language' : 'Sign resources for '+castFor(app.lang)[2]
   const numbers=library==='isl'||region==='jp'
-  const forms=['point','pair','w','four'] as const
+  const forms = library === 'isl'
+    ? [['1','point','Raise your index finger.'], ['2','pair','Raise your index and middle fingers.'], ['3','w','Raise your index, middle and ring fingers.'], ['4','four','Raise four fingers with your thumb across your palm.'], ['5','five','Open all five fingers.'], ['6','pinky','Raise your little finger and fold the others.'], ['7','hook','Raise your index finger and bend its tip.'], ['8','three','Raise your thumb, index and middle fingers.'], ['0','flick','Bring your index finger and thumb together in a circle.']] as const
+    : [['1','point','Raise your index finger.'], ['2','pair','Raise two fingers.'], ['3','w','Raise three fingers.'], ['4','four','Raise four fingers.']] as const
   useEffect(()=>{change(local);pickClip('');setLive(false);pickShape(0)},[app.lang])
   const [clip, pickClip] = useState('')
   const [count, detected] = useState(0)
@@ -170,12 +172,13 @@ export default function Signs() {
     <Tabs label="Sign language" open={library} tabs={[['isl','Indian Sign Language'],['asl','American Sign Language'],['more',local==='more'?place:'More languages']] as const} onOpen={v=>{setLive(false); change(v);pickClip('');detected(0)}} />
     {library!=='asl' ? <View style={{flexDirection: narrow ? 'column' : 'row', gap: 20, alignItems: 'stretch'}}>
       <Card style={{flex: 1, minWidth: 0}}>
-        <T kind="heading">{numbers?'Numbers 1–4':'Handshape warm-up'}</T>
+        <T kind="heading">{numbers?'Number handshapes':'Handshape warm-up'}</T>
         <T kind="small">{numbers?'Face your palm out. Follow the fingers, then try it in the mirror.':'Practise finger positions before watching a local signer. These shapes are movement exercises only.'}</T>
         <View style={{alignItems:'center'}}>
-          <Demo letter={String(shape+1)} shape={forms[shape]} width={Math.min(390,Math.max(120,narrow ? content-90 : half-60))} height={260} tight={narrow} mirror={lefty}/>
+          <Demo letter={forms[shape]![0]} shape={forms[shape]![1]} width={Math.min(390,Math.max(120,narrow ? content-90 : half-60))} height={260} tight={narrow} mirror={lefty}/>
         </View>
-        <Row>{forms.map((form,i)=><Button key={form} selected={shape===i} label={numbers?String(i+1):['Point','V shape','Three fingers','Four fingers'][i]!} onPress={()=>pickShape(i)}/>)}</Row>
+        {numbers && <T>{forms[shape]![2]}</T>}
+        <Row>{forms.map(([number,form],i)=><Button key={number} selected={shape===i} label={numbers?number:['Point','V shape','Three fingers','Four fingers'][i]!} onPress={()=>pickShape(i)}/>)}</Row>
         {numbers && <Button icon="book" label={library==='isl'?'ISLRTC number chart':'Japanese number signs'} onPress={()=>void Linking.openURL(library==='isl'?'https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf':'https://www.degruyterbrill.com/document/doi/10.1515/9781501503429-009/pdf')}/>}
         {library==='more' && local==='more' && <>
           <T kind="heading">{place}</T>

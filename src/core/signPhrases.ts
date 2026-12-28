@@ -23,6 +23,7 @@ export const FORMS = {
   bent: { thumb: 'side', fingers: all(BENT) }, fist: { thumb: 'across', fingers: all(FIST) }, a: { thumb: 'beside', fingers: all(FIST) }, flick: { thumb: 'touch', fingers: [REACH, FIST, FIST, FIST] }, thumb: { thumb: 'up', fingers: all(FIST) }, t: { thumb: 'tuck', fingers: all(FIST) },
   e: { thumb: 'across', fingers: all([30, 100]) }, pinch: { thumb: 'meet', fingers: all(REACH) }, c: { thumb: 'out', fingers: all([22, 45]) },
   point: { thumb: 'across', fingers: [OPEN, FIST, FIST, FIST] }, two: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST] }, three: { thumb: 'out', fingers: [OPEN, OPEN, FIST, FIST], wide: .5 },
+  hook: { thumb: 'across', fingers: [[0, 90], FIST, FIST, FIST] },
   snap: { thumb: 'meet', fingers: [REACH, REACH, FIST, FIST] }, w: { thumb: 'across', fingers: [OPEN, OPEN, OPEN, FIST], wide: 1 }, l: { thumb: 'out', fingers: [OPEN, FIST, FIST, FIST] },
   r: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST], wide: -1 }, y: { thumb: 'out', fingers: [FIST, FIST, FIST, OPEN], wide: 1 }, fly: { thumb: 'out', fingers: [OPEN, FIST, FIST, OPEN], wide: .6 },
   middle: { thumb: 'out', fingers: [OPEN, [55, 12], OPEN, OPEN], wide: 1 }, pinky: { thumb: 'across', fingers: [FIST, FIST, FIST, OPEN] },

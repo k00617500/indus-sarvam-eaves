@@ -37,7 +37,7 @@ Open Eaves, choose a new profile, and select your nationality and one to three l
 - **Practice** provides Level, Flashcards, Say it, Understand, Match and Test modes. Choose a topic and scroll the mode bar to reach every mode.
 - **Phrasebook** groups phrases by situation and keeps bookmarks. Select a topic to prepare its phrases and search or save the ones you need.
 - **Audiobook** offers scenario-based episodes, playback controls, transcript and chapters. The home and learning languages select the host pairing.
-- **Signs** shows ASL letter and phrase practice, ISL handshape resources and links to regional sign-language resources. The browser camera can display a practice mirror.
+- **Signs** shows ASL letter and phrase practice, illustrated ISL numbers 0–8, and links to regional sign-language resources. Choose a number, play or step through the hand formation, and use the browser camera as a practice mirror. The illustrations follow the [ISLRTC number chart](https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf). The chart also shows 9. The illustrations have not yet been reviewed by a Deaf ISL signer.
 
 ### Explore and progress
 
@@ -59,3 +59,9 @@ Duolingo offers structured courses and practice including speaking, listening an
 ## Availability
 
 Built-in phrases and previously prepared material may be available offline. Generation, recognition, translation and some voices require a connection and a working provider. Support varies by language and device. Check important translations and sign-language instruction with a qualified person or trusted local source.
+
+## Live checks
+
+On 28 December 2026, the landing preview opened Practice, Phrasebook, Signs, Listen, Scan, Convert, Translate, Read Aloud, Assistant, Audiobook, Maps, Places and languages, Analytics, Algorithms, community sections, Settings and Your voice. The account deletion confirmation appeared with its final button disabled until an email was entered. An English learning profile displayed its Hindi familiar-language meanings. Searching for and adding Zulu kept Explore working, and the preview generated a Zulu practice prompt and greeting phrases.
+
+These checks cover the displayed controls and the Zulu lesson and phrasebook responses. They do not verify camera or microphone recording, audio playback, document uploads, every module action, or every language. Provider availability and output can change.
