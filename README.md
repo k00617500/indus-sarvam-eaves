@@ -95,13 +95,13 @@ Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The 
 <details>
 <summary><b>On an Android phone</b></summary>
 
-Open the [Android APK workflow](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml), press **Run workflow**, then download `eaves-apk` from a successful run. A manually dispatched run can also publish an APK to [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases). The preview build uses debug signing; it is for testing, not a production distribution identity.
+Download the [available Android preview APK](https://github.com/k00617500/indus-sarvam-eaves/releases/download/android-092584a66bd8/eaves-android.apk), built from commit `092584a`. It does not include later fixes. A [newer release build](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52338404672) for commit `cab1697` is in progress; check [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases) for its result. The preview build uses debug signing; it is for testing, not a production distribution identity.
 
 </details>
 <details>
 <summary><b>On iOS</b></summary>
 
-The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
+The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app; the [simulator build for commit `092584a`](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52310852830) succeeded. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
 
 </details>
 <details>
@@ -229,7 +229,7 @@ Progress stays on your device. The PIN is a local screen lock. CSV files contain
 
 ## Status
 
-As of 28 December 2026. Automated checks do not establish that every language or feature works with every device and provider. Camera, microphone, upload and playback paths still need complete end-to-end checks across supported devices and languages. Landing-page music remains outstanding.
+As of 28 December 2026. Automated checks do not establish that every language or feature works with every device and provider. Camera, microphone, upload and playback paths still need complete end-to-end checks across supported devices and languages. The latest live-page test attempt did not render in the test browser, so it does not count as a successful live check. Landing-page music and an ISL review by a Deaf signer remain outstanding.
 
 **Checked**
 
