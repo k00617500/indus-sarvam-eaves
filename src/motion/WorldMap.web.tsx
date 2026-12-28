@@ -21,7 +21,8 @@ export function WorldMap({ width }: { width: number }) {
   useEffect(() => {
     const canvas = ref.current!, ratio = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = width * ratio; canvas.height = height * ratio
-    const g = canvas.getContext('2d')!
+    const g = canvas.getContext('2d')
+    if (!g) return
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     const at = (lon: number, lat: number) => { const p = mercator(lon, lat); return { x: p.x * width, y: (p.y - TOP) * width } }
     const block = (x: number, y: number, s: number, color: string) => { g.fillStyle = color; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s) }
@@ -60,15 +61,15 @@ export function WorldMap({ width }: { width: number }) {
       if (!reduced && visible) frame = requestAnimationFrame(draw)
     }
     // Pictures load and routes move only while the map is on screen.
-    const seen = new IntersectionObserver(([e]) => {
+    const seen = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
       visible = !!e?.isIntersecting
       cancelAnimationFrame(frame)
       if (visible) { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw) }
     })
-    seen.observe(canvas)
+    seen?.observe(canvas)
     canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerleave', leave)
     draw(0)
-    return () => { cancelAnimationFrame(frame); seen.disconnect(); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerleave', leave) }
+    return () => { cancelAnimationFrame(frame); seen?.disconnect(); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerleave', leave) }
   }, [width, reduced, c, height])
   return <div role="img" aria-label="A pixel world map with routes between cities worldwide" style={{ position: 'relative', width, height, overflow: 'hidden', background: '#000', borderRadius: 16 }}>
     <canvas ref={ref} style={{ width, height, display: 'block', position: 'relative' }} />

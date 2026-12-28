@@ -88,7 +88,8 @@ export function Playbooks(){
   },[at,view,index])
   async function start(){
     if(lines.length){
-      if(own && now.state!=='ended')player.toggle()
+      if(own && now.state==='error')play(at)
+      else if(own && now.state!=='ended')player.toggle()
       else play(own?0:at)
       return
     }

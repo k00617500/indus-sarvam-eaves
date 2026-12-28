@@ -10,12 +10,12 @@ import { useReducedMotion } from '../motion/useReducedMotion'
 import { Hands } from './Hands'
 
 /** A clock from 0 to 1 that rests at the end before it starts again. Stands still when the person asked for less motion. */
-function useClock(ms: number, key: string) {
+function useClock(ms: number, key: string, still: boolean) {
   const reduced = useReducedMotion()
-  const [t, setT] = useState(0), [on, setOn] = useState(true), [slow, setSlow] = useState(false)
+  const [t, setT] = useState(still ? 1 : 0), [on, setOn] = useState(!still), [slow, setSlow] = useState(false)
   const running = on && !reduced
   const place = useRef(0); place.current = t
-  useEffect(() => { place.current = reduced ? 1 : 0; setT(place.current); setOn(true) }, [key, reduced])
+  useEffect(() => { place.current = reduced || still ? 1 : 0; setT(place.current); setOn(!still) }, [key, reduced, still])
   useEffect(() => {
     if (!running) return
     const long = ms * (slow ? 1.7 : 1), began = Date.now() - (place.current < 1 ? place.current * long : 0)
@@ -67,7 +67,7 @@ const spin = (hands: Drawn[], angle: number, middle: number): Drawn[] => {
 
 /** The moving demo with its buttons. It keeps its own clock, so the rest of the page is not drawn again for every step. */
 export function Demo({ sign, shape, letter, width, height, mirror, tight }: { sign?: Sign; shape?: FormName; letter: string; width: number; height: number; mirror?: boolean; /** Small buttons, for a narrow panel. */ tight?: boolean }) {
-  const clock = useClock(sign ? sign.ms ?? 2400 : letter === 'J' || letter === 'Z' ? 4200 : 2800, sign?.id ?? letter)
+  const clock = useClock(sign ? sign.ms ?? 2400 : letter === 'J' || letter === 'Z' ? 4200 : 2800, sign?.id ?? letter, !sign && letter !== 'J' && letter !== 'Z')
   const [angle, setAngle] = useState(0), began = useRef(0), held = useRef(0); held.current = angle
   useEffect(() => setAngle(0), [sign?.id, letter])
   const pan = useRef(PanResponder.create({
