@@ -1,0 +1,61 @@
+# Eaves
+
+## The world speaks. Now you can, too.
+
+A station announcement, a medicine label, or a first conversation can become difficult when the words around you are unfamiliar. Eaves brings listening, reading, translation and practice together so that a learner can understand what is happening and prepare a response.
+
+UNESCO reports that 40% of people globally lack access to education in a language they speak and understand fluently. This is an education statistic and illustrates one part of the broader language-access problem. More than 7,000 languages are spoken worldwide. [UNESCO, Languages in education](https://www.unesco.org/en/languages-education)
+
+## Getting started
+
+Open Eaves, choose a new profile, and select your nationality and one to three languages you already speak. Pick a language to learn and adjust your voice, goals and preferences. Your primary familiar language helps select audiobook hosts and subtitle language. You can change your choices in Settings.
+
+## A short demo
+
+1. Open **Listen**, start recording and see recognized words and a translation.
+2. Open **Scan**, take or upload a photo and inspect the text and translation.
+3. Open **Convert** to work with a document, image or text. Open **Translate** for a typed passage.
+4. Open **Read Aloud**, paste text or choose a file up to 25 MB, then follow the reading and translated lines in the two panels.
+5. Open **Practice**, choose a situation and try a flashcard, speaking, listening, matching or test exercise. Save a useful phrase in **Phrasebook**.
+6. Open **Audiobook**, choose a scenario and follow its transcript as the hosts speak. Open **Signs** to explore handshapes and practice with the camera where supported.
+7. Ask the **Assistant** for a translation, a phrase or a way to open a tool.
+
+## Features and how to use them
+
+### Discover
+
+- **Home** offers phrases and language choices for the current learning context.
+- **Listen** captures speech for recognition and translation. Start the microphone and stop when the speaker has finished.
+- **Scan** reads an image from the camera or a selected photo. Select a region or result to inspect it.
+- **Convert** accepts text and supported files for conversion. Choose a mode, source and destination, then submit.
+- **Translate** translates text between chosen languages. Play or save a result where available.
+- **Read Aloud** accepts pasted text or supported uploads, displays extracted lines and translations, and reads them in sequence. Recent readings can be kept on the device.
+- **Assistant** answers language questions and can offer links to relevant tools.
+
+### Learn
+
+- **Practice** provides Level, Flashcards, Say it, Understand, Match and Test modes. Choose a topic and scroll the mode bar to reach every mode.
+- **Phrasebook** groups phrases by situation and keeps bookmarks. Select a topic to prepare its phrases and search or save the ones you need.
+- **Audiobook** offers scenario-based episodes, playback controls, transcript and chapters. The home and learning languages select the host pairing.
+- **Signs** shows ASL letter and phrase practice, ISL handshape resources and links to regional sign-language resources. The browser camera can display a practice mirror.
+
+### Explore and progress
+
+- **Analytics** and **Algorithms** show learning activity and how the app chooses practice.
+- **Map**, **New to this place**, and **Places and languages** help discover languages, places and useful situations.
+- **Rooms**, **Feed**, **Friends**, **Challenges** and **Leaderboard** provide community activities. Joining and sharing require the relevant action in the app.
+- **On this device** holds private journal material.
+- **Settings** changes language, profile, accessibility and learning preferences, offers backup and restore, and provides account and data deletion.
+- **Your voice** lets a user set up their own reading voice for supported languages. Voice and language availability depend on the provider and device.
+
+## Why Eaves
+
+Eaves connects immediate assistance with practice. A user can move from hearing a phrase or scanning a sign to saving and practicing words in a situation that matters to them. Its familiar-language setup informs the learning experience, including audiobook hosts and subtitles.
+
+Google Translate supports translation of text, photos and speech and offers downloadable languages. Eaves combines similar immediate language tasks with its own practice, scenario-based audiobook and community features. [Google Translate Help](https://support.google.com/translate/answer/6350850?co=GENIE.Platform%3DAndroid&hl=en)
+
+Duolingo offers structured courses and practice including speaking, listening and words. Eaves organizes its practice around situations alongside tools for scanning, listening and reading uploaded material. [Duolingo Practice guide](https://blog.duolingo.com/guide-to-duolingo-practice-hub/)
+
+## Availability
+
+Built-in phrases and previously prepared material may be available offline. Generation, recognition, translation and some voices require a connection and a working provider. Support varies by language and device. Check important translations and sign-language instruction with a qualified person or trusted local source.

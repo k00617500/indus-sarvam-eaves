@@ -1,13 +1,14 @@
 import { LevelPractice } from '../../src/features/LevelPractice'
 import { curriculum, meaningFor } from '../../src/core/curriculum'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PHRASES, SCENE_IDS, SCENES } from '../../src/content/phrases'
 import { LANGUAGES } from '../../src/core/places'
 import { Button, Card, Field, Grid, Note, Row, Screen, T } from '../../src/design/ui'
 import { Tabs } from '../../src/design/Tabs'
 import { PhraseRow } from '../../src/features/PhraseRow'
 import { useSay } from '../../src/features/useSay'
+import { lesson } from '../../src/providers/sarvam'
 import { useApp } from '../../src/state'
 
 export default function Phrasebook() {
@@ -17,7 +18,31 @@ export default function Phrasebook() {
   const [q, setQ] = useState('')
   const [onlySaved, setOnlySaved] = useState(false)
   const [topic, setTopic] = useState(SCENE_IDS[0]!)
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [retry, setRetry] = useState(0)
   const lang = app.lang
+  const missing = PHRASES.filter(p => p.scene === topic && !app.said(p))
+  useEffect(() => {
+    if (onlySaved || !missing.length) { setLoading(false); return }
+    const controller = new AbortController()
+    setLoading(true)
+    setLoadError('')
+    void lesson(lang, topic, controller.signal).then(({ lines }) => {
+      if (controller.signal.aborted) return
+      if (!missing.every(p => lines?.[p.id]?.native && lines[p.id]?.roman)) throw new Error('This topic is incomplete. Please try again.')
+      app.update(d => {
+        const book = { ...d.book }
+        for (const p of missing) book[lang + ':' + p.id] ??= lines[p.id]!
+        return { book }
+      })
+    }).catch(e => {
+      if (!controller.signal.aborted) setLoadError(e instanceof Error ? e.message : 'Could not load phrases.')
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [lang, topic, onlySaved, missing.length, retry])
   const course = curriculum(app.data, lang)
   const meaning = meaningFor(app.data, lang)
   const saved = app.data.saved.filter(s => s.lang === lang)
@@ -35,6 +60,8 @@ export default function Phrasebook() {
       <Tabs label="Phrasebook" tabs={[['all', 'All'],['mine', 'Saved']] as const} open={onlySaved ? 'mine' : 'all'} onOpen={v => setOnlySaved(v === 'mine')} />
       {!onlySaved && !q.trim() && <LevelPractice key={lang + topic} scene={topic} list />}
       <Note text={error} bad />
+      {!onlySaved && loading && <T kind="small">Preparing phrases…</T>}
+      {!onlySaved && !!loadError && <Card><Note text={loadError} bad /><Button label="Retry phrases" onPress={() => setRetry(n => n + 1)} /></Card>}
       {removed && !has(removed.native) ? <Row><T kind="small">Removed from saved.</T><Button icon="corner-up-left" label="Undo" onPress={() => { toggle(removed.native, removed.roman, removed.meaning); setRemoved(null) }} /></Row> : null}
       {onlySaved ? (saved.length ? <Card>{saved.filter(s => match(s.meaning) || match(s.native) || match(s.roman)).map(s => <PhraseRow key={s.native} {...s} saved onSave={() => flip(s.native, s.roman, s.meaning)} onHear={() => say(s.native, lang)} />)}</Card>
         : <Card><T>Nothing saved yet. Tap the bookmark on a phrase, or save words after listening.</T></Card>)

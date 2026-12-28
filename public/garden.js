@@ -97,8 +97,7 @@ const order=language ? [13,original[(n+seed)%3],14] : original
 const petals=5+seed%9
 const fan=Array.from({length:petals},(_,i)=>'<g transform="rotate('+360*i/petals+')"><path d="M0 0Q-62 -90 0 -123Q52 -83 0 0" fill="url(#evberry)" stroke="url(#evplume)" stroke-width="3"/><path d="M0 -14Q-23 -75 0 -105Q26 -72 0 -14" fill="url(#evplume)"/><circle cy="-91" r="4" fill="#fffad2"/></g>').join('')
 motifs[13]='<g class="spin">'+fan+'</g><g class="breathe"><circle r="36" fill="url(#evsun)"/><circle r="20" fill="url(#evnight)"/></g>'
-const emblem={zh:'灯',ja:'桜',es:'ñ',ko:'한',fr:'œ',en:'Aa',ar:'ع',de:'ß',ru:'Я',pt:'ã',ta:'அ',bn:'অ',hi:'अ',te:'అ',gu:'અ',kn:'ಅ',ml:'അ',mr:'म',pa:'ਅ',ur:'ا',as:'অ',od:'ଅ',th:'ก',yue:'粵',el:'Ω',he:'א',vi:'ươ',tr:'Ğ'}[language.split('-')[0]] || language.split('-')[0].toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)
-motifs[14]='<g class="breathe"><circle r="111" fill="url(#evplume)"/><circle r="96" fill="url(#evnight)"/><circle r="77" fill="#120e22" stroke="#fff2bd" stroke-width="3"/><text x="0" y="4" fill="#fff6ce" font-family="Urbanist_500Medium" font-size="'+(emblem.length>1?58:90)+'" text-anchor="middle" dominant-baseline="central">'+emblem+'</text></g>'
+motifs[14]='<g class="breathe">'+lotus+'</g>'
 const previous=[...document.querySelectorAll('.edge:not([data-exit])')]
 previous.forEach(el=>{el.dataset.exit='1';el.style.pointerEvents='none'})
 for(const right of [false,true]){

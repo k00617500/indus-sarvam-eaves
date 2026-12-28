@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY, parseData } from '../src/core/data'
 import { featured, directory } from '../src/core/directory'
+import { adopt } from '../src/core/adopt'
 import { countryAt, roundPin, viewport } from '../src/core/map'
 import { MOST_SPOKEN } from '../src/core/places'
 import { postText, readPost } from '../src/core/posts'
@@ -18,6 +19,10 @@ describe('Worldwide profiles', () => {
     expect(read().targets).toEqual(['ja'])
     expect(read(['es','es','ja','xx']).targets).toEqual(['es','ja'])
     expect(EMPTY.profile.place).toBe('Worldwide')
+  })
+  it('keeps the directory usable after adopting a language without featured metadata', () => {
+    expect(adopt('zu')).toBe(true)
+    expect(featured('Zulu')).toContain('zu')
   })
 })
 

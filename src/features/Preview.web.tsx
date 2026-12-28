@@ -61,11 +61,11 @@ export function Preview({ width }: { width: number }) {
     <View style={{ height, alignItems: 'center', justifyContent: 'center' }}>
       <Mosaic width={width} height={height} />
       {page
-        ? <iframe key={page + run} title="eaves preview" allow="microphone 'none'; camera 'none'; geolocation 'none'" src={`${base}/app/${page}?demo=1`}
+        ? <iframe key={page + run} title="eaves preview" allow="microphone 'self'; camera 'self'; geolocation 'self'" src={`${base}/app/${page}?demo=1`}
             style={{ width: frame, maxWidth: '100%', height: frame < width ? height - 32 : height, border: 0, borderRadius: frame < width ? 26 : 0, background: c.bg, position: 'relative', transition: 'width .4s cubic-bezier(.2,.8,.2,1)' }} />
         : <View style={{ backgroundColor: c.bg, borderRadius: 16, padding: 26, gap: 12, maxWidth: 480, marginHorizontal: 16, alignItems: 'center' }}>
             <T kind="title" center>Try eaves, right here</T>
-            <T center color={c.muted}>The real app as Aarav, an invented learner from India who is learning English. Its demo PIN is 1234. Saving and sending are switched off here.</T>
+            <T center color={c.muted}>Try the app as Aarav, an invented learner from India who is learning English. Community activity stays in the demo.</T>
             <Row style={{ justifyContent: 'center' }}>
               <Button kind="primary" icon="book-open" label="Learn" onPress={() => setPage('learn')} />
               <Button icon="mic" label="Listen" onPress={() => setPage('listen')} />

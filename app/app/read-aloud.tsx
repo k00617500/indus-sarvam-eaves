@@ -117,7 +117,7 @@ function Reader({home,target}:{home:Lang;target:Lang}){
     <Lines lines={lines} at={at} play={play} translated/>
     {own && !!now.error && <T color="#fff">{now.error}</T>}</>:
     <View style={{minHeight:200,flexGrow:1,justifyContent:'center',paddingVertical:24}}>
-      <T kind="strong" color="#ffc6bb" style={{fontSize:28,lineHeight:36}}>{status||'Follow along as you listen.'}</T>
+      <T kind="strong" color="#ffc6bb" style={{fontSize:20,lineHeight:28}}>{status||'Follow along as you listen.'}</T>
       <T color="#ffded4">Each line appears with its translation.</T>
     </View>}
   </Card>}>
@@ -126,7 +126,7 @@ function Reader({home,target}:{home:Lang;target:Lang}){
       {doc?<><T literal kind="strong">{doc.name}</T>
         <Lines lines={lines} at={at} play={play}/>
         <Button label="New reading" icon="plus" onPress={()=>select()}/></>:status?
-        <><Note text={status}/><Button label="Cancel" onPress={()=>{stop();tell('')}}/></>:
+        <><Button label="Cancel" onPress={()=>{stop();tell('')}}/></>:
         <>
           <Field multiline label="Paste text" value={text} onChangeText={write} placeholder="Paste a passage here…"/>
           <Button kind="primary" label="Prepare text" icon="file-text" disabled={!text.trim()} onPress={()=>submit('Pasted text',async()=>[text])}/>

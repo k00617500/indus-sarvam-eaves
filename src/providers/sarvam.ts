@@ -1,4 +1,3 @@
-import { isDemo } from '../platform/demo'
 import { canTranslate } from '../core/support'
 import type { Clip } from '../core/clip'
 /** Community always uses the hosted API. XAMPP builds may opt into a loopback AI gateway. */
@@ -18,7 +17,6 @@ const friendly: Record<number, string> = {
 }
 
 async function post<T>(path: string, body: object | FormData, signal?: AbortSignal): Promise<T> {
-  if (isDemo) throw new SarvamError('Sending is switched off in this preview. Open Eaves to use it.', 0)
   const form = body instanceof FormData
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : 60_000), cancel = () => abort.abort()

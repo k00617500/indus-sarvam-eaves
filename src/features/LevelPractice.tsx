@@ -8,7 +8,6 @@ import { examples } from '../providers/sarvam'
 import { useApp } from '../state'
 import { useSay } from './useSay'
 import { plain } from '../core/ladder'
-import { isDemo } from '../platform/demo'
 
 type Line = { native: string; roman: string; meaning: string; id: string }
 export function LevelPractice({ scene, list }: { scene: Scene; list?: boolean }) {
@@ -61,7 +60,7 @@ export function LevelPractice({ scene, list }: { scene: Scene; list?: boolean })
           <Row>{lines.map(l => ({ ...l, r:rand() })).sort((a,b) => a.r-b.r).map(l => <Button key={l.id} label={l.meaning} onPress={() => check(l.meaning)} />)}</Row>}
       </>}
     <Button label="Shuffle practice" icon="shuffle" disabled={busy} onPress={()=>{exclude(current?.id??""); reseed(Math.floor(Math.random()*1e9)); setBatch([]);setAt(0);mark("");setAnswer("")}}/>
-    {!isDemo && <Button label={busy ? 'Preparing…' : 'New examples'} icon="shuffle" disabled={busy} onPress={()=>void more()} />}
+    <Button label={busy ? 'Preparing…' : 'New examples'} icon="shuffle" disabled={busy} onPress={()=>void more()} />
     <Note text={message || error} bad />
   </Card>
 }

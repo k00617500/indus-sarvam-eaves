@@ -32,15 +32,11 @@ export function Drop({label,pick,warn,file,photo,detail,compact,disabled}:DropPr
     onDrop={e=>{e.preventDefault();void receive(e.dataTransfer.files)}} onClick={()=>{if(!reading&&!disabled)pick()}}>
     {photo ? <svg className="capture-art" aria-hidden viewBox="0 0 120 100">
       {label==='Scan a photo' ? <>
-        <rect x="29" y="9" width="62" height="82" rx="9" fill="#e8f4ff"/>
-        <path d="M41 25H65M41 36H79M41 47H79M41 58H71M41 69H77" stroke="#697b94" strokeLinecap="round" strokeWidth="4"/>
-        <path d="M31 4H15V20M89 4H105V20M31 96H15V80M89 96H105V80" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="5"/>
-        <path className="beam" d="M9 50H111" stroke="#25dcb9" strokeWidth="4" strokeLinecap="round"/>
+        <rect x="34" y="12" width="52" height="76" rx="5" fill="none" stroke="currentColor" strokeWidth="4"/>
+        <path d="M45 30H75M45 42H75M45 54H70M45 66H74M26 4H15V20M94 4H105V20M26 96H15V80M94 96H105V80" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4"/>
       </> : <>
-        <path fill="#dfeaf4" d="M6 36Q6 24 18 24H33L43 11H77L87 24H102Q114 24 114 36V78Q114 90 102 90H18Q6 90 6 78Z"/>
-        <circle cx="60" cy="54" r="30" fill="#1f2846" stroke="#a1b2cb" strokeWidth="4"/>
-        <circle cx="60" cy="54" r="19" fill="#314c83" stroke="#66efdc" strokeWidth="3"/>
-        <circle cx="52" cy="46" r="6" fill="white"/><circle cx="100" cy="36" r="4" fill="#ee516c"/>
+        <path d="M13 34Q13 26 21 26H36L43 16H77L84 26H99Q107 26 107 34V78Q107 86 99 86H21Q13 86 13 78Z" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
+        <circle cx="60" cy="55" r="20" fill="none" stroke="currentColor" strokeWidth="4"/>
       </>}
     </svg> : <span className="folder" aria-hidden><i/><i/><i/></span>}
     <strong>{label}</strong>

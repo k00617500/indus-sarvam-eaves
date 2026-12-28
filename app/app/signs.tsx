@@ -168,12 +168,12 @@ export default function Signs() {
   const sources = [['British Sign Language','https://www.signbsl.com/'],['Auslan','https://auslan.org.au/'],['New Zealand Sign Language','https://www.nzsl.nz/'],['Spread the Sign · World dictionaries','https://www.spreadthesign.com/']]
   return <Screen width={1200} title="Signs">
     <Tabs label="Sign language" open={library} tabs={[['isl','Indian Sign Language'],['asl','American Sign Language'],['more',local==='more'?place:'More languages']] as const} onOpen={v=>{setLive(false); change(v);pickClip('');detected(0)}} />
-    {library!=='asl' ? <>
-      <Card>
+    {library!=='asl' ? <View style={{flexDirection: narrow ? 'column' : 'row', gap: 20, alignItems: 'stretch'}}>
+      <Card style={{flex: 1, minWidth: 0}}>
         <T kind="heading">{numbers?'Numbers 1–4':'Handshape warm-up'}</T>
         <T kind="small">{numbers?'Face your palm out. Follow the fingers, then try it in the mirror.':'Practise finger positions before watching a local signer. These shapes are movement exercises only.'}</T>
         <View style={{alignItems:'center'}}>
-          <Demo letter={String(shape+1)} shape={forms[shape]} width={Math.min(390,Math.max(160,content-90))} height={260} tight={narrow} mirror={lefty}/>
+          <Demo letter={String(shape+1)} shape={forms[shape]} width={Math.min(390,Math.max(120,narrow ? content-90 : half-60))} height={260} tight={narrow} mirror={lefty}/>
         </View>
         <Row>{forms.map((form,i)=><Button key={form} selected={shape===i} label={numbers?String(i+1):['Point','V shape','Three fingers','Four fingers'][i]!} onPress={()=>pickShape(i)}/>)}</Row>
         {numbers && <Button icon="book" label={library==='isl'?'ISLRTC number chart':'Japanese number signs'} onPress={()=>void Linking.openURL(library==='isl'?'https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf':'https://www.degruyterbrill.com/document/doi/10.1515/9781501503429-009/pdf')}/>}
@@ -195,12 +195,12 @@ export default function Signs() {
           <T kind="small">ISLRTC · Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India</T>
         </> : sources.map(([name,url])=><Button key={name} label={name!} icon="book" onPress={()=>void Linking.openURL(url!)} />)}
       </Card>
-      {signCamera && <Card>
+      {signCamera && <Card style={{flex: 1, minWidth: 0}}>
         <T kind="heading">Practice mirror</T>
         {live ? <><SignCamera onClose={()=>setLive(false)} onHands={hands=>detected(hands.length)} /><T>{count===0?'Show your hands':count===1?'One hand visible':'Both hands visible'}</T></> : <Button label="Use the camera" kind="primary" icon="camera" onPress={()=>setLive(true)} />}
         <T kind="small">The mirror traces your hands on this device. Only the ASL exercises score signs.</T>
       </Card>}
-    </> : <>
+    </View> : <>
     {!hand ? <Card tone="aqua"><T kind="heading">Which hand are you comfortable practising with?</T><T kind="small">The demo and the camera check follow your choice.</T>
       <Row><Button kind="primary" label="Right hand" onPress={() => choose('right')} /><Button kind="primary" label="Left hand" onPress={() => choose('left')} /></Row></Card>
       : <Row><T kind="small">Practising with your {hand} hand.</T><Button kind="plain" icon="repeat" label={`Use my ${lefty ? 'right' : 'left'} hand`} onPress={() => choose(lefty ? 'right' : 'left')} /></Row>}

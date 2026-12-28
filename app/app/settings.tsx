@@ -10,7 +10,7 @@ import * as Files from 'expo-document-picker'
 import { File } from 'expo-file-system'
 import { fromBackup, toCsv } from '../../src/core/csv'
 import { act } from '../../src/providers/social'
-import { Button, Card, Check, Note, Row, Screen, T } from '../../src/design/ui'
+import { Button, Card, Check, Field, Note, Row, Screen, T } from '../../src/design/ui'
 import { PlacePicker } from '../../src/features/PlacePicker'
 import { AboutFields, LanguageFields, PreferenceFields, PurposeFields } from '../../src/features/ProfileFields'
 import { GenderFields, VoicePicker } from '../../src/features/VoicePicker'
@@ -29,6 +29,7 @@ export default function Settings() {
   const router = useRouter()
   const [open, setOpen] = useState<(typeof SECTIONS)[number]>(SECTIONS.find(x => x.toLowerCase() === tab) ?? 'Language')
   const [confirm, setConfirm] = useState(false)
+  const [deleteEmail, setDeleteEmail] = useState('')
   const [note, setNote] = useState('')
 
   async function openFile(drop?: Blob) {
@@ -63,7 +64,9 @@ export default function Settings() {
         <Check label="Show the assistant button on every page" checked={!app.data.floater.hidden} onPress={() => app.update(d => ({ floater: { x: 1, y: 1, hidden: !d.floater.hidden } }))} />
         {app.data.hidden.length > 0 && <><T kind="label">People you hid</T><Row>{app.data.hidden.map(h => <Button key={h} icon="eye" label={`Show @${h} again`} onPress={() => app.update(d => ({ hidden: d.hidden.filter(x => x !== h) }))} />)}</Row></>}
         {confirm && !!app.data.profile.account && <T kind="small">Your posts and scores go now. Messages from the last month stay out of sight for a week in case one is reported, and nobody can use your handle for 30 days.</T>}
-        <Button kind="danger" icon="trash-2" label={confirm ? 'Tap again to delete everything' : 'Delete all my data'}
+        {confirm && <Field label="Email to confirm deletion" value={deleteEmail} onChangeText={setDeleteEmail} autoCapitalize="none" keyboardType="email-address" />}
+        {confirm && <T kind="small">Eaves does not store an account email. This entry confirms your request and is not saved.</T>}
+        <Button kind="danger" icon="trash-2" disabled={confirm && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deleteEmail.trim())} label={confirm ? 'Delete account and data' : 'Delete account and data'}
           onPress={() => {
             if (!confirm) return setConfirm(true)
             // Public posts go first: once the secret is erased nobody could remove them.

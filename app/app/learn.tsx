@@ -16,7 +16,6 @@ import { forget } from '../../src/platform/audio'
 import { useRecording } from '../../src/features/useRecording'
 import { errorText, useSay } from '../../src/features/useSay'
 import { hear, lesson } from '../../src/providers/sarvam'
-import { isDemo } from '../../src/platform/demo'
 import { play } from '../../src/platform/sound'
 import { Turn } from '../../src/motion/Turn'
 import { FixLine } from '../../src/features/FixLine'
@@ -54,7 +53,7 @@ export default function Learn() {
   const [attempt, retry] = useState(0)
   const lang = app.lang, needed = missing.length > 0
   useEffect(() => {
-    if (!needed || isDemo) return
+    if (!needed) return
     const controller = new AbortController()
     setBusy(true); setError('')
     // Scrolling quickly between topics should not use the shared quota.
@@ -82,9 +81,9 @@ export default function Learn() {
       <Columns sideFirst side={<>
       {kind === 'level' ? <LevelPractice key={app.lang + scene} scene={scene} /> : missing.length > 0 ? <Card>
         <T kind="heading">{busy ? 'Preparing ' : ''}{LANGUAGES[lang]} · {SCENES[scene]}</T>
-        <T kind="small">{isDemo ? 'Open Eaves to get this lesson.' : 'Made online for this language, then saved on this device. Once ready, you can practise offline.'}</T>
+        <T kind="small">Made online for this language, then saved on this device. Once ready, you can practise offline.</T>
         <Note text={error} bad />
-        {!busy && !isDemo && <Button kind="primary" icon="download" label="Retry lesson" onPress={() => retry(n => n + 1)} />}
+        {!busy && <Button kind="primary" icon="download" label="Retry lesson" onPress={() => retry(n => n + 1)} />}
       </Card> : <>
         {tip && <Row style={{ justifyContent: 'space-between', backgroundColor: c.tint, borderRadius: 16, paddingLeft: 16, padding: 8 }}><T style={{ flex: 1, minWidth: 160 }}>Your answers say “{DRILL_NAMES[tip]}” would teach you more now.</T><Row><Button kind="primary" label="Switch" onPress={() => turn(tip)} /><Button kind="plain" label="Stay" onPress={() => setTip(undefined)} /></Row></Row>}
         {kind === 'cards' && <Cards key={app.lang + scene} scene={scene} />}

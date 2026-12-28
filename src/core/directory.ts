@@ -20,5 +20,5 @@ const alias: Partial<Record<Lang, string>> = { tl: 'Filipino', 'od-IN': 'Oriya',
 export function featured(query: string) {
   const q = query.trim().toLowerCase()
   return [...new Set([...MOST_SPOKEN,'pa-IN' as const,...Object.keys(LANGUAGES) as Lang[]])].filter(l =>
-    [LANGUAGES[l], NATIVE_NAMES[l], directory[l][0], alias[l], l].some(t => t?.toLowerCase().includes(q)))
+    [LANGUAGES[l], NATIVE_NAMES[l], directory[l]?.[0], alias[l], l].some(t => t?.toLowerCase().includes(q)))
 }
