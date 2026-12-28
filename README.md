@@ -46,6 +46,19 @@ The fallback speech service sends the requested text directly to the voice model
 
 You can look up how to ask a question. What happens when someone answers? Eaves helps you understand the reply, practice what to say next and remember the phrases that mattered. Keep a photo, a translation and an optional approximate pin in your timeline.
 
+### From an encounter to a lesson
+
+Imagine arriving in a market where you do not understand the reply. **Listen** can capture the speech and show its meaning; **Phrasebook** can keep a useful phrase; **Learn** lets you practice it before trying again. On another day, use **Scan** for a sign or menu, find a greeting through **Maps**, or continue with an **Audiobook** episode. These are example workflows; online recognition, translation and generated lessons depend on the language, provider and connection.
+
+Eaves is intended for travellers, students, new arrivals, multilingual families and people learning with limited connectivity. Built-in phrase practice can work offline. The directory lists languages to explore; inclusion in the directory does not mean that recognition, translation or speech is available or equally reliable for every language.
+
+### How to read the numbers
+
+- The directory contains 7,861 language entries, including 53 featured languages. There are 25 built-in packs of 42 phrases each; these are phrase packs, not full courses.
+- The map directory contains 1,240 cities. The audiobook has 29 topics; its seven-minute duration is a target, not a guarantee.
+- The reported language-identification measurement was made on held-out text, not recorded speech. Sign-camera recognition estimates supported ASL letter shapes; it is not a sign-language translator and does not recognise ISL.
+- Demo profiles and their activity are fictional. Comparisons with other products describe different features and do not establish measured superiority.
+
 ## For the judges
 
 | What is scored | Where to see it |
