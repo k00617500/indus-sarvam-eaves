@@ -2,7 +2,7 @@ import { nameOf } from '../core/languages'
 import { Glyph } from '../design/Glyph'
 import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { Flag } from '../design/Flag'
-import { coverTile } from '../content/covers'
+import { coverTile, coverSheet, episodeIcons, episodeColors } from '../content/covers'
 import { memo, useEffect, useRef, useState } from 'react'
 import { episodes, homeCode, summaries, firstHello } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
@@ -18,11 +18,11 @@ const Cover=memo(function Cover({i,lang}:{i:number;lang:string}) {
   const tile = coverTile(lang)
   const base = process.env.EXPO_BASE_URL || ''
   return <span aria-hidden className="sleeve cultureCover" style={{
-    backgroundImage: `url("${base}/podcast-cultures.png")`,
+    backgroundImage: `linear-gradient(${episodeColors[i % episodeColors.length]}aa,${episodeColors[i % episodeColors.length]}aa), url("${base}/podcast-cultures${coverSheet(lang) ? '-2' : ''}.png")`,
     backgroundSize: '300% 200%',
     backgroundPosition: `${(tile % 3) * 50}% ${Math.floor(tile / 3) * 100}%`,
     '--episode-turn': `${(i % 5 - 2) * 2}deg`,
-  } as React.CSSProperties}><span className="coverNumber">{String(i+1).padStart(2,'0')}</span></span>
+  } as React.CSSProperties}><span className="episodeSymbol"><Glyph name={episodeIcons[i % episodeIcons.length]!} size={30} color="#fff" /></span><span className="coverNumber">{String(i+1).padStart(2,'0')}</span></span>
 })
 
 export function Playbooks(){
@@ -139,7 +139,7 @@ export function Playbooks(){
       <section ref={panel} tabIndex={-1} data-started={!!lines.length} aria-label="Episode player" className="deck">
         <header key={index}>
           <div className="constellation" aria-hidden>
-            {Array.from({length:10},(_,j)=><span key={j} style={{transform:'rotate('+j*36+'deg) translateX('+(j%2?68:58)+'px)'}}><Cover lang={app.lang} i={index+j}/></span>)}
+            {Array.from({length:6},(_,j)=><span className="coverDot" key={j} style={{transform:'rotate('+j*60+'deg) translateX(65px)'}} />)}
             <Cover lang={app.lang} i={index}/>
           </div>
           <small>EPISODE {String(index+1).padStart(2,'0')} · {band}</small>

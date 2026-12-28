@@ -36,6 +36,7 @@ Open Eaves, choose a new profile, and select your nationality and one to three l
 
 - **Practice** provides Level, Flashcards, Say it, Understand, Match and Test modes. Choose a topic and scroll the mode bar to reach every mode.
 - **Phrasebook** groups phrases by situation and keeps bookmarks. Select a topic to prepare its phrases and search or save the ones you need.
+- The market phrase “How can I pay?” asks about available payment methods without assuming a particular local service.
 - **Audiobook** offers scenario-based episodes, playback controls, transcript and chapters. The home and learning languages select the host pairing.
 - **Signs** shows ASL letter and phrase practice, illustrated ISL numbers 0–9, and links to regional sign-language resources. Choose a number, play or step through the hand formation, and use the browser camera as a practice mirror. The illustrations follow the [ISLRTC number chart](https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf). The illustrations have not yet been reviewed by a Deaf ISL signer.
 
@@ -67,6 +68,6 @@ On 28 December 2026, the landing preview opened Practice, Phrasebook, Signs, Lis
 
 These checks cover the displayed controls and the Zulu lesson and phrasebook responses. They do not verify camera or microphone recording, audio playback, document uploads, every module action, or every language. Provider availability and output can change.
 
-The document translation path now sends smaller batches and splits a rejected batch when possible; a provider can still be unavailable or reject an individual segment. Audiobook scripts request a storytelling structure, audio for the next turn is prepared earlier, and selected destination languages have illustrated covers. These changes do not establish that every provider and language has been tested live.
+The document translation path now sends smaller batches and splits a rejected batch when possible; a provider can still be unavailable or reject an individual segment. Audiobook scripts request a storytelling structure, audio for the next turn is prepared earlier, and each episode has its own topic symbol and color over destination artwork for selected languages, with a world fallback. These changes do not establish that every provider and language has been tested live.
 
 The Android workflow builds an APK and can publish it through a manually requested release; its current preview signing is not a production distribution identity. The iOS workflow builds a simulator application only. A physical-device iOS package requires Apple signing and provisioning.

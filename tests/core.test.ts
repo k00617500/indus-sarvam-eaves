@@ -89,7 +89,15 @@ describe('learning', () => {
     for (const lang of PACK_LANGS.filter(isIndian)) for (const p of PHRASES) {
       const line = PACKS[lang]![p.id]!
       expect(line.roman.length, `${lang} ${p.id}`).toBeGreaterThan(1)
-      expect(detectScript(line.native.replace('UPI', ''))!.langs, `${lang} ${p.id}`).toContain(lang)
+      expect(detectScript(line.native)!.langs, `${lang} ${p.id}`).toContain(lang)
+    }
+  })
+  it('keeps the worldwide payment question aligned across built-in packs', () => {
+    const phrase = PHRASES.find(p => p.en === 'How can I pay?')!
+    expect(phrase).toBeDefined()
+    for (const lang of PACK_LANGS) {
+      expect(PACKS[lang]?.[phrase.id]?.native, lang).toBeTruthy()
+      expect(PACKS[lang]?.[phrase.id]?.native, lang).not.toMatch(/UPI|यूपीआई|یو پی آئی/i)
     }
   })
 })

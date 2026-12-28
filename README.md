@@ -20,6 +20,7 @@ One React Native codebase for web, Android and iOS. Start practising without an 
 
 Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), **Open Initiative** track.
 
+Eaves uses a dark appearance throughout. The profile menu is compact, and sound effects can be switched off independently. The offline market phrase “How can I pay?” is available in the built-in language packs.
 
 **Try it:** five demo accounts. Type a PIN on the lock screen, or tap a name on [the start page](https://eaves-main.vercel.app/start). Each has its own month of progress, phrasebook, history, map places, posts, chats, challenges and scores. The people are invented, their data is kept apart from yours, and nothing in their community is sent.
 
@@ -92,7 +93,13 @@ Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The 
 <details>
 <summary><b>On an Android phone</b></summary>
 
-Open the [Android APK workflow](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml), press **Run workflow**, then download `eaves-apk` from that run. It is signed with a debug key, for testing only.
+Open the [Android APK workflow](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml), press **Run workflow**, then download `eaves-apk` from a successful run. A manually dispatched run can also publish an APK to [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases). The preview build uses debug signing; it is for testing, not a production distribution identity.
+
+</details>
+<details>
+<summary><b>On iOS</b></summary>
+
+The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
 
 </details>
 <details>
@@ -113,8 +120,8 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Voice** | Your answer about gender stays here. Your recording is kept here | Choose one of 37 Sarvam voices, or hear translations in your own (the recording is sent to make that voice) |
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
-| **[Playbooks](https://eaves-main.vercel.app/app/learn)** | Practice → Audio lessons has 29 two-host topics, with transcripts generated for the language pair and level. | Episodes target seven minutes. Sarvam voices read supported languages on demand. |
-| **Signs** | [Indian Sign Language lessons](https://islrtc.nic.in/isl-dictionary/), a camera mirror, links to international dictionaries and animated ASL practice for 26 letters and 40 signs, with a web camera guide. Recognition is an estimate and cannot confirm every movement or expression. | |
+| **Audiobook** | Browse 29 scenario-based episodes, with a transcript, chapters and a distinct topic symbol and color for each cover. Destination artwork is provided for selected languages, with a world design as fallback. | Episodes are generated as narrated stories and conversations; supported voices are loaded on demand. |
+| **Signs** | Animated ASL practice, illustrated ISL numbers 0–9, a camera mirror and links to sign-language resources. The ISL illustrations have not yet been reviewed by a Deaf ISL signer. Recognition is an estimate and cannot confirm every movement or expression. | |
 | **Challenges** | Daily five and 50 levels from Easy to Extreme | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
 | **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |
@@ -130,7 +137,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 - 25 built-in packs with 42 phrases each. Match phrases between any two of these packs.
 - Any of the 7,861 languages in the world list can be opened. Outside the built-in packs, lessons and translations are made online by AI. How good they are depends on the language: small and extinct ones can be poor, so an unsure lesson is marked as a first draft and every line can be fixed.
 - 1,240 cities in 243 countries, each with a language heard there.
-- Maps shows CARTO streets in dark or light mode, or a pixel map, with picture pins, address search and saved places, and falls back to a country map stored in the app. Location is asked for once, then a radio wave marks where you are. The private journal stores photos, text and rounded pins. Community supports public threads, opt-in friend requests, messages, blocking and reporting. Scores are self-reported.
+- Maps shows dark CARTO streets or a pixel map, with picture pins, address search and saved places, and falls back to a country map stored in the app. Location is asked for once, then a radio wave marks where you are. The private journal stores photos, text and rounded pins. Community supports public threads, opt-in friend requests, messages, blocking and reporting. Scores are self-reported.
 
 ## Built with Sarvam
 
@@ -155,7 +162,7 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 
 **Language detection** weighs Saaras, Sarvam 105B and, in close calls, Prism and Sarvam's language check, together with a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
 
-**Sign letters** are read by a small neural network on 21 hand points, found on the device by MediaPipe. It read 97% of 1,874 volunteer hands correctly in a five-part test. The data does not name its volunteers, so the same person can be in training and test, and a new hand will score lower. No Deaf signer has reviewed the page. Indian Sign Language is not included yet.
+**Sign letters** are read by a small neural network on 21 hand points, found on the device by MediaPipe. It read 97% of 1,874 volunteer hands correctly in a five-part test. The data does not name its volunteers, so the same person can be in training and test, and a new hand will score lower. The camera scoring covers ASL exercises; the ISL number illustrations are not scored and have not been reviewed by a Deaf signer.
 
 **Train both models yourself:** [open the notebook in Google Colab](https://colab.research.google.com/github/k00617500/indus-sarvam-eaves/blob/main/training/eaves_training.ipynb).
 
@@ -220,11 +227,11 @@ Progress stays on your device. The PIN is a local screen lock. CSV files contain
 
 ## Status
 
-As of 26 December 2026.
+As of 28 December 2026. Automated checks do not establish that every language or feature works with every device and provider. Camera, microphone, upload and playback paths still need complete end-to-end checks across supported devices and languages. Landing-page music remains outstanding.
 
 **Checked**
 
-- [x] 181 automated tests, a typecheck and the web build
+- [x] 196 automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign

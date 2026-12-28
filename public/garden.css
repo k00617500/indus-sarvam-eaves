@@ -126,6 +126,9 @@
 .pod .records button>.sleeve{filter:hue-rotate(var(--locale-hue)) hue-rotate(var(--art-hue))!important}
 .pod .constellation,.pod .records button>.cultureCover{filter:none!important}
 .pod .cultureCover:after{display:none}
+.pod .episodeSymbol{position:absolute;left:10%;top:10%;width:55%;height:55%;display:grid;place-items:center;border-radius:35%;background:#10121acd;box-shadow:0 3px 14px #0005}
+.pod .episodeSymbol>*{max-width:75%;max-height:75%}
+.pod .constellation>.coverDot{width:8px;height:8px;border-radius:50%;background:#fff9;box-shadow:0 0 10px #ffffff66}
 .pod .coverNumber{position:absolute;right:5%;bottom:5%;min-width:25%;padding:2% 5%;border-radius:30px;background:#111c;color:white;font-size:clamp(8px,1.2cqw,14px);line-height:1.2;text-align:center;letter-spacing:.06em}
 .pod .records button>.cultureCover{transform:rotate(var(--episode-turn));transition:transform .2s ease}
 .pod .records button:hover>.cultureCover,.pod .records button[aria-pressed=true]>.cultureCover{transform:rotate(0) scale(1.05)}

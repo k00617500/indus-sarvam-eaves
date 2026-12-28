@@ -22,7 +22,7 @@ export const WORLD_ROWS: Record<string, string> = {
 هذا غالٍ جدًا=hadha ghalin jiddan
 خفّض السعر من فضلك=khaffid as-si'r min fadlik
 سآخذ كيلو واحدًا=sa'akhudh kilu wahidan
-هل تقبلون UPI؟=hal taqbalun UPI?
+كيف يمكنني الدفع؟=kayfa yumkinuni ad-daf'?
 لا أريده=la uriduh
 ماء من فضلك=ma' min fadlik
 بدون توابل حارة كثيرة من فضلك=bidun tawabil harra kathira min fadlik
@@ -66,7 +66,7 @@ Wie viel kostet das?
 Das ist zu teuer
 Können Sie mit dem Preis runtergehen?
 Ich nehme ein Kilo
-Nehmen Sie UPI?
+Wie kann ich bezahlen?
 Ich möchte das nicht
 Wasser, bitte
 Bitte nicht zu scharf
@@ -110,7 +110,7 @@ Pare aquí, por favor
 Es demasiado caro
 ¿Me hace una rebaja, por favor?
 Me llevo un kilo
-¿Aceptan UPI?
+¿Cómo puedo pagar?
 No lo quiero
 Agua, por favor
 Que no pique mucho, por favor
@@ -154,7 +154,7 @@ He perdido mi teléfono
 خیلی گران است=kheyli geran ast
 لطفاً کمی ارزان‌تر حساب کنید=lotfan kami arzantar hesab konid
 یک کیلو می‌برم=yek kilu mibaram
-UPI قبول می‌کنید؟=UPI ghabul mikonid?
+چطور می‌توانم پرداخت کنم؟=chetur mitavanam pardakht konam?
 نمی‌خواهم=nemikhaham
 لطفاً آب=lotfan ab
 لطفاً خیلی تند نباشد=lotfan kheyli tond nabashad
@@ -198,7 +198,7 @@ C’est combien ?
 C’est trop cher
 Vous pouvez baisser le prix ?
 Je prends un kilo
-Vous acceptez UPI ?
+Comment puis-je payer ?
 Je n’en veux pas
 De l’eau, s’il vous plaît
 Pas trop épicé, s’il vous plaît
@@ -242,7 +242,7 @@ Berapa harganya?
 Itu terlalu mahal
 Boleh kurang?
 Saya ambil satu kilo
-Bisa bayar pakai UPI?
+Bagaimana cara saya membayar?
 Saya tidak mau
 Minta air
 Jangan terlalu pedas
@@ -286,7 +286,7 @@ Ada yang bisa bahasa Inggris?
 高すぎます=takasugimasu
 少し安くしてください=sukoshi yasuku shite kudasai
 一キロください=ichi kiro kudasai
-UPIは使えますか？=UPI wa tsukaemasu ka?
+どうやって払えますか？=dou yatte haraemasu ka?
 いりません=irimasen
 お水をください=omizu o kudasai
 辛さ控えめでお願いします=karasa hikaeme de onegai shimasu
@@ -330,7 +330,7 @@ UPIは使えますか？=UPI wa tsukaemasu ka?
 너무 비싸요=neomu bissayo
 좀 깎아 주세요=jom kkakka juseyo
 1킬로 주세요=il killo juseyo
-UPI 돼요?=UPI dwaeyo?
+어떻게 결제할 수 있나요?=eotteoke gyeoljehal su innayo?
 필요 없어요=piryo eopseoyo
 물 주세요=mul juseyo
 너무 맵지 않게 해 주세요=neomu maepji anke hae juseyo
@@ -374,7 +374,7 @@ Quanto custa isto?
 Está muito caro
 Pode fazer um desconto?
 Vou levar um quilo
-Vocês aceitam UPI?
+Como posso pagar?
 Não quero
 Água, por favor
 Sem muita pimenta, por favor
@@ -418,7 +418,7 @@ Alguém fala inglês?
 Это слишком дорого=eto slishkom dorogo
 Сделайте скидку, пожалуйста=sdelayte skidku, pozhaluysta
 Мне один килограмм=mne odin kilogramm
-Вы принимаете UPI?=vy prinimaete UPI?
+Как я могу заплатить?=kak ya mogu zaplatit?
 Мне это не нужно=mne eto ne nuzhno
 Воды, пожалуйста=vody, pozhaluysta
 Не очень остро, пожалуйста=ne ochen ostro, pozhaluysta
@@ -462,7 +462,7 @@ Hii ni bei gani?
 Ni ghali mno
 Tafadhali punguza bei
 Nitachukua kilo moja
-Mnakubali UPI?
+Ninawezaje kulipa?
 Siitaki
 Maji, tafadhali
 Pilipili isiwe nyingi, tafadhali
@@ -506,7 +506,7 @@ Kuna anayeongea Kiingereza?
 แพงเกินไป=phaeng koen pai
 ลดหน่อยได้ไหม=lot noi dai mai
 เอาหนึ่งกิโล=ao nueng kilo
-รับ UPI ไหม=rap UPI mai
+ฉันจ่ายเงินได้อย่างไร=chan chai ngoen dai yang rai
 ไม่เอา=mai ao
 ขอน้ำหน่อย=kho nam noi
 ไม่เผ็ดมากนะ=mai phet mak na
@@ -550,7 +550,7 @@ Bu ne kadar?
 Çok pahalı
 Lütfen biraz indirim yapın
 Bir kilo alacağım
-UPI kabul ediyor musunuz?
+Nasıl ödeme yapabilirim?
 İstemiyorum
 Su, lütfen
 Çok acı olmasın, lütfen
@@ -594,7 +594,7 @@ Telefonumu kaybettim
 بہت مہنگا ہے=bahut mehnga hai
 تھوڑا کم کیجیے=thora kam kijiye
 ایک کلو دے دیجیے=ek kilo de dijiye
-کیا یو پی آئی چلے گا؟=kya UPI chalega?
+میں ادائیگی کیسے کر سکتا ہوں؟=main adaigi kaise kar sakta hoon?
 مجھے نہیں چاہیے=mujhe nahin chahiye
 پانی دیجیے=paani dijiye
 مرچ کم رکھیے=mirch kam rakhiye
@@ -638,7 +638,7 @@ Cái này bao nhiêu tiền?
 Đắt quá
 Bớt giá được không?
 Tôi lấy một ký
-Có nhận UPI không?
+Tôi có thể thanh toán bằng cách nào?
 Tôi không muốn
 Cho tôi xin nước
 Đừng cay quá
@@ -682,7 +682,7 @@ Có ai nói tiếng Anh không?
 太貴喇=taai gwai la
 平啲啦=pèhng dī lā
 我要一公斤=ngóh yiu yāt gūnggān
-收唔收UPI？=sāu m̀h sāu UPI?
+我可以點樣畀錢？=ngo5 ho2 ji5 dim2 joeng6 bei2 cin2?
 我唔要=ngóh m̀h yiu
 唔該俾杯水=m̀h gōi béi būi séui
 唔好太辣=m̀h hóu taai laaht
@@ -726,7 +726,7 @@ Có ai nói tiếng Anh không?
 太贵了=tài guì le
 便宜一点吧=piányi yìdiǎn ba
 我要一公斤=wǒ yào yì gōngjīn
-可以用UPI吗？=kěyǐ yòng UPI ma?
+我可以怎么付款？=wǒ kěyǐ zěnme fùkuǎn?
 我不要=wǒ bú yào
 请给我水=qǐng gěi wǒ shuǐ
 请不要太辣=qǐng búyào tài là

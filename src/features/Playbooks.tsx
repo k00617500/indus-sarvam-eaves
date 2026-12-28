@@ -1,6 +1,7 @@
 import { nameOf } from '../core/languages'
 import { Animated, Easing, Image, View } from 'react-native'
-import { coverTile } from '../content/covers'
+import { coverTile, coverSheet, episodeIcons, episodeColors } from '../content/covers'
+import { Glyph } from '../design/Glyph'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { useState, useEffect, useRef } from 'react'
@@ -13,7 +14,7 @@ import { player, usePlayer, playTrack } from './tracks'
 import { speechOf } from './useSay'
 import { LANGUAGES, type Lang } from '../core/places'
 
-function Album({playing,lang}:{playing:boolean;lang:string}){
+function Album({playing,lang,index,size=76}:{playing:boolean;lang:string;index:number;size?:number}){
   const turn=useRef(new Animated.Value(0)).current
   const reduced=useReducedMotion()
   useEffect(()=>{
@@ -23,8 +24,10 @@ function Album({playing,lang}:{playing:boolean;lang:string}){
     return ()=>{spin.stop();turn.setValue(0)}
   },[playing,reduced,turn])
   const tile=coverTile(lang)
-  return <Animated.View accessible={false} style={{width:76,height:76,borderRadius:18,overflow:'hidden',transform:[{rotate:turn.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']})}]}}>
-    <Image source={require('../../public/podcast-cultures.png')} resizeMode="stretch" style={{position:'absolute',width:228,height:152,left:-(tile%3)*76,top:-Math.floor(tile/3)*76}} />
+  return <Animated.View accessible={false} style={{width:size,height:size,borderRadius:Math.round(size*.22),overflow:'hidden',transform:[{rotate:turn.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']})}]}}>
+    <Image source={coverSheet(lang)?require('../../public/podcast-cultures-2.png'):require('../../public/podcast-cultures.png')} resizeMode="stretch" style={{position:'absolute',width:size*3,height:size*2,left:-(tile%3)*size,top:-Math.floor(tile/3)*size}} />
+    <View style={{position:'absolute',inset:0,backgroundColor:episodeColors[index%episodeColors.length]+'aa'}} />
+    <View style={{position:'absolute',left:size*.1,top:size*.1,width:size*.55,height:size*.55,borderRadius:size*.18,alignItems:'center',justifyContent:'center',backgroundColor:'#10121add'}}><Glyph name={episodeIcons[index%episodeIcons.length]!} size={size*.34} color="#fff" /></View>
   </Animated.View>
 }
 
@@ -72,7 +75,7 @@ export function Playbooks(){
     finally{wait(false)}
   }
   return <Card>
-    <Row><Album playing={playing} lang={app.lang}/><T kind="heading">Episodes</T><T>{hostsFor(home,app.lang).slice(0,2).join(' & ')} · {hostsFor(home,app.lang)[2]}</T></Row>
+    <Row><Album playing={playing} lang={app.lang} index={index}/><T kind="heading">Episodes</T><T>{hostsFor(home,app.lang).slice(0,2).join(' & ')} · {hostsFor(home,app.lang)[2]}</T></Row>
     <T kind="small">{home==='tl'?'Filipino':nameOf(home)} → {LANGUAGES[app.lang]} · {band} · about 7 minutes · generated on demand</T>
     <T kind="heading">{index+1}. {localTitle(topic,app.lang)}</T>
     <Row>
@@ -83,6 +86,6 @@ export function Playbooks(){
     </Row>
     {!!lines.length && <><T kind="small">{hostsFor(home,app.lang)[at%2]} · {at+1} / {lines.length}</T><T>{lines[at]}</T></>}
     <Note bad text={error || (now.track?.id===id.current?now.error:'')} />
-    <Row>{episodes.map((v,i)=><Button key={v} selected={i===index} disabled={busy} label={localTitle(v,app.lang)} onPress={()=>{stop();select(i);move(0);set([]);warn('')}} />)}</Row>
+    <View style={{gap:8}}>{episodes.map((v,i)=><Row key={v}><Album playing={false} lang={app.lang} index={i} size={44}/><Button selected={i===index} disabled={busy} label={localTitle(v,app.lang)} style={{flex:1}} onPress={()=>{stop();select(i);move(0);set([]);warn('')}} /></Row>)}</View>
   </Card>
 }

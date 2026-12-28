@@ -32,7 +32,7 @@ function bubble(p: MapPlace, count: number, chosen: boolean, me = false) {
 }
 
 /** Streets from CARTO, with country shapes stored in the app for when there is no connection. */
-export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me, onLocate }: MapProps) {
+export function PinMap({ pin, onPin, places = [], tall, focus, onPlace, onHold, top, card, me, onLocate }: MapProps) {
   const c = useTheme()
   const { height: screen } = useWindowDimensions()
   const [width, setWidth] = useState(0)
@@ -43,7 +43,6 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
   const pins = useRef(new Map<string, Marker>()), mine = useRef<Marker>(undefined), drop = useRef<Marker>(undefined)
   const [ready, setReady] = useState(false)
   const [streets, setStreets] = useState<'loading' | 'on' | 'off'>('loading')
-  const [style, setStyle] = useState(streetStyle)
   const [pixels, setPixels] = useState(false)
   const [live, setLive] = useState(false)
   const [fix, setFix] = useState<Point & { metres: number }>()
@@ -132,9 +131,9 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
     }
     const done=()=>{ if (!failed) setStreets('on') }
     m.on('error',fail); m.on('idle',done)
-    m.setStyle(streetMap(style),{diff:false})
+    m.setStyle(streetMap('dark'),{diff:false})
     return ()=>{m.off('error',fail);m.off('idle',done)}
-  },[ready,pixels,style])
+  },[ready,pixels])
   useEffect(() => { if (ready) sync() }, [ready, places, pin])
   useEffect(() => { map.current?.resize() }, [width, height])
   const fly = (p: Point, zoom: number) => { const m = map.current; if (!m) return; const to = { center: [p.lon, p.lat] as [number, number], zoom, padding: wide && card ? { left: 330, top: 0, right: 0, bottom: 0 } : { left: 0, top: 0, right: 0, bottom: 0 } }; if (calm) m.jumpTo(to); else m.flyTo({ ...to, duration: 1400 }) }
@@ -192,7 +191,6 @@ export function PinMap({ streetStyle = 'dark', pin, onPin, places = [], tall, fo
       {streets === 'loading' && <div className="ember" role="status" style={{ ...over, left: '50%', bottom: 16, transform: 'translateX(-50%)', color: '#fff', background: '#0E0F13E0', borderRadius: 8, padding: '6px 12px', font: '14px Urbanist_500Medium, sans-serif' }}>Loading streets…</div>}
     </div>
     <Row style={{justifyContent:'center'}}>
-      {tool(style==='dark'?'sun':'moon',style==='dark'?'CARTO light':'CARTO dark',()=>{setStyle(style==='dark'?'light':'dark');setPixels(false)})}
       {tool('grid','Pixel map',()=>{if(!pixels) map.current?.jumpTo({center:[0,20],zoom:Math.log2(Math.max(width,512)/512)}); setPixels(!pixels)},pixels)}
       {tool('crosshair','Pin center',()=>{const p=map.current?.getCenter();if(p)onPin({lat:p.lat,lon:p.lng})})}
       {tool('trash-2','Remove pin',()=>onPin(undefined))}
