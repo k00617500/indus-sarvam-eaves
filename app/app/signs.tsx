@@ -1,3 +1,5 @@
+import regions from '../../src/core/regions.json'
+import { castFor } from '../../src/content/cast'
 import { curriculum } from '../../src/core/curriculum'
 import { Tabs } from '../../src/design/Tabs'
 import { usePathname } from 'expo-router'
@@ -152,14 +154,35 @@ export default function Signs() {
     </View>
     {sign && <T kind="small">The camera checks {/^x+$/.test(sign.look.from) ? 'your movement' : 'your fingers and movement'}, not where you touch or your face.</T>}
   </>
-  const [library, change] = useState<'isl'|'asl'|'more'>('isl')
+  const region=regions[app.lang.split('-')[0] as keyof typeof regions]
+  const local=region==='in'?'isl':region==='us'?'asl':'more'
+  const [library, change] = useState<'isl'|'asl'|'more'>(local)
+  const [shape,pickShape]=useState(0)
+  const regional:Record<string,string>={cn:'Chinese',jp:'Japanese',ph:'Filipino',es:'Spanish',fr:'French',de:'German',br:'Brazilian',hk:'Hong Kong',kr:'Korean',it:'Italian',pk:'Pakistan',id:'Indonesian',ru:'Russian',il:'Israeli',tr:'Turkish',th:'Thai',pl:'Polish',se:'Swedish',fi:'Finnish',ke:'Kenyan',my:'Malaysian'}
+  const place=regional[region] ? regional[region]+' Sign Language' : 'Sign resources for '+castFor(app.lang)[2]
+  const numbers=library==='isl'||region==='jp'
+  const forms=['point','pair','w','four'] as const
+  useEffect(()=>{change(local);pickClip('');setLive(false);pickShape(0)},[app.lang])
   const [clip, pickClip] = useState('')
   const [count, detected] = useState(0)
   const sources = [['British Sign Language','https://www.signbsl.com/'],['Auslan','https://auslan.org.au/'],['New Zealand Sign Language','https://www.nzsl.nz/'],['Spread the Sign · World dictionaries','https://www.spreadthesign.com/']]
   return <Screen width={1200} title="Signs">
-    <Tabs label="Sign language" open={library} tabs={[['isl','Indian Sign Language'],['asl','American Sign Language'],['more','More languages']] as const} onOpen={v=>{setLive(false); change(v);pickClip('');detected(0)}} />
+    <Tabs label="Sign language" open={library} tabs={[['isl','Indian Sign Language'],['asl','American Sign Language'],['more',local==='more'?place:'More languages']] as const} onOpen={v=>{setLive(false); change(v);pickClip('');detected(0)}} />
     {library!=='asl' ? <>
       <Card>
+        <T kind="heading">{numbers?'Numbers 1–4':'Handshape warm-up'}</T>
+        <T kind="small">{numbers?'Face your palm out. Follow the fingers, then try it in the mirror.':'Practise finger positions before watching a local signer. These shapes are movement exercises only.'}</T>
+        <View style={{alignItems:'center'}}>
+          <Demo letter={String(shape+1)} shape={forms[shape]} width={Math.min(390,Math.max(160,content-90))} height={260} tight={narrow} mirror={lefty}/>
+        </View>
+        <Row>{forms.map((form,i)=><Button key={form} selected={shape===i} label={numbers?String(i+1):['Point','V shape','Three fingers','Four fingers'][i]!} onPress={()=>pickShape(i)}/>)}</Row>
+        {numbers && <Button icon="book" label={library==='isl'?'ISLRTC number chart':'Japanese number signs'} onPress={()=>void Linking.openURL(library==='isl'?'https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf':'https://www.degruyterbrill.com/document/doi/10.1515/9781501503429-009/pdf')}/>}
+        {library==='more' && local==='more' && <>
+          <T kind="heading">{place}</T>
+          <T>Sign languages vary by community. Choose a local signer to see the full movement and facial expression.</T>
+          {region==='cn' && <Button label="Chinese Sign Language with Xiaorong" icon="play" onPress={()=>void Linking.openURL('https://www.youtube.com/watch?v=ShjI5ob0G3I')}/>}
+          <Button label="Find local video lessons" icon="search" onPress={()=>void Linking.openURL('https://www.youtube.com/results?search_query='+encodeURIComponent(place+' Deaf teacher beginner greetings '+castFor(app.lang)[2]))}/>
+        </>}
         {library==='isl' ? <>
           <T kind="heading">Indian Sign Language</T>
           <T>Watch a lesson, then try it in the mirror.</T>

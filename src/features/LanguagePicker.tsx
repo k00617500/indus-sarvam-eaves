@@ -1,3 +1,4 @@
+import { Flag } from '../design/Flag'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { findLanguages } from '../core/registry'
@@ -19,7 +20,7 @@ export function LanguagePicker({ label, value, detect, only, onPick, onClose }: 
       {found.map(e => <Hold key={e.code} title={e.name} label={e.name} onPress={() => onPick(e.code)} acts={[{ label: 'Choose', icon: 'check', run: () => onPick(e.code) }, { label: `Hearing by ${e.hear}, voice by ${e.speak}`, icon: 'info', run: () => {} }]}
         style={{ borderRadius: 10, backgroundColor: value === e.code ? c.tint : 'transparent', paddingHorizontal: 10 }}>
         <View style={{ minHeight: 48, justifyContent: 'center', paddingVertical: 4 }}>
-          <T kind="strong">{e.name}{e.native !== e.name ? ` · ${e.native}` : ''}</T>
+          <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Flag code={e.code}/><T style={{flex:1}} kind="strong">{e.name}{e.native !== e.name ? ` · ${e.native}` : ''}</T></View>
           <T kind="small">{e.phrases ? 'Works offline for built-in phrases' : 'Needs internet'}</T>
         </View></Hold>)}
       {!found.length && <T kind="small" style={{ padding: 12 }}>No language matches that.</T>}

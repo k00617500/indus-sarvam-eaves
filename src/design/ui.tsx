@@ -1,3 +1,4 @@
+import { Flag } from './Flag'
 import { useUI } from './locale'
 import { Tour } from '../features/Tour'
 import { usePlayer } from '../features/tracks'
@@ -52,8 +53,8 @@ export function Arrow({ name, color, size = 18 }: { name: Icon; color: string; s
   return <View {...act('relay')} style={{ overflow: 'hidden', width: size, height: size }}><Glyph name={name} size={size} color={color} /></View>
 }
 
-export function Button({ label, onPress, icon, kind = 'quiet', disabled, selected, sent, style }: {
-  label: string; onPress: () => void; icon?: Icon; kind?: 'primary' | 'quiet' | 'plain' | 'danger'; disabled?: boolean; selected?: boolean; /** Shows a tick and this word for a moment after it worked. */ sent?: string; style?: StyleProp<ViewStyle>
+export function Button({ flag, label, onPress, icon, kind = 'quiet', disabled, selected, sent, style }: {
+  flag?:string; label: string; onPress: () => void; icon?: Icon; kind?: 'primary' | 'quiet' | 'plain' | 'danger'; disabled?: boolean; selected?: boolean; /** Shows a tick and this word for a moment after it worked. */ sent?: string; style?: StyleProp<ViewStyle>
 }) {
   const c = useTheme()
   const tr = useUI()
@@ -65,6 +66,7 @@ export function Button({ label, onPress, icon, kind = 'quiet', disabled, selecte
     <Pressable {...(disabled && label.endsWith('…')?{testID:'pending'}:{})} {...(kind === 'quiet' ? act('fill') : kind === 'plain' && !icon ? act('pen') : {})} accessibilityRole="button" accessibilityLabel={sent ?? label} accessibilityState={{ disabled: !!disabled, selected }} aria-pressed={selected} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 11, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.75 : 1, transform: Platform.OS === 'web' ? undefined : [{ scale: pressed ? 0.96 : 1 }], borderWidth: kind === 'danger' || (kind === 'quiet' && !selected) ? 1 : 0, borderColor: kind === 'danger' ? c.danger : c.rim }, style]}>
       {sent ? <View {...act('sent')} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Glyph name="check" size={18} color={fg} /><Label text={sent} color={fg} roll={false} /></View> : <>
+        {flag && <Flag code={flag} />}
         {icon && (icon.startsWith('arrow') ? <Arrow name={icon} color={fg} /> : <Glyph name={icon} size={18} color={fg} />)}
         <Label text={label} color={fg} roll={kind === 'primary'} />
       </>}
@@ -85,7 +87,7 @@ export const Card = ({ children, tone, style }: { children: ReactNode; tone?: To
   const c = useTheme()
   const fill = useContext(InGrid)
   // Light is kept for the few cards that matter. Everything else is a clear pane.
-  const lit = !!tone && tone !== 'base' && tone !== 'soft'
+  const lit = c.bg==='#000000' && !!tone && tone !== 'base' && tone !== 'soft'
   return <View {...fx(lit ? 'tilt' : 'card')} style={[{ backgroundColor: lit ? c.card : c.pane, overflow: 'hidden', borderRadius: 16, padding: 22, gap: 10 }, !lit && { borderWidth: 1, borderColor: c.rim }, fill && { flexGrow: 1 }, style]}>
     {lit && <Surface tone={tone} />}{children}
   </View>

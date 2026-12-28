@@ -1,3 +1,4 @@
+import { kindOf } from '../src/core/voices'
 import { adopt } from '../src/core/adopt'
 import { nameOf } from '../src/core/languages'
 import { canTranslate } from '../src/core/support'
@@ -52,27 +53,33 @@ export async function translateBeyond(input: string, from: string, to: string) {
 /** Languages eleven_v3 lists, by the code it wants. */
 const ELEVEN: Record<string, string> = Object.fromEntries('af ar hy as ast az be bn bs bg my yue ca ceb ny hr cs da nl en et fil fi fr gl ka de el gu ha he hi hu is id ga it ja jv kn kk ky ko lv ln lt lb mk ms ml mt zh mi mr mn ne no oc or ps fa pl pt pa ro ru sr sd sk sl so es sw sv tg ta te th tr uk ur uz vi cy yo'.split(' ').map(c => [c, c]))
 ELEVEN.tl = 'fil'; ELEVEN.arz = 'ar'; ELEVEN.wuu = 'zh'; ELEVEN.pnb = 'pa'
-/** Speech for a language Bulbul does not speak. ElevenLabs first when it is set up and lists the language, then Gemini. */
+/** Speech for a language Bulbul does not speak. Prefer Gemini for language-specific delivery. */
 export async function speakBeyond(input: string, to: string, retry?: (error: Error) => Promise<void>, host?:string) {
+  const male=kindOf(host)==='man'
+  const alternate=host && host.charCodeAt(0)%2===1
+  const voices=male?['Puck','Charon']:['Kore','Aoede']
   const code = ELEVEN[to.split('-')[0]!]
-  if (elevenKey() && code) try {
-    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+(host==='kabir'?'pNInz6obpgDQGcFmaJgB':'21m00Tcm4TlvDq8ikWAM')+'?output_format=mp3_44100_128', {
+  const eleven=async()=>{
+    if(!code||!elevenKey())throw new Error('no voice')
+    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+(male?'pNInz6obpgDQGcFmaJgB':'21m00Tcm4TlvDq8ikWAM')+'?output_format=mp3_44100_128', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25_000), headers: { 'xi-api-key': elevenKey(), 'content-type': 'application/json' }, body: JSON.stringify({ text: input, model_id: 'eleven_v3', language_code: code }),
     })
     if (!r.ok) throw new Error('eleven ' + r.status)
     return { audios: [Buffer.from(await r.arrayBuffer()).toString('base64')], by: 'elevenlabs' }
-  } catch (e) { console.error('elevenlabs', (e as Error).message.slice(0, 40)); if (!geminiKey()) throw e; await retry?.(e as Error) }
-  if (!geminiKey()) throw new Error('no voice')
+  }
+  if (!geminiKey()) return eleven()
   const speak = async (voiceName: string) => {
-  const r = await call(VOICE_MODEL, { contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }, 15_000)
+  const direction = 'Speak only the transcript, in fluent '+(to==='zh'?'Standard Mandarin Chinese with natural lexical tones and tone sandhi':to==='en'?'American English':to==='es'?'Spanish as spoken in Madrid':to==='pt'?'Brazilian Portuguese':nameOf(to) || to)+'. Use native pronunciation and relaxed conversational podcast pacing. Do not translate or add words.\nTranscript: '
+  const r = await call(VOICE_MODEL, { contents: [{ role: 'user', parts: [{ text: direction + input }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }, 15_000)
   const sound = r.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data)?.inlineData
   if (!sound?.data) throw new Error('gemini silent')
   return { audios: [/wav/i.test(sound.mimeType ?? '') || sound.data.startsWith('UklGR') ? sound.data : wrap(Buffer.from(sound.data, 'base64'), +(/rate=(\d+)/.exec(sound.mimeType ?? '')?.[1] ?? 24_000))], by: 'gemini' }
   }
-  try { return await speak(host==='kabir'?'Puck':'Kore') } catch (error) {
-    if (!retry || /gemini 4/.test((error as Error).message)) throw error
+  try { return await speak(voices[alternate?1:0]!) } catch (error) {
+    if (!retry) throw error
+    if (/gemini 4/.test((error as Error).message) && !(code && elevenKey()))throw error
     await retry(error as Error)
-    return speak(host==='kabir'?'Charon':'Aoede')
+    return code && elevenKey()?eleven():speak(voices[alternate?0:1]!)
   }
 }
 /** Bare 16-bit samples get the header that players need. */

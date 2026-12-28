@@ -1,3 +1,4 @@
+import { Flag } from '../../src/design/Flag'
 import { ProfileMenu } from '../../src/features/ProfileMenu'
 import { useUI } from '../../src/design/locale'
 import { Slot, usePathname, useRouter, type Href } from 'expo-router'
@@ -78,7 +79,7 @@ function Pages({ path }: { path: string }) {
       <T kind="heading" style={{ fontSize: 28, lineHeight: 36 }}>{group.name}</T>
       <Pressable accessibilityRole="button" accessibilityLabel="Hide the page list" onPress={toggleMenu} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Glyph name="sidebar" size={18} color={c.ink} /></Pressable>
     </View>
-    <View style={{ alignSelf: 'flex-start', marginLeft: 10, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14, backgroundColor: c.soft }}><T kind="label">{app.data.profile.target ? LANGUAGES[app.lang] : 'No language yet'}</T></View>
+    <View style={{ alignSelf: 'flex-start', marginLeft: 10, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14, backgroundColor: c.soft, flexDirection:'row',alignItems:'center',gap:6 }} >{app.data.profile.target && <Flag code={app.lang}/>}<T kind="label">{app.data.profile.target ? LANGUAGES[app.lang] : 'No language yet'}</T></View>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12, minHeight: 46 }}>
       <Glyph name="search" size={18} color={c.muted} />
       <TextInput ref={box} accessibilityLabel="Search pages and phrases" value={query} onChangeText={setQuery} onSubmitEditing={() => { if (found[0]) go(found[0].href) }} placeholder="Search" placeholderTextColor={c.muted} autoCorrect={false}

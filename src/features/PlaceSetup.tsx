@@ -101,7 +101,7 @@ export function PlaceSetup({ found, onClose }: { found: Whereabouts; onClose: ()
       <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>{steps.map((s, i) => <View key={s} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', opacity: i <= done ? 1 : .35 }}><Glyph name={i < done ? 'check-circle' : 'loader'} size={20} color={i < done ? '#80ED99' : c.muted} /><T>{s}</T></View>)}</View>
     </>}
     {page === 6 && lang && <>
-      <View style={{ alignItems: 'center' }}><Creature id={animal} size={180} call={call} onPress={() => setCall(call + 1)} /></View>
+      <View style={{ alignItems: 'center' }}><Creature id={animal} size={180} call={call} /></View>
       <T kind="title" center>You are all set</T>
       <T center>{languageName(lang)} is now your first language to learn.</T>
       {hello && <View style={{ alignItems: 'center', gap: 8 }}><T kind="script" center>{hello.native}</T>{hello.roman !== hello.native && <T kind="small">{hello.roman}</T>}<Button icon="volume-2" label="Hear hello" onPress={() => void say(hello.native, lang)} /></View>}

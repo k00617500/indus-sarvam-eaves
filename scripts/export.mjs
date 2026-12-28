@@ -13,6 +13,13 @@ const base = release ? '' : process.env.EAVES_BASE || ''
 rmSync(output, { recursive: true, force: true })
 execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdio: 'inherit', env: { ...process.env, EAVES_BASE: base, EXPO_PUBLIC_LOCAL_GATEWAY:base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'1':'0' } })
 
+// Keep flags local so choosing a language never contacts an image service.
+const flags = Object.values(JSON.parse(readFileSync('src/core/regions.json','utf8')))
+mkdirSync(join(output,'flags'),{recursive:true})
+for(const code of new Set(flags))copyFileSync('node_modules/flag-icons/flags/4x3/'+code+'.svg',join(output,'flags',code+'.svg'))
+copyFileSync('node_modules/flag-icons/LICENSE',join(output,'flags','LICENSE.txt'))
+const garden = createHash('sha256').update(readFileSync(join(output,'garden.css'))).update(readFileSync(join(output,'garden.js'))).digest('hex').slice(0,12)
+for(const ext of ['css','js'])copyFileSync(join(output,'garden.'+ext),join(output,'garden-'+garden+'.'+ext))
 // The router's sample icons are never shown, so they are left out.
 rmSync(join(output, 'assets/node_modules/expo-router'), { recursive: true, force: true })
 rmSync(join(output, 'metadata.json'), { force: true })
@@ -48,8 +55,8 @@ html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" con
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Eaves">
   <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png">
-  <link rel="stylesheet" href="${base}/garden.css">
-  <script src="${base}/garden.js" defer></script>
+  <link rel="stylesheet" href="${base}/garden-${garden}.css">
+  <script src="${base}/garden-${garden}.js" defer></script>
   <script src="${base}/register.js" defer></script>
 </head>`)
 writeFileSync(join(output, 'index.html'), html)
@@ -62,7 +69,7 @@ if (window.self === window.top && 'serviceWorker' in navigator) navigator.servic
     if (location.hostname === 'localhost') { worker.postMessage('update'); return }
     const b = document.createElement('button')
     b.textContent = 'A new version of Eaves is ready. Tap to update.'
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);bottom:calc(92px + env(safe-area-inset-bottom));z-index:30;min-height:44px;padding:10px 18px;border:1px solid #FFFFFF2E;border-radius:14px;background:#151620;color:#fff;font:500 15px Urbanist_500Medium,system-ui;cursor:pointer'
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);bottom:calc(92px + env(safe-area-inset-bottom));z-index:30;min-height:44px;padding:10px 18px;border:1px solid #FFFFFF2E;border-radius:14px;background:#151620;color:#fff;font:500 15px Urbanist_500Medium;cursor:pointer'
     b.onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); worker.postMessage('update') }
     document.body.appendChild(b)
   }

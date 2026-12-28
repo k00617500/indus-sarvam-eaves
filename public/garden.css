@@ -25,10 +25,10 @@
 .edge .jewel:nth-child(3){width:136%;left:-18%}}@media(hover:hover){.edge:has(.glow){background:radial-gradient(ellipse at 50% 50%,#2a194833,transparent 84%)}}
 
 /* Episode library */
-.pod{container-type:inline-size;color:#fff;font:16px/1.43 system-ui,sans-serif}
+.pod{container-type:inline-size;color:#fff;font:16px/1.43 Urbanist_500Medium}
 .pod *{box-sizing:border-box}
 .podGrid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
-.pod h2{margin:5px 0 12px;line-height:1.05;font:bold clamp(26px,4cqw,42px)/1.08 Georgia,serif;letter-spacing:-.04em}
+.pod h2{margin:5px 0 12px;line-height:1.05;font:normal clamp(26px,4cqw,42px)/1.08 Newsreader_500Medium;letter-spacing:-.04em}
 .pod button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;transition:background .22s,transform .22s}
 .pod button:disabled{opacity:.45;cursor:default}
 .pod button:active{transform:scale(.96)}
@@ -56,7 +56,7 @@
 .deck[data-started=true] .constellation>span:last-child{width:68px}
 .deck[data-started=true] h2{font-size:24px;margin:0}
 .deck[data-started=true] header small{font-size:11px}
-[data-testid=story-actions] [role=button]:is(:focus-visible,:hover):after{content:attr(aria-label);position:absolute;bottom:110%;background:#131318;color:white;border-radius:8px;padding:5px 10px;font:13px system-ui;width:max-content;max-width:160px}
+[data-testid=story-actions] [role=button]:is(:focus-visible,:hover):after{content:attr(aria-label);position:absolute;bottom:110%;background:#131318;color:white;border-radius:8px;padding:5px 10px;font:13px Urbanist_500Medium;width:max-content;max-width:160px}
 .constellation>span:last-child{width:100px;animation:reveal .72s ease-out}
 .constellation>span>.sleeve{animation:floatCover 3s ease-in-out infinite alternate}
 .constellation>span:nth-child(odd)>.sleeve{animation-delay:-2s}
@@ -86,7 +86,7 @@
 [aria-label="Practice modes"]>div{flex-wrap:wrap!important;flex:1 1 auto!important;width:100%}
 [aria-label="Practice modes"] [role=tab]{flex:1 1 116px!important;padding:6px!important}
 
-.inbox{width:100%;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed #88899a88;border-radius:22px;padding:36px 14px;background:radial-gradient(ellipse at top,#9690da1f,#12131b66);cursor:pointer;color:#cccddb;font:15px/1.45 system-ui;transition:.25s}
+.inbox{width:100%;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed #88899a88;border-radius:22px;padding:36px 14px;background:radial-gradient(ellipse at top,#9690da1f,#12131b66);cursor:pointer;color:#cccddb;font:15px/1.45 Urbanist_500Medium;transition:.25s}
 .inbox>*{pointer-events:none}
 .inbox strong{font-size:19px;color:#e1fa55}
 .inbox:hover,.inbox[data-over=true]{border-color:#def659;background-color:#baff6712}
@@ -113,3 +113,21 @@
 [data-testid=story-actions] [role=button]:hover{transform:translateY(-5px)!important;z-index:2}
 [data-testid=story-actions] [role=button]>*:last-child{display:none}
 @media(prefers-reduced-motion:reduce){.pod *,.inbox *,.ember:before,[data-testid=pending]:before,[aria-label="Loading eaves"]:before,[data-testid=story-actions]{animation:none!important;transition:none!important}}
+
+.ember,.pod button,.pod input,.pod b,.inbox strong,[data-testid=pending]{font-family:Urbanist_500Medium}
+.deck[data-started=true] .constellation>span:last-child,.records [aria-pressed=true] .sleeve{animation:spin 12s linear infinite paused;border-radius:50%}
+.pod[data-playing=true] :is(.deck[data-started=true] .constellation>span:last-child,.records [aria-pressed=true] .sleeve){animation-play-state:running}
+@media(prefers-reduced-motion:reduce){.pod .sleeve,.pod .constellation>span{animation:none!important}}
+
+.deck{scroll-margin-top:190px}
+.pod .sleeve{isolation:isolate}
+.pod .constellation,.records button>.sleeve{filter:hue-rotate(var(--locale-hue))}
+.pod .records button>.sleeve{filter:hue-rotate(var(--locale-hue)) hue-rotate(var(--art-hue))!important}
+.pod .deck header{background:radial-gradient(ellipse at 80% 10%,hsl(var(--locale-hue) 78% 52%),transparent 58%),linear-gradient(145deg,hsl(calc(var(--locale-hue) + 40deg) 80% 37%),#281334)}
+
+.catalog>small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.capture-art{width:112px;color:#def858;filter:drop-shadow(0 6px 10px #0004)}
+.inbox[data-small=true] .capture-art{width:48px}
+.beam{filter:drop-shadow(0 0 4px #12c7a2)}
+@media(prefers-reduced-motion:no-preference){.beam{animation:read-page 1.7s ease-in-out infinite alternate}}
+@keyframes read-page{from{transform:translateY(-32px)}to{transform:translateY(32px)}}

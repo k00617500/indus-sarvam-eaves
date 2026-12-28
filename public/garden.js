@@ -86,11 +86,19 @@ let active=''
 function display(){
 const path=location.pathname.replace(/^\/eaves\/?/,'').replace(/\/$/,'').split('/').pop()
 const stage=path==='onboarding'?Math.max(0,Math.min(14,Number(new URLSearchParams(location.search).get('step'))||0)):0
-const slug=path+'-'+stage
+const language=document.documentElement.dataset.learning||''
+const seed=Array.from(language).reduce((h,c)=>(h*31+c.charCodeAt(0))%65521,0)
+const slug=path+'-'+stage+'-'+language
 if(active===slug)return
 active=slug
 const n=Math.max(0,routes.indexOf(path))
-const order=path==='audiobook'?[12,11,12]:path==='learn'?[2,11,3]:path==='convert'?[11,12,7]:patterns[n],color=(n*23+stage*33)%360
+const original=path==='audiobook'?[12,11,12]:path==='learn'?[2,11,3]:path==='convert'?[11,12,7]:patterns[n],color=(language?seed+n*4+stage*12:n*23+stage*33)%360
+const order=language ? [13,original[(n+seed)%3],14] : original
+const petals=5+seed%9
+const fan=Array.from({length:petals},(_,i)=>'<g transform="rotate('+360*i/petals+')"><path d="M0 0Q-62 -90 0 -123Q52 -83 0 0" fill="url(#evberry)" stroke="url(#evplume)" stroke-width="3"/><path d="M0 -14Q-23 -75 0 -105Q26 -72 0 -14" fill="url(#evplume)"/><circle cy="-91" r="4" fill="#fffad2"/></g>').join('')
+motifs[13]='<g class="spin">'+fan+'</g><g class="breathe"><circle r="36" fill="url(#evsun)"/><circle r="20" fill="url(#evnight)"/></g>'
+const emblem={zh:'灯',ja:'桜',es:'ñ',ko:'한',fr:'œ',en:'Aa',ar:'ع',de:'ß',ru:'Я',pt:'ã',ta:'அ',bn:'অ',hi:'अ',te:'అ',gu:'અ',kn:'ಅ',ml:'അ',mr:'म',pa:'ਅ',ur:'ا',as:'অ',od:'ଅ',th:'ก',yue:'粵',el:'Ω',he:'א',vi:'ươ',tr:'Ğ'}[language.split('-')[0]] || language.split('-')[0].toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)
+motifs[14]='<g class="breathe"><circle r="111" fill="url(#evplume)"/><circle r="96" fill="url(#evnight)"/><circle r="77" fill="#120e22" stroke="#fff2bd" stroke-width="3"/><text x="0" y="4" fill="#fff6ce" font-family="Urbanist_500Medium" font-size="'+(emblem.length>1?58:90)+'" text-anchor="middle" dominant-baseline="central">'+emblem+'</text></g>'
 const previous=[...document.querySelectorAll('.edge:not([data-exit])')]
 previous.forEach(el=>{el.dataset.exit='1';el.style.pointerEvents='none'})
 for(const right of [false,true]){
@@ -98,16 +106,16 @@ for(const right of [false,true]){
  rail.dataset.theme=slug;rail.className='edge '+(right?'east':'west')
  rail.setAttribute('aria-hidden','true')
  rail.style.setProperty('--hue',color+'deg')
- const vine=n%3===0?twine:n%3===1?'<path d="M100 0V1640" stroke="url(#evgreen)" stroke-width="4"/>'+Array.from({length:29},(_,i)=>'<g transform="translate(100 '+(25+i*57)+')"><circle r="'+(i%2?6:13)+'" fill="url(#evberry)"/>'+ (i%3===0?'<g transform="translate(42 0)">'+star+'</g>':'')+'</g>').join(''):'<path fill="none" stroke="url(#evleaf)" stroke-width="6" d="M100 -20'+('q142 88 0 164t0 164').repeat(6)+'"/><g transform="translate(202 0) scale(-1 1)">'+twine+'</g>'
+ const vine=(n+seed)%3===0?twine:(n+seed)%3===1?'<path d="M100 0V1640" stroke="url(#evgreen)" stroke-width="4"/>'+Array.from({length:29},(_,i)=>'<g transform="translate(100 '+(25+i*57)+')"><circle r="'+(i%2?6:13)+'" fill="url(#evberry)"/>'+ (i%3===0?'<g transform="translate(42 0)">'+star+'</g>':'')+'</g>').join(''):'<path fill="none" stroke="url(#evleaf)" stroke-width="6" d="M100 -20'+('q142 88 0 164t0 164').repeat(6)+'"/><g transform="translate(202 0) scale(-1 1)">'+twine+'</g>'
  rail.innerHTML='<svg class="eaves-garden vine" viewBox="0 0 202 1640" preserveAspectRatio="none">'+'<g '+(right?'transform="translate(201 0) scale(-1 1)"':'')+'>'+vine+'</g></svg>'
  ;(right?order.slice().reverse():order).forEach((k,i)=>{
- const j=stage?(k+stage)%motifs.length:k
+ const j=stage&&!language?(k+stage)%motifs.length:k
  const box=document.createElement('div')
  box.className='jewel'
  box.style.top=[21,51,81][i]+'%'
  box.style.setProperty('--delay',(-i*1.8-n*.1)+'s')
  const view=j===10?'-131 -164 262 330':j===9?'-116 -175 232 280':'-138 -138 276 276'
- box.innerHTML='<svg class="eaves-garden" viewBox="'+view+'"><g '+(right?'transform="scale(-1 1)"':'')+'>'+motifs[j]+'</g></svg>'
+ box.innerHTML='<svg class="eaves-garden" viewBox="'+view+'"><g '+(right&&j!==14?'transform="scale(-1 1)"':'')+'>'+motifs[j]+'</g></svg>'
  rail.appendChild(box)
  })
  document.body.appendChild(rail)
@@ -116,6 +124,7 @@ for(const right of [false,true]){
 display()
 new MutationObserver(display).observe(document.getElementById('root'),{childList:true,subtree:true})
 addEventListener('popstate',display)
+document.addEventListener('eaves-language',display)
 
 function touch(e){
  if(quiet.matches)return

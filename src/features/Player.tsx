@@ -61,7 +61,7 @@ export function Player({ track, bar }: { track: Track; bar?: boolean }) {
 export function PlayerBar() {
   const c = useTheme()
   const now = usePlayer()
-  if (!now.track || isShown(now.track.id)) return null
+  if (!now.track || now.track.id.startsWith("episode|") || isShown(now.track.id)) return null
   // Frosted: what is behind it stays visible, softened.
   const glass = Platform.OS === 'web' ? { backdropFilter: 'blur(22px) saturate(1.6)', WebkitBackdropFilter: 'blur(22px) saturate(1.6)', boxShadow: '0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14)' } : {}
   return <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}>

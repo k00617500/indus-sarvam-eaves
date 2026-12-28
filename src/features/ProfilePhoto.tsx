@@ -26,7 +26,7 @@ export function ProfilePhoto({ big = 230 }: { big?: number }) {
   const here = ANIMALS.filter(a => a.region === region), now = animalOf(animal) ?? here[0]!
   // Nobody starts with a blank face. The first animal of the region is theirs until they choose.
   useEffect(() => { if (!animal && !avatar) set({ animal: here[0]!.id }) }, [])
-  const speak = (a = now) => { callOf(a); setCall(n => n + 1) }
+  const speak = (a = now) => { if(app.data.sound)callOf(a); setCall(n => n + 1) }
   /** The picked photo, waiting to be moved and cropped. */
   const [picked, setPicked] = useState<{ uri: string; width: number; height: number }>()
   async function choose() {
@@ -55,7 +55,7 @@ export function ProfilePhoto({ big = 230 }: { big?: number }) {
       {avatar ? <Image source={{ uri: avatar }} accessibilityLabel="Your photo" style={{ width: big * .8, height: big * .8, borderRadius: big * .4, margin: big * .1 }} /> : <Creature id={now.id} size={big} call={call} onPress={() => speak()} />}
       <View accessibilityLiveRegion="polite" style={{ alignItems: 'center' }}><T kind="heading">{avatar ? 'Your photo' : now.name}</T><T kind="small" center>{avatar ? 'It stays on this device.' : now.fact}</T></View>
       <Row style={{ justifyContent: 'center' }}>
-        {!avatar && <Button icon="volume-2" label="Hear its call" onPress={() => speak()} />}
+        {!avatar && <Button icon="volume-2" label={app.data.sound?"Hear its call":"Enable animal sounds"} onPress={() => {if(!app.data.sound){app.update(()=>({sound:true}));callOf(now)}else speak()}} />}
         <Drop label={avatar ? 'Change photo' : 'Use my photo'} pick={()=>void choose()} photo={setPicked} warn={setError} compact />
         {avatar && <Button label="Use an animal" onPress={() => set({ avatar: undefined })} />}
       </Row>

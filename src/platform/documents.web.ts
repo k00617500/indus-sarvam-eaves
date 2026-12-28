@@ -63,20 +63,28 @@ export async function parsePages(file: File, signal: AbortSignal, progress: (v: 
   const text = await readText(file)
   if (text !== null) return [text]
   const pages: string[] = []
+  const batch:string[]=[]
+  async function flush(){
+    const results=await Promise.all(batch.splice(0).map(input=>convert({mode:'Parse',input},signal)))
+    for(const response of results){
+      pages.push(response.text)
+      layout.push(response.blocks?.length ? response.blocks : [{text:response.text}])
+    }
+  }
   for await (const canvas of render(file)) {
     signal.throwIfAborted()
-    progress('Reading page ' + (pages.length + 1) + '…')
+    progress('Reading page ' + (pages.length + batch.length + 1) + '…')
     let input = ''
     for (const quality of [.9,.76,.58,.4,.25]) {
       input = canvas.toDataURL('image/jpeg',quality)
       if (input.length < 1890000) break
     }
     if (input.length >= 1890000) throw Error('This page is too dense. Try a smaller scan.')
-    const response=await convert({ mode: 'Parse', input }, signal)
-    pages.push(response.text)
-    layout.push(response.blocks?.length ? response.blocks : [{text:response.text}])
     canvas.width = 0
+    batch.push(input)
+    if(batch.length===2) await flush()
   }
+  if(batch.length) await flush()
   return pages
 }
 

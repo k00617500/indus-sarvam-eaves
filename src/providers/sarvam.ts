@@ -84,7 +84,16 @@ export const assist = (input: string) => post<Assisted>('/assist', { input: inpu
 /** Translations the model itself was not sure of, so the page can call them a first draft. */
 const rough = new Set<string>()
 export const isRough = (text: string) => rough.has(text)
-export const translate = (input: string, from: string, to: string) => {
+const pendingTranslations = new Map<string,Promise<string>>()
+export const translate = (input:string, from:string, to:string) => {
+  const key=JSON.stringify([input,from,to])
+  const pending=pendingTranslations.get(key)
+  if(pending)return pending
+  const task=requestTranslation(input,from,to).finally(()=>pendingTranslations.delete(key))
+  pendingTranslations.set(key,task)
+  return task
+}
+const requestTranslation = (input: string, from: string, to: string) => {
   const data = { input: input.slice(0,1000), from, to }
   const direct = (from === 'auto' || from === 'en-IN' || canTranslate(from)) && (to === 'en-IN' || canTranslate(to))
   const reply = direct ? post<{translated_text:string}>('/translate', data).then(o => o.translated_text) : post<{translation:string; sure?:number}>('/world', data).then(o => { if ((o.sure ?? 0) < .6) rough.add(o.translation); return o.translation })
@@ -118,4 +127,4 @@ export const examples = (to: string, level: number, topic: string, signal?: Abor
   post<{ lines: { native: string; roman: string; meaning: string }[] }>('/examples', { to, level, topic, from }, signal)
 
 export const episode = (to:string,from:string,level:string,topic:string,signal:AbortSignal) =>
-  post<{turns:string[]}>('/episode',{to,from,level,topic},signal)
+  post<{turns:string[];languages:string[]}>('/episode',{to,from,level,topic},signal)

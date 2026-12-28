@@ -1,3 +1,5 @@
+import { castFor, localTitle, hostVoice } from '../content/cast'
+import { Flag } from '../design/Flag'
 import { memo, useEffect, useRef, useState } from 'react'
 import { episodes, homeCode, summaries, firstHello } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
@@ -7,10 +9,10 @@ import { episode } from '../providers/sarvam'
 import { player, usePlayer, useShown, playTrack } from './tracks'
 import { speechOf } from './useSay'
 
-const scripts = new Map<string,string[]>()
+const scripts = new Map<string,{turns:string[];languages:string[]}>()
 const clock = (seconds:number) => Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
 const Cover=memo(function Cover({i}:{i:number}) {
-  return <span aria-hidden className="sleeve" style={{filter:'hue-rotate('+i*49+'deg)'}}>
+  return <span aria-hidden className="sleeve" style={{'--art-hue':i*49+'deg',filter:'hue-rotate('+i*49+'deg)'} as React.CSSProperties}>
     {Array.from({length:12},(_,j)=><i key={j} style={{transform:'rotate('+j*30+'deg) translateY(-'+(14+i%5*3)+'%) rotate('+i*17+'deg)'}}/>)}
   </span>
 })
@@ -18,6 +20,7 @@ const Cover=memo(function Cover({i}:{i:number}) {
 export function Playbooks(){
   const app=useApp(), now=usePlayer()
   const home=homeCode(app.data.profile.native,app.lang)
+  const [first,second,city]=castFor(app.lang)
   const level=curriculum(app.data,app.lang).level
   const band=['A1','A2','B1','B2','C1'][Math.floor((level-1)/10)]!
   const [index,select]=useState(0), [query,search]=useState('')
@@ -27,21 +30,40 @@ export function Playbooks(){
   const request=useRef<AbortController|null>(null), id=useRef('')
   const list=useRef<HTMLDivElement>(null), panel=useRef<HTMLElement>(null)
   const topic=episodes[index]!, key=[home,app.lang,band,topic].join('|')
-  const lines=scripts.get(key) ?? []
+  const script=scripts.get(key)
+  const lines=script?.turns ?? []
+  const nextTrack=useRef<ReturnType<typeof speechOf>|null>(null)
   const [durations,measure]=useState<number[]>([])
   const own=now.track?.id===id.current, playing=own && now.state==='playing'
   const loading=busy || (own && !!buffering) || (own && now.state==='loading')
   useShown(id.current)
   function stop(){
     request.current?.abort()
+    nextTrack.current=null
     if(id.current)player.stop(id.current)
     id.current=''
   }
-  useEffect(()=>stop,[])
+  useEffect(()=>{
+    move(0);measure([]);wait(false);buffer('');warn('')
+    return stop
+  },[key])
+  function makeTrack(i:number,text:string){
+    const lang=scripts.get(key)?.languages[i]??home
+    const track=speechOf(text,lang,true,hostVoice(app.lang,i),app.lang==='en')
+    return {...track,id:'episode|'+key+'|'+i+'|'+track.id}
+  }
+  useEffect(()=>{
+    if(!playing || !lines[at+1])return
+    const track=makeTrack(at+1,lines[at+1]!)
+    if(nextTrack.current?.id===track.id)return
+    const ready=track.load().catch(()=>null)
+    nextTrack.current={...track,load:async()=>await ready??track.load()}
+  },[playing,at,key])
   function play(i:number, turns=lines, offset=0){
     if(!turns[i])return
-    const track=speechOf(turns[i],home,true,i%2?'kabir':'priya')
-    track.id=key+'|'+i+'|'+track.id
+    const fresh=makeTrack(i,turns[i])
+    const track=nextTrack.current?.id===fresh.id?nextTrack.current:fresh
+    nextTrack.current=null
     if(now.loop)player.loop()
     id.current=track.id
     buffer(track.id);move(i)
@@ -69,12 +91,12 @@ export function Playbooks(){
     const job=new AbortController()
     request.current=job;wait(true);warn('')
     try{
-      const {turns}=await episode(app.lang,home,band,topic,job.signal)
-      if(!job.signal.aborted){scripts.set(key,turns);play(0,turns)}
+      const result=await episode(app.lang,home,band,topic,job.signal)
+      if(!job.signal.aborted){scripts.set(key,result);play(0,result.turns)}
     }catch(e){
       if(job.signal.aborted)return
       if(index===0 && home.startsWith('hi') && app.lang==='en'){
-        scripts.set(key,firstHello)
+        scripts.set(key,{turns:firstHello,languages:firstHello.map(line=>/[\u0900-\u097f]/.test(line)?home:app.lang)})
         play(0,firstHello)
       }else warn((e instanceof Error?e.message:'Episode unavailable.')+' Press play to retry.')
     }
@@ -84,11 +106,11 @@ export function Playbooks(){
     if(i!==index){
       stop();wait(false);select(i);move(0);measure([]);warn('');show('Transcript')
     }
-    panel.current?.scrollIntoView({block:'nearest'})
+    if(panel.current && panel.current.getBoundingClientRect().top<150)panel.current.scrollIntoView({block:'start'})
     panel.current?.focus({preventScroll:true})
   }
   // Unplayed turns have no audio metadata until synthesized.
-  const lengths=lines.map((line,i)=>durations[i] || Math.max(2,line.length/13))
+  const lengths=lines.map((line,i)=>durations[i] || Math.max(2,line.length/(script?.languages[i]==='zh'?4:13)))
   const sum=(n:number)=>lengths.slice(0,n).reduce((a,b)=>a+b,0)
   const elapsed=sum(at)+(own?now.time:0), total=sum(lines.length)
   function seek(t:number){
@@ -97,8 +119,8 @@ export function Playbooks(){
     if(i===at && own && now.timed && now.state!=='ended')player.seek(t)
     else play(i,lines,t)
   }
-  const matches=episodes.map((title,i)=>({title,i})).filter(({title,i})=>(title+' '+summaries[i]).toLowerCase().includes(query.trim().toLowerCase()))
-  return <div className="pod">
+  const matches=episodes.map((title,i)=>({title:localTitle(title,app.lang),i})).filter(({title,i})=>(title+' '+summaries[i]).toLowerCase().includes(query.trim().toLowerCase()))
+  return <div className="pod" data-playing={playing} style={{'--locale-hue':(city.charCodeAt(0)*31+city.charCodeAt(1))%360+'deg'} as React.CSSProperties}>
     <div className="podGrid">
       <section ref={panel} tabIndex={-1} data-started={!!lines.length} aria-label="Episode player" className="deck">
         <header key={index}>
@@ -107,8 +129,8 @@ export function Playbooks(){
             <Cover i={index}/>
           </div>
           <small>EPISODE {String(index+1).padStart(2,'0')} · {band}</small>
-          <h2>{topic}</h2>
-          <div>Priya &amp; Kabir · AI hosts</div>
+          <h2>{localTitle(topic,app.lang)}</h2>
+          <div>{first} &amp; {second} · {city}</div>
         </header>
         <div className="transport">
           <button aria-label="Playback speed" onClick={()=>player.rate(now.rate >= 2 ? .75 : now.rate+.25)}>{now.rate}×</button>
@@ -123,21 +145,21 @@ export function Playbooks(){
         {(error||own&&now.error)?<p role="alert">{error||now.error}</p>:null}
         {!lines.length?<p>{summaries[index]} Press play to generate the conversation and transcript.</p>:<>
           <div className="timeline">{clock(elapsed)}<input aria-label="Episode position (estimated)" type="range" max={total} step=".1" disabled={loading} value={elapsed} onChange={e=>seek(+e.target.value)}/>≈{clock(total)}</div>
-          <small>{own?now.note:''} · Turn {at+1} of {lines.length}</small>
+          <small>{at%2?second:first} · {LANGUAGES[script?.languages[at] as Lang]} · AI voice · Turn {at+1} of {lines.length}</small>
           <nav>{['Summary','Transcript','Chapters'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</nav>
           {view==='Summary'?<p>{summaries[index]}</p>:view==='Chapters'?<div className="script">{lines.map((line,i)=>i%4===0?<button key={i} onClick={()=>play(i)}><small>PART {1+i/4} · ≈{clock(sum(i))}</small>{line.split(/[.!?。？！]/)[0]?.slice(0,100)}</button>:null)}</div>:
-          <div ref={list} className="script">{lines.map((line,i)=><button key={i} aria-current={at===i} onClick={()=>play(i)}><small>{i%2?'Kabir':'Priya'} · ≈{clock(sum(i))}</small><span dir="auto">{line}</span></button>)}</div>}
+          <div ref={list} className="script">{lines.map((line,i)=><button key={i} aria-current={at===i} onClick={()=>play(i)}><small>{i%2?second:first} · ≈{clock(sum(i))}</small><span lang={script?.languages[i]} dir="auto">{line}</span></button>)}</div>}
         </>}
       </section>
       <section className="catalog">
-        <small>{LANGUAGES[home as Lang]} → {LANGUAGES[app.lang]}</small>
+        <small><Flag code={home}/> {LANGUAGES[home as Lang]} → <Flag code={app.lang}/> {LANGUAGES[app.lang]}</small>
         <h2>Episode library</h2>
         <input type="search" aria-label="Search episodes" placeholder={'Search '+episodes.length+' episodes'} value={query} onChange={e=>search(e.target.value)}/>
         <div className="records">
           {!matches.length && <p>No episodes match your search.</p>}
           {matches.map(({title,i})=><button key={title} aria-pressed={index===i} onClick={()=>choose(i)}>
             <Cover i={i}/><span><b>{title}</b><small>{summaries[i]}</small></span>
-            {index===i && playing?<span className="bars" aria-label="Playing"><i/><i/><i/></span>:<small>≈7m</small>}
+            {index===i && playing?<span className="bars" aria-label="Playing"><i/><i/><i/></span>:<small>{String(i+1).padStart(2,"0")}</small>}
           </button>)}
         </div>
       </section>

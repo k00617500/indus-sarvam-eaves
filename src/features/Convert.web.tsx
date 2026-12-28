@@ -1,3 +1,4 @@
+import { View } from 'react-native'
 import { Drop } from './Drop'
 import { Camera, liveCamera } from './Camera'
 import { useEffect, useRef, useState } from 'react'
@@ -10,10 +11,16 @@ import { useApp } from '../state'
 import { SarvamBrand } from './BuiltWith'
 import { output, parsePages } from '../platform/documents.web'
 
-const picker={width:'100%',fontSize:16,color:'white',background:'#303136',padding:14,borderRadius:14,border:'1px solid #58585f'}
+// Store exports in memory only. Nothing is uploaded or persisted by the history list.
+let recentFiles:{name:string;blob:Blob;at:number}[]=[]
+function extensionIcon(ext:string){
+  return ext==='pdf'?'file-text':ext==='png'?'image':ext==='jpg'?'camera':ext==='html'||ext==='json'?'code':ext==='zip'?'archive':'file'
+}
+const picker={fontFamily:'Urbanist_500Medium',width:'100%',fontSize:16,color:'white',background:'#303136',padding:14,borderRadius:14,border:'1px solid #58585f'}
 const modes = ['Parse', 'Extract', 'Split', 'Classify', 'Translate'] as const
 const formats = ['pdf', 'png', 'jpg', 'html', 'docx']
 export function Convert() {
+  const [recent,remember]=useState(recentFiles)
   const { lang } = useApp()
   const [file, choose] = useState<File>()
   const [mode, setMode] = useState<typeof modes[number]>('Parse')
@@ -80,6 +87,9 @@ export function Convert() {
         signal.throwIfAborted()
         const a = document.createElement('a')
         a.href = URL.createObjectURL(b); a.download = b.type === 'application/zip' ? filename.replace(/\.[^.]+$/, '') + '.zip' : filename
+        let bytes=0
+        recentFiles=[{name:a.download,blob:b,at:Date.now()},...recentFiles].slice(0,6).filter(item=>(bytes+=item.blob.size)<=64000000)
+        remember(recentFiles)
         a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000)
         return
       }
@@ -149,7 +159,7 @@ export function Convert() {
         <T kind="heading">Save as</T>
         {!split && <>
           <Field label="File extension" value={filename} onChangeText={rename} />
-          <Row>{[...formats,...(structured && result ? ['json'] : [])].map(ext=><Button key={ext} label={'.'+ext} selected={filename.endsWith('.'+ext)} onPress={()=>rename((filename.replace(/\.[^.]+$/,'')||'eaves')+'.'+ext)} />)}</Row>
+          <Row>{[...formats,...(structured && result ? ['json'] : [])].map(ext=><Button key={ext} icon={extensionIcon(ext)} label={'.'+ext} selected={filename.endsWith('.'+ext)} onPress={()=>rename((filename.replace(/\.[^.]+$/,'')||'eaves')+'.'+ext)} />)}</Row>
         </>}
         <Button label={split?'Download PDFs as ZIP':'Download'} icon="download" kind="primary" onPress={()=>void run(true)} />
       </Card>}
@@ -166,9 +176,9 @@ export function Convert() {
         {structured && <Field editable={!busy} label={mode==='Extract'?'Fields':'Categories'} placeholder={mode==='Extract'?'Invoice number, total':'Invoice, receipt, letter'} maxLength={300} value={fields} onChangeText={v=>{clear();setFields(v)}} />}
 
         {mode!=='Translate' && <Button label={mode} kind="primary" onPress={()=>void run()} />}
-        {!!result && <pre style={{color:'white',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:320,overflow:'auto'}}>{result}</pre>}
+        {!!result && <pre style={{fontFamily:'Urbanist_500Medium',color:'inherit',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:320,overflow:'auto'}}>{result}</pre>}
       </Card>}
-      {mode==='Translate' && !!result && !tools && <Card><T kind="heading">Translation</T><pre style={{color:'white',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto'}}>{result}</pre></Card>}
+      {mode==='Translate' && !!result && !tools && <Card><T kind="heading">Translation</T><pre style={{fontFamily:'Urbanist_500Medium',color:'inherit',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto'}}>{result}</pre></Card>}
       </>}>
         <Card>
           <DocumentPreview file={file} pages={cached.current} />
@@ -177,6 +187,20 @@ export function Convert() {
       </Columns>
     </>}
     <Note bad text={error} />
+    {!busy && <Card>
+      <Row style={{justifyContent:'space-between'}}><T kind="heading">Recent conversions</T>
+        {!!recent.length && <Button label="Clear list" kind="plain" icon="trash-2" onPress={()=>{recentFiles=[];remember([])}}/>}
+      </Row>
+      <T kind="small">{recent.length?'Download a copy again. This list clears when you reload.':'Your last six downloads appear here during this session.'}</T>
+      {recent.map((item,i)=><Row key={item.at+'-'+i}>
+        <View style={{flex:1,minWidth:100}}><T lines={1}>{item.name}</T><T kind="small">{new Date(item.at).toLocaleTimeString()} · {Math.ceil(item.blob.size/1024)} KB</T></View>
+        <Button label="Save again" icon={extensionIcon(item.name.split('.').pop()||'')} onPress={()=>{
+          const a=document.createElement('a')
+          a.href=URL.createObjectURL(item.blob);a.download=item.name;a.click()
+          setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+        }}/>
+      </Row>)}
+    </Card>}
     <SarvamBrand />
   </>
 }

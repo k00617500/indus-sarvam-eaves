@@ -1,3 +1,4 @@
+import { LANGUAGES as flagLanguages } from '../core/places'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { PURPOSES, type Profile } from '../core/data'
@@ -40,7 +41,7 @@ export function LanguageFields() {
     <Button icon="chevron-down" label={selected.join(', ') || 'Select languages you speak'} onPress={() => {setQ('');setLimit(limit ? 0 : 6)}} />
     {limit > 0 && <View style={{gap:8}}>
     <Field label="Search languages you know" value={q} onChangeText={setQ} placeholder="Search by name or script" />
-    <Row>{shown.map(k => <Button key={k} label={k} selected={selected.includes(k)} icon={selected.includes(k) ? 'check' : undefined} onPress={() => { choose(k); setQ('') }} />)}</Row>
+    <Row>{shown.map(k => <Button flag={Object.keys(flagLanguages).find(code=>flagLanguages[code as keyof typeof flagLanguages]===k)} key={k} label={k} selected={selected.includes(k)} icon={selected.includes(k) ? 'check' : undefined} onPress={() => { choose(k); setQ('') }} />)}</Row>
     <Row>
       {known.length > shown.length && <Button kind="plain" icon="plus" label={limit || needle ? 'Show more' : 'Browse languages'} onPress={() => setLimit(Math.max(6, shown.length + 6))} />}
       {limit > 0 && <Button kind="plain" label="Close list" onPress={() => setLimit(0)} />}

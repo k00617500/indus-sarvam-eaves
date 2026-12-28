@@ -29,14 +29,14 @@ export function Daily({ start, onStart, onEnd, onShare, sharing, note }: { start
     app.update(d => { const was = d.days[day]; if (was?.best !== undefined) return {}; const days = earn(d.days, day, r.score); return { days: { ...days, [day]: { ...days[day]!, best: r.score } } } })
   }} /></Stage>
   if (end) return <Stage onClose={() => { setEnd(undefined); onEnd() }}><Card style={{ alignItems: 'center', gap: 14, paddingVertical: 28 }}>
-    <Creature id={animal} size={180} call={call} onPress={() => setCall(call + 1)} />
+    <Creature id={animal} size={180} call={call} />
     <T kind="title" center>{end.right === end.total ? 'Perfect day' : end.right * 2 >= end.total ? 'Well played' : 'Good try'}</T>
     <T center>{end.right} of {end.total} right · {best === end.score ? `${end.score} points for this week` : 'your first try of the day is the one that counts'}</T>
     <Row style={{ justifyContent: 'center' }}><Button kind="primary" icon="award" label={sharing ? 'Sending…' : 'Enter the tournament'} disabled={sharing} onPress={onShare} /><Button label="Done" onPress={() => { setEnd(undefined); onEnd() }} /></Row>
     <Note text={note === stale ? '' : note ?? ''} />
   </Card></Stage>
   return <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderColor: best === undefined ? c.action : c.rim }}>
-    <Creature id={animal} size={112} call={call} onPress={() => setCall(call + 1)} />
+    <Creature id={animal} size={112} call={call} />
     <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
       <T kind="small">{NAMES[7 - daysLeft(day)]} · {LANGUAGES[app.lang]}</T><T kind="heading">{best === undefined ? 'Daily challenge' : `${best} points today`}</T>
       <T kind="small">{quiz.length ? best === undefined ? `${quiz.length} questions${PACKS[app.lang] ? ', the same for everyone' : ''}. They get harder until Sunday.` : 'A new one opens at midnight.' : `Open one ${LANGUAGES[app.lang]} lesson first, then play.`}</T>

@@ -1,3 +1,5 @@
+import { callOf } from '../platform/calls'
+import { useApp } from '../state'
 import { useEffect, useRef, useState } from 'react'
 import { animalOf } from '../core/animals'
 import { useReducedMotion } from '../motion/useReducedMotion'
@@ -62,6 +64,8 @@ export function Portrait({ id, size }: { id: string; size: number }) {
 export function Creature({ id, size, call = 0, onPress }: { id: string; size: number; call?: number; onPress?: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const reduced = useReducedMotion()
+  const app=useApp()
+  onPress ??= ()=>{if(app?.data.sound && animalOf(id))callOf(animalOf(id)!)}
   const now = useRef({ id, call, onPress }); now.current = { id, call, onPress }
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -96,7 +100,7 @@ export function Creature({ id, size, call = 0, onPress }: { id: string; size: nu
     }).catch(() => { if (!gone) setFailed(true) })
     return () => { gone = true; end() }
   }, [size, reduced])
-  return failed ? <Portrait id={id} size={size} /> : <canvas key={`${size}${reduced}`} ref={ref} role="img" aria-label={`${animalOf(id)?.name}. Drag to turn it.`} style={{ width: size, height: size, display: 'block', touchAction: 'pan-y', cursor: 'grab' }} />
+  return failed ? <button type="button" aria-label="Play animal call" style={{background:"transparent",border:0,padding:0}} onClick={onPress}><Portrait id={id} size={size} /></button> : <canvas key={`${size}${reduced}`} ref={ref} role="img" aria-label={`${animalOf(id)?.name}. Drag to turn it.`} style={{ width: size, height: size, display: 'block', touchAction: 'pan-y', cursor: 'grab' }} />
 }
 
 /** The same still picture as an address, for places that draw their own images, such as the map. */

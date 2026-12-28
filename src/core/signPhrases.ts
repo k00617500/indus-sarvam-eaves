@@ -17,6 +17,8 @@ const THUMBS = {
 interface Form { thumb: keyof typeof THUMBS; fingers: readonly [Bend, Bend, Bend, Bend]; wide?: number }
 const all = (b: Bend): Form['fingers'] => [b, b, b, b]
 export const FORMS = {
+  pair: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST], wide: 1 },
+  four: { thumb: 'across', fingers: all(OPEN), wide: 1 },
   flat: { thumb: 'side', fingers: all(OPEN) }, five: { thumb: 'out', fingers: all(OPEN), wide: 1 }, claw: { thumb: 'out', fingers: all(HALF), wide: 1 },
   bent: { thumb: 'side', fingers: all(BENT) }, fist: { thumb: 'across', fingers: all(FIST) }, a: { thumb: 'beside', fingers: all(FIST) }, flick: { thumb: 'touch', fingers: [REACH, FIST, FIST, FIST] }, thumb: { thumb: 'up', fingers: all(FIST) }, t: { thumb: 'tuck', fingers: all(FIST) },
   e: { thumb: 'across', fingers: all([30, 100]) }, pinch: { thumb: 'meet', fingers: all(REACH) }, c: { thumb: 'out', fingers: all([22, 45]) },

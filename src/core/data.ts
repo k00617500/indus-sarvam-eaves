@@ -46,7 +46,7 @@ export interface Data {
   version: 2
   onboarded: boolean
   profile: Profile
-  theme: 'dark'
+  theme: 'dark'|'light'|'system'
   /** Short tones for answers and recording. */
   sound: boolean
   heard: Hearing[]
@@ -132,7 +132,7 @@ export function parseData(json: string | null): Data | null {
   const num = (x: unknown, min: number, max: number) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
   const pick = <V,>(o: unknown, ok: (v: unknown) => boolean) => Object.fromEntries(Object.entries(isObject(o) ? o : {}).filter(([, v]) => ok(v))) as Record<string, V>
   return {
-    ...d, profile, theme: 'dark',
+    ...d, profile, theme: d.theme==='light'||d.theme==='system'?d.theme:'dark',
     book: pick<Said>(d.book, v => texts(v, ['native', 'roman'])),
     skills: pick<Skill>(d.skills, v => isObject(v) && num(v.p, 0, 1) && num(v.tries, 0, 1e9) && num(v.last, 0, 1e15)),
     scenes: pick(Object.fromEntries(Object.entries(d.scenes).map(([k, v]) => [k, pick(v, b => isObject(b) && num(b.a, 1, 1e6) && num(b.b, 1, 1e6))])), isObject),

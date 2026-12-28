@@ -40,7 +40,7 @@ export function Recorder({ clip, onClip, busy, status, limit, note, small, asIs 
       {rec.recording && <T kind="label" style={{ fontVariant: ['tabular-nums'] }}>{clock(rec.seconds)}</T>}
     </View>
     {rec.recording ? <Live levels={rec.levels} quiet={rec.paused} /> : clip ? <Player track={{ id, title: 'Your recording', seconds: clip.seconds, peaks: clip.peaks, load: async () => ({ sound: { uri: clip.uri } }) }} />
-      : <View style={{ height: small ? 40 : 88, justifyContent: 'center' }}><View style={{ height: 1, backgroundColor: c.rim }} /></View>}
+      : <View style={{ height: small ? 40 : 88, justifyContent: 'center' }}><View style={{flexDirection:'row',gap:4,alignItems:'center',justifyContent:'center'}}>{[5,9,16,10,24,13,7,17,29,12].map((v,i)=><View key={i} style={{width:4,height:v,borderRadius:3,backgroundColor:c.accent,opacity:.25+.07*i}}/>)}<Glyph name="mic" size={small?28:44} color={c.accent}/>{[12,29,17,7,13,24,10,16,9,5].map((v,i)=><View key={i} style={{width:4,height:v,borderRadius:3,backgroundColor:c.accent,opacity:.88-.07*i}}/>)}</View></View>}
     {rec.recording ? <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18 }}>
       <IconButton icon="trash-2" label="Discard this recording" onPress={rec.cancel} />
       <Pressable accessibilityRole="button" accessibilityLabel="Stop recording" onPress={rec.stop} style={{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: c.danger }}><View style={{ width: 28, height: 28, borderRadius: 6, backgroundColor: c.danger }} /></Pressable>

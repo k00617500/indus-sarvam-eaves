@@ -92,8 +92,11 @@ export default function Listen() {
       const mixed = new Set(split.map(s => s.code)).size > 1
       const own = heardBySarvam(code) && !mixed && !!heard.sarvam?.transcript && (told !== 'auto' || !heard.second || sameCode(heard.sarvam.code) === code)
       const native = (own ? heard.sarvam!.transcript : heard.second?.transcript || heard.sarvam!.transcript).trim()
-      const parts = mixed ? split : await pieces(native)
       let english = code === 'en' ? native : heard.second?.english?.trim() ?? ''
+      const translation = english || translate(native, sarvamCode(code), 'en-IN').catch(() => '')
+      const terms = isIndian(code) ? usefulTerms(native, code).catch(() => []) : undefined
+      const parts = mixed ? split : await pieces(native)
+      if (!fresh()) return
       const at = replaces?.at ?? Date.now(), sure = guesses.find(g => g.code === code)?.share ?? 0
       // An answer that an earlier correction turned around is only a suggestion until the person agrees.
       const known = told !== 'auto' || sure >= SURE && code === raw
@@ -102,7 +105,7 @@ export default function Listen() {
       setSettled(told !== 'auto')
       // English alone says little about a place, so it does not open the setup pages.
       if (code !== 'en') void findMe(false).then(fix => { if (!fresh()) return; const w = whereabouts({ fix: fix ?? undefined, heard: code }); setFound(w); if (w && known) setTimeout(() => { if (fresh()) setSetup(true) }, 2600) })
-      if (!english) { setBusy('Translating…'); english = await translate(native, sarvamCode(code), 'en-IN').catch(() => ''); if (!fresh()) return; show(english) }
+      if (!english) { setBusy('Translating…'); english = await translation; if (!fresh()) return; show(english) }
       const row: Translation = { lang: code, source: english, native, roman: '', at, seconds: sound.seconds, peaks: sound.peaks.map(p => Math.round(p * 100) / 100) }
       app.update(d => {
         const list = [row, ...d.history.filter(h => h.at !== at)], extra = list.filter(h => !h.archived).slice(KEEP)
@@ -112,7 +115,7 @@ export default function Listen() {
       void sound.base64().then(b => saveItem(clipKey(at), b)).catch(() => fresh() && setError('The words are saved, but this device had no room for the sound.'))
       if (told === 'auto') app.heardClip({ language: code, probability: sure }, native)
       if (known) learn(code)
-      if (isIndian(code)) { setBusy('Picking words worth learning…'); const found = await usefulTerms(native, code).catch(() => []); if (fresh()) setTerms(found) }
+      if (terms) { setBusy('Picking words worth learning…'); const found = await terms; if (fresh()) setTerms(found) }
     } catch (e) { if (fresh()) setError(errorText(e)) } finally { if (fresh()) setBusy('') }
   }
   const take = (next: Clip | null) => { turn.current++; job.current?.abort(); setClip(next); setResult(null); setTerms([]); setError(''); setBusy(''); setPicking(''); setFound(null); setSetup(false); if (next) void understand(next, hint) }

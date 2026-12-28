@@ -1,3 +1,4 @@
+import { Flag } from '../design/Flag'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useApp } from '../state'
@@ -33,15 +34,15 @@ export function LearnPicker({ compact = false }: { compact?: boolean }) {
   const list = query.trim() ? [...new Set([...featured(query), ...findLanguages(query).map(e => e.code)])].filter(l => l !== 'en-IN') : featured('')
   const shown = list.slice(0, query ? Math.max(limit, 6) : limit)
   return <View style={{ gap: 12 }}>
-    {compact && <Button icon="chevron-down" label={(target && nameOf(target)) || 'Choose languages to learn'} onPress={() => { setQuery(''); setLimit(limit ? 0 : 5) }} />}
+    {compact && <Button flag={target||undefined} icon="chevron-down" label={(target && nameOf(target)) || 'Choose languages to learn'} onPress={() => { setQuery(''); setLimit(limit ? 0 : 5) }} />}
     {(!compact || limit > 0) && <>
-      {!compact && targets.length > 0 && <Row>{targets.map(l => <Button key={l} icon="x" label={nameOf(l) ?? l} selected={target === l} onPress={() => select(l)} style={{ borderRadius: 22 }} />)}</Row>}
+      {!compact && targets.length > 0 && <Row>{targets.map(l => <Button flag={l} key={l} icon="x" label={nameOf(l) ?? l} selected={target === l} onPress={() => select(l)} style={{ borderRadius: 22 }} />)}</Row>}
       <SearchBar label="Find a language or region" value={query} onChange={q => { setQuery(q); setLimit(compact ? 5 : 4) }} placeholder="Any language or region" />
       {shown.map(l => {
         const [region, speakers] = (isLang(l) && directory[l]) || [], selected = compact ? target === l : targets.includes(l as never), name = nameOf(l) ?? l, own = isLang(l) ? NATIVE_NAMES[l] : name
         return <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={name} onPress={() => { select(l); setQuery(''); setLimit(compact ? 0 : 4) }}
           style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: selected ? c.tint : c.pane, paddingHorizontal: 18, paddingVertical: 12, minHeight: 64, borderRadius: 22 }}>
-          <View style={{ flex: 1, gap: 2 }}><T kind="strong">{name}{own !== name ? ` · ${own}` : ''}</T><T kind="small">{[region, speakers, isLang(l) && PACKS[l] ? 'works offline' : ''].filter(Boolean).join(' · ') || 'Lessons online'}</T></View>
+          <Flag code={l}/><View style={{ flex: 1, gap: 2 }}><T kind="strong">{name}{own !== name ? ` · ${own}` : ''}</T><T kind="small">{[region, speakers, isLang(l) && PACKS[l] ? 'works offline' : ''].filter(Boolean).join(' · ') || 'Lessons online'}</T></View>
           <Glyph name={selected ? 'check-circle' : 'circle'} size={20} color={selected ? c.accent : c.muted} />
         </Pressable>
       })}

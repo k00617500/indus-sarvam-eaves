@@ -1,3 +1,4 @@
+import { AppearanceContext } from './design/theme'
 import { InterfaceContext } from './design/locale'
 import { clearPin } from './platform/devicePin'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -149,5 +150,11 @@ const Ctx = createContext<Store | null>(null)
 export const useApp = () => useContext(Ctx)!
 export function Provider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const store = useStore()
-  return store ? <Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}</InterfaceContext.Provider></Ctx.Provider> : <>{fallback}</>
+  const target=store?.lang || ''
+  useEffect(()=>{
+    if(typeof document==='undefined')return
+    document.documentElement.dataset.learning=target
+    document.dispatchEvent(new Event('eaves-language'))
+  },[target])
+  return store ? <AppearanceContext.Provider value={store.data.theme}><Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}</InterfaceContext.Provider></Ctx.Provider></AppearanceContext.Provider> : <>{fallback}</>
 }

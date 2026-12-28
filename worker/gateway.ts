@@ -25,7 +25,7 @@ async function clipOf(request: Request) {
 }
 type Clip = NonNullable<Awaited<ReturnType<typeof clipOf>>>
 /** Sarvam writes English as en-IN. */
-const speaks = (lang: string) => lang === 'en-IN' || canVoice(lang)
+const speaks = (lang: string) => lang === 'en-IN' || (lang !== 'en' && canVoice(lang))
 const sarvamHears = (lang: string) => lang === 'unknown' || lang === 'en-IN' || canVoice(lang) || isExtra(lang)
 async function saaras(clip: Clip, key: string) {
   const heard = await Promise.all(clip.parts.map(async part => {

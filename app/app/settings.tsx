@@ -1,5 +1,5 @@
 import { Drop } from '../../src/features/Drop'
-import { AccountActions } from '../../src/features/ProfileMenu'
+import { AccountActions, Appearance } from '../../src/features/ProfileMenu'
 import { InterfacePicker } from '../../src/features/InterfacePicker'
 import { SarvamBrand } from '../../src/features/BuiltWith'
 import { useLock } from '../../src/features/DeviceLock'
@@ -80,7 +80,7 @@ export default function Settings() {
       </Card>
       </> : open === 'App' ? <>
       <Card style={{ flexGrow: 1 }}>
-        <T kind="heading">This device</T>
+        <T kind="heading">This device</T><Appearance/>
         <T kind="small">Offline: landing page, built-in phrases, practice and progress. Also offline: the country map, New to this place and the sign alphabet. Needs internet: listening, open translation and AI voices. Offline scanning works on web after the language files download.</T>
         <Row>
           <InstallButton />

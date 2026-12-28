@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { PanResponder, Platform, View } from 'react-native'
 import Svg, { Polyline } from 'react-native-svg'
 import { boundsOf, type Drawn } from '../core/handModel'
-import { formed, handAt, HAND, TRACE, type Sign } from '../core/signPhrases'
+import { formed, handAt, HAND, TRACE, type Sign, type FormName } from '../core/signPhrases'
 import { typicalHand, type Points } from '../core/signs'
 import { useTheme } from '../design/theme'
 import { Button, IconButton, Row } from '../design/ui'
@@ -66,7 +66,7 @@ const spin = (hands: Drawn[], angle: number, middle: number): Drawn[] => {
 }
 
 /** The moving demo with its buttons. It keeps its own clock, so the rest of the page is not drawn again for every step. */
-export function Demo({ sign, letter, width, height, mirror, tight }: { sign?: Sign; letter: string; width: number; height: number; mirror?: boolean; /** Small buttons, for a narrow panel. */ tight?: boolean }) {
+export function Demo({ sign, shape, letter, width, height, mirror, tight }: { sign?: Sign; shape?: FormName; letter: string; width: number; height: number; mirror?: boolean; /** Small buttons, for a narrow panel. */ tight?: boolean }) {
   const clock = useClock(sign ? sign.ms ?? 2400 : letter === 'J' || letter === 'Z' ? 4200 : 2800, sign?.id ?? letter)
   const [angle, setAngle] = useState(0), began = useRef(0), held = useRef(0); held.current = angle
   useEffect(() => setAngle(0), [sign?.id, letter])
@@ -78,7 +78,7 @@ export function Demo({ sign, letter, width, height, mirror, tight }: { sign?: Si
   })).current
   return <>
     <View {...pan.panHandlers} style={[{ height, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', alignItems: 'center' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', cursor: 'grab' } as object)]}>
-      {sign ? <SignFigure sign={sign} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={`Hands signing ${sign.en}. ${sign.how}`} /> : <LetterFigure letter={letter} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={`A hand forming the letter ${letter}`} />}
+      {sign ? <SignFigure sign={sign} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={`Hands signing ${sign.en}. ${sign.how}`} /> : <LetterFigure key={shape} shape={shape} letter={letter} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={shape?`Handshape ${letter}`:`A hand forming the letter ${letter}`} />}
     </View>
     <DemoControls clock={clock} tight={tight} />
   </>
@@ -117,10 +117,10 @@ function along(path: readonly (readonly [number, number])[], k: number) {
   return [a[0] + (b[0] - a[0]) * (at - i), a[1] + (b[1] - a[1]) * (at - i)] as const
 }
 /** One letter forming on a hand. J and Z are then drawn in the air with a trail. */
-function LetterFigure({ letter, t, width, height, mirror, angle, label }: { letter: string; t: number; width: number; height: number; mirror?: boolean; angle: number; label: string }) {
+function LetterFigure({ shape, letter, t, width, height, mirror, angle, label }: { shape?: FormName; letter: string; t: number; width: number; height: number; mirror?: boolean; angle: number; label: string }) {
   const c = useTheme()
   const drawn = letter === 'J' || letter === 'Z' ? letter : null
-  const goal = useMemo(() => typicalHand(drawn ? (drawn === 'J' ? 'I' : 'D') : letter)!, [letter])
+  const goal = useMemo(() => shape ? formed(shape) : typicalHand(drawn ? (drawn === 'J' ? 'I' : 'D') : letter)!, [letter,shape])
   const k = drawn ? ease((t - .52) / .46) : 0, flip = mirror ? -1 : 1, tip = drawn === 'J' ? 20 : 8
   // The path is as the signer sees it, so the other person sees it turned around.
   const path = drawn ? TRACE[drawn].map(([x, y]) => [-x, y] as const) : [], [mx, my] = drawn ? along(path, k) : [0, 0]
