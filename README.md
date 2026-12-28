@@ -154,6 +154,44 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 - 1,240 cities in 243 countries, each with a language heard there.
 - Maps shows dark CARTO streets or a pixel map, with picture pins, address search and saved places, and falls back to a country map stored in the app. Location is asked for once, then a radio wave marks where you are. The private journal stores photos, text and rounded pins. Community supports public threads, opt-in friend requests, messages, blocking and reporting. Scores are self-reported.
 
+## Algorithms, analytics and benchmarks
+
+Eaves links a real-world encounter to practice: speech or text can become a translation, a saved phrase and a later exercise. Its learning estimates and progress analytics run on the device. The **Algorithms** page explains the models interactively; **Progress** shows activity, recall and prediction metrics from the learner's own answers. These personal figures describe the answers recorded on that device, not a clinical assessment or an independently established learning outcome.
+
+| Question | Method in Eaves | What the learner sees |
+|---|---|---|
+| What language might this be? | An on-device character and word Naive Bayes model, combined with provider results and corrections when available | Candidate languages and confidence; per-language results and common mix-ups on the Algorithms page |
+| Is a phrase likely to be known? | Bayesian Knowledge Tracing updates a probability after answers, using assumed parameters | A changing estimate and a recall curve; the page also shows prediction accuracy and Brier score when answers are available |
+| What should I practice next? | Thompson sampling favors a mix of weaker, due and goal-related scenes; an on-device Q-learning coach selects exercise types | The sampled scene and its score, plus practice and review suggestions |
+| How close was my spoken answer? | Text similarity based on edit distance compares recognized words with the expected phrase | A match score; it is not a complete pronunciation assessment |
+| How is my learning going? | Locally recorded attempts, activity and skill estimates | Progress, habits, memory, and accuracy, precision, recall and F1 where sufficient answers exist |
+
+### Eaves' recorded model results
+
+These are **internal evaluations on different tasks**, not comparisons against commercial apps. Results and training code are in [`metrics.json`](src/content/metrics.json), [`train_identify.py`](training/train_identify.py) and [`train_signs.py`](training/train_signs.py).
+
+| Evaluation | Result | Test and limitation |
+|---|---:|---|
+| Text language identification | **96.9% accuracy** | 2,580 held-out eight-word pieces across 33 languages. This measures text classification, not speech recognition. Malay and Indonesian were among the more difficult distinctions. |
+| ASL handshape: small neural network | **96.64% accuracy; 96.71% macro F1** | 1,874 hands in a five-part test. The same person may appear in training and test, so performance on new people may be lower. |
+| ASL handshape: nearest neighbours | 96.32% accuracy; 96.45% macro F1 | Same recorded handshape evaluation; retained here as an internal baseline. |
+| ASL handshape: logistic regression | 94.61% accuracy; 94.80% macro F1 | Same recorded handshape evaluation; retained here as an internal baseline. |
+
+The handshape results do not measure complete signs, movement, facial expression or ISL recognition. The ISL number illustrations still need review by a Deaf ISL signer. Generated translations and pronunciation guides can be wrong.
+
+### Product feature comparison
+
+This is a **qualitative comparison**, not a head-to-head accuracy, speed or learning-outcome benchmark. Features can vary by language, device and plan; no measured superiority is claimed.
+
+| Area | Google Translate | Duolingo | Eaves |
+|---|---|---|---|
+| Main emphasis | Translation of text, images and speech | Structured courses and practice | Connects encounters to phrases, practice and progress |
+| Real-world input | Camera, text and speech translation | Course-led exercises and speaking activities | Listen, Scan, Translate and document tools |
+| Practice | Saved translations and phrasebook | Lessons, speaking activities and review | Situation-based phrases, exercises and locally adapted recommendations |
+| Offline | Downloadable languages support some offline translation and camera use | Availability depends on the product and plan | Built-in phrase practice; online generation and some voices need a connection |
+
+Sources for the other products: [Google Translate Help](https://support.google.com/translate/answer/6350850?co=GENIE.Platform%3DAndroid&hl=en), [Google Translate offline languages](https://support.google.com/translate/answer/6142473?co=GENIE.Platform%3DAndroid&hl=en), and [Duolingo's product update](https://investors.duolingo.com/static-files/ac220d7c-e313-4049-b309-1095fd24a86f). A future quantitative comparison would need the same representative inputs, language pairs, devices, scoring criteria and independent evaluation across all products.
+
 ## Built with Sarvam
 
 Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)).
