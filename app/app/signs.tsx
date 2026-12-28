@@ -195,11 +195,11 @@ export default function Signs() {
           <T kind="small">ISLRTC · Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India</T>
         </> : sources.map(([name,url])=><Button key={name} label={name!} icon="book" onPress={()=>void Linking.openURL(url!)} />)}
       </Card>
-      {signCamera && <Card style={{flex: 1, minWidth: 0}}>
+      <Card style={{flex: 1, minWidth: 0}}>
         <T kind="heading">Practice mirror</T>
-        {live ? <><SignCamera onClose={()=>setLive(false)} onHands={hands=>detected(hands.length)} /><T>{count===0?'Show your hands':count===1?'One hand visible':'Both hands visible'}</T></> : <Button label="Use the camera" kind="primary" icon="camera" onPress={()=>setLive(true)} />}
+        {signCamera ? live ? <><SignCamera onClose={()=>setLive(false)} onHands={hands=>detected(hands.length)} /><T>{count===0?'Show your hands':count===1?'One hand visible':'Both hands visible'}</T></> : <Button label="Use the camera" kind="primary" icon="camera" onPress={()=>setLive(true)} /> : <T>The camera practice mirror is available in the browser version.</T>}
         <T kind="small">The mirror traces your hands on this device. Only the ASL exercises score signs.</T>
-      </Card>}
+      </Card>
     </View> : <>
     {!hand ? <Card tone="aqua"><T kind="heading">Which hand are you comfortable practising with?</T><T kind="small">The demo and the camera check follow your choice.</T>
       <Row><Button kind="primary" label="Right hand" onPress={() => choose('right')} /><Button kind="primary" label="Left hand" onPress={() => choose('left')} /></Row></Card>
