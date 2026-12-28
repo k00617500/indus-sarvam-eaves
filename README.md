@@ -209,8 +209,6 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 | **Token Factory** (Gemma 4) | Reads a sign from a photo | [`scan.tsx`](app/app/scan.tsx) |
 | **Document AI** | Reads a menu, form or full page in reading order | [`gateway.ts`](worker/gateway.ts) |
 
-**Not connected:** Voice Agents need an agent made in Sarvam's dashboard first, and we found no public API for Cowork. Dubbing for video does not fit a phrase app.
-
 **Beyond Sarvam's languages.** Sarvam goes first everywhere. When Saaras is unsure, Google Gemini listens to the same clip. If it hears another language that Saaras knows, Saaras writes the clip down again in that one. Gemini also translates and makes lessons for languages Sarvam does not list, and reads them aloud, or ElevenLabs does when its key is set ([`backup.ts`](worker/backup.ts)). Without a Gemini key, Sarvam 105B does this work.
 
 **Language detection** weighs Saaras, Sarvam 105B and, in close calls, Prism and Sarvam's language check, together with a small Naive Bayes model on the device, trained on 33 languages including Tagalog, Cebuano, Ilocano and Hiligaynon ([training](training/train_identify.py), [`identify.ts`](src/core/identify.ts)). It is right on about 97% of held-out 8-word pieces. That was measured on text, not speech. Malay and Indonesian are often confused.
