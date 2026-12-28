@@ -46,8 +46,8 @@
 .sleeve{display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1;width:100%;border-radius:18%;background:radial-gradient(circle at 80% 0,#fe9160,transparent 70%),linear-gradient(145deg,#fa177b,#34076a 85%);box-shadow:inset 0 0 0 1px #fff4,0 4px 12px #09032755}
 .sleeve i{position:absolute;width:33%;height:56%;border-radius:100% 5% 100% 20%;background:linear-gradient(155deg,#fffaae,#ff9f4c 24%,#ff307b 58%,#5c0787);mix-blend-mode:screen}
 .sleeve:after{content:"";width:23%;height:23%;border-radius:50%;background:radial-gradient(circle at 38% 32%,white 6%,#1c0a43 15%,#09052b 45%,#7ce4ff 62%,white)}
-.deck{text-align:center;background:linear-gradient(#592046,#17171e 65%)!important;padding-bottom:14px}
-.deck header{padding:14px 14px 22px;background:radial-gradient(ellipse at 80% 10%,#ff6544,transparent 55%),linear-gradient(165deg,#eb0856,#9b155b 60%,#460d3b);animation:unfold .45s ease-out}
+.deck{text-align:center;background:#000!important;padding-bottom:14px}
+.deck header{padding:14px 14px 22px;background:#000;animation:unfold .45s ease-out}
 .deck header small{color:white;letter-spacing:.14em;font-weight:650}
 .constellation{height:176px;position:relative;display:grid;place-items:center}
 .constellation>span{position:absolute;width:20px}
@@ -73,7 +73,7 @@
 .deck p{margin:16px 22px;color:#ebe6f4;text-align:left}
 .deck nav{margin:10px auto;gap:6px}
 .deck nav [aria-pressed=true]{border-bottom:2px solid #e1fa55;color:#e1fa55}
-.script{position:relative;max-height:clamp(220px,37vh,440px);margin:0 12px;border-radius:18px;background:linear-gradient(150deg,#892344,#47194c);text-align:left}
+.script{position:relative;max-height:clamp(220px,37vh,440px);margin:0 12px;border-radius:18px;background:#101010;text-align:left}
 .script button{width:100%;text-align:left;padding:16px;color:#f3bdd3;font-size:17px;font-weight:600}
 .script button[aria-current=true]{background:#ff586625;color:#fff;box-shadow:inset 3px 0 #e1fa55}
 .script small{margin-bottom:6px;color:white}
@@ -135,7 +135,7 @@
 .pod[data-playing=true] .deck[data-started=true] .constellation>span:last-child{animation:none}
 .pod[data-playing=true] .deck[data-started=true] .constellation .cultureCover{animation:coverPulse 3s ease-in-out infinite alternate}
 @keyframes coverPulse{to{transform:scale(1.06) rotate(3deg)}}
-.pod .deck header{background:radial-gradient(ellipse at 80% 10%,hsl(var(--locale-hue) 78% 52%),transparent 58%),linear-gradient(145deg,hsl(calc(var(--locale-hue) + 40deg) 80% 37%),#281334)}
+.pod .deck header{background:#000}
 
 .catalog>small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .capture-art{width:112px;color:#def858;filter:drop-shadow(0 6px 10px #0004)}

@@ -12,7 +12,8 @@ const keep = (id: string, value: Loaded) => { cache.set(id, value); if (cache.si
 export function speechOf(text: string, lang: string, standard = false, voice = chosenVoice(), targetHost=false, privateText=false): Track {
   const region=targetHost?'':accentFor(lang)
   const locale=lang==='en' && region!=='IN'?'en':sarvamCode(lang)
-  const mine = !standard && canMine(lang), id = `say|${mine ? 'mine' + ownMade() : 'std' + voice}|${region}|${locale}|${text}`
+  // Invalidate older cached audio that may contain spoken TTS instructions.
+  const mine = !standard && canMine(lang), id = `say-v2|${mine ? 'mine' + ownMade() : 'std' + voice}|${region}|${locale}|${text}`
   return { id, title: text, load: async () => {
     const old = cache.get(id)
     if (old) return old

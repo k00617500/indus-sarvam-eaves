@@ -54,7 +54,7 @@ export async function translateBeyond(input: string, from: string, to: string) {
 const ELEVEN: Record<string, string> = Object.fromEntries('af ar hy as ast az be bn bs bg my yue ca ceb ny hr cs da nl en et fil fi fr gl ka de el gu ha he hi hu is id ga it ja jv kn kk ky ko lv ln lt lb mk ms ml mt zh mi mr mn ne no oc or ps fa pl pt pa ro ru sr sd sk sl so es sw sv tg ta te th tr uk ur uz vi cy yo'.split(' ').map(c => [c, c]))
 ELEVEN.tl = 'fil'; ELEVEN.arz = 'ar'; ELEVEN.wuu = 'zh'; ELEVEN.pnb = 'pa'
 /** Speech for a language Bulbul does not speak. Prefer Gemini for language-specific delivery. */
-export async function speakBeyond(input: string, to: string, retry?: (error: Error) => Promise<void>, host?:string,region?:string) {
+export async function speakBeyond(input: string, to: string, retry?: (error: Error) => Promise<void>, host?:string,_region?:string) {
   const male=kindOf(host)==='man'
   const alternate=host && host.charCodeAt(0)%2===1
   const voices=male?['Puck','Charon']:['Kore','Aoede']
@@ -69,10 +69,8 @@ export async function speakBeyond(input: string, to: string, retry?: (error: Err
   }
   if (!geminiKey()) return eleven()
   const speak = async (voiceName: string) => {
-  const country=typeof region==='string' && /^[A-Z]{2}$/.test(region)?new Intl.DisplayNames(['en'],{type:'region',fallback:'none'}).of(region):undefined
-  const delivery=male?'confident and clear, with precise articulation':'warm and conversational, with gentle pauses'
-  const direction = 'Speak only the transcript, in fluent '+(country?(nameOf(to)||to)+' with natural regional pronunciation from '+country:to==='zh'?'Standard Mandarin Chinese with natural lexical tones and tone sandhi':to==='en'?'American English':to==='es'?'Spanish as spoken in Madrid':to==='pt'?'Brazilian Portuguese':nameOf(to) || to)+'. Keep the delivery '+delivery+'. Use relaxed podcast pacing. Do not translate or add words.\nTranscript: '
-  const r = await call(VOICE_MODEL, { contents: [{ role: 'user', parts: [{ text: direction + input }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }, 15_000)
+  // The TTS model can read instructions aloud. Send only the text the listener requested.
+  const r = await call(VOICE_MODEL, { contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }, 15_000)
   const sound = r.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data)?.inlineData
   if (!sound?.data) throw new Error('gemini silent')
   return { audios: [/wav/i.test(sound.mimeType ?? '') || sound.data.startsWith('UklGR') ? sound.data : wrap(Buffer.from(sound.data, 'base64'), +(/rate=(\d+)/.exec(sound.mimeType ?? '')?.[1] ?? 24_000))], by: 'gemini' }

@@ -70,4 +70,6 @@ These checks cover the displayed controls and the Zulu lesson and phrasebook res
 
 The document translation path now sends smaller batches and splits a rejected batch when possible; a provider can still be unavailable or reject an individual segment. Audiobook scripts request a storytelling structure, audio for the next turn is prepared earlier, and each episode has its own topic symbol and color over destination artwork for selected languages, with a world fallback. These changes do not establish that every provider and language has been tested live.
 
+Fallback speech requests now contain only the text to be spoken, and older cached audio is bypassed. The audiobook player uses a black background.
+
 The Android workflow builds an APK and can publish it through a manually requested release; its current preview signing is not a production distribution identity. The iOS workflow builds a simulator application only. A physical-device iOS package requires Apple signing and provisioning.
