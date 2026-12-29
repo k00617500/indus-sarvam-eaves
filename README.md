@@ -293,27 +293,6 @@ docs/           architecture, costs, QA, security, release
 
 Progress stays on your device. The PIN is a local screen lock. CSV files contain personal data in plain text. Community uses a separate device credential and messages are stored on the service without end-to-end encryption. Speech, translation and AI photo reading go through a small gateway on Vercel ([`api/gateway.ts`](api/gateway.ts)) that holds the keys, keeps a call count, and stops at about 500 calls a day and 30 a minute per visitor. Eaves never identifies who is speaking, and copies a voice only for its owner, who ticks a box and says so aloud. Details in [PRIVACY.md](PRIVACY.md).
 
-**Never commit a key.** `.env` is ignored.
-
-## Status
-
-As of 28 December 2026. Automated checks do not establish that every language or feature works with every device and provider. Camera, microphone, upload and playback paths still need complete end-to-end checks across supported devices and languages. The latest live-page test attempt did not render in the test browser, so it does not count as a successful live check. Landing-page music and an ISL review by a Deaf signer remain outstanding.
-
-**Checked**
-
-- [x] 203 automated tests, a typecheck and the web build
-- [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
-- [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
-- [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign
-- [x] Listen (Tagalog) and Scan on the live site with real keys, using made audio and a made sign
-- [x] On the live site: Hindi and Vietnamese speech named and written down correctly from made clips, Cebuano translation, a Zulu lesson, a Vietnamese voice, and one photo with Thai, Hindi and Filipino signs
-- [x] Live Friends search, connection, private edits and MP3 delivery between two temporary profiles, then profile removal
-- [x] Document AI and structured document operations with synthetic samples and live provider keys
-- [x] Instagram Story PNG downloaded and its QR code decoded
-- [x] On Vercel, all five Convert API operations, five file downloads and a PDF read back through Document AI
-- [x] Cebuano and Ilocano speech responses from the live gateway
-- [x] Public hosting on [Vercel](https://eaves-main.vercel.app)
-
 ## Languages
 
 | What you get | Languages |
