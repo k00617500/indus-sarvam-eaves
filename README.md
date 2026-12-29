@@ -22,7 +22,7 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 Eaves uses a dark appearance throughout. The profile menu is compact, and sound effects can be switched off independently. The offline market phrase “How can I pay?” is available in the built-in language packs.
 
-To help learners focus, a profile has at most three focus languages. To add another, finish level 50 in all three, or explicitly confirm deletion of one language's learning progress. The confirmation explains what is removed and what remains; saved phrases and translations are retained.
+To help learners focus, a profile has at most four focus languages. To add another, finish level 50 in all four, or explicitly confirm deletion of one language's learning progress. The confirmation explains what is removed and what remains; saved phrases and translations are retained.
 
 The fallback speech service sends the requested text directly to the voice model, without prepending spoken instructions. Previously cached speech is bypassed so old recordings can be regenerated.
 

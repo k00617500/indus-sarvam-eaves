@@ -34,7 +34,7 @@ export function LearnPicker({ compact = false }: { compact?: boolean }) {
   const list = query.trim() ? [...new Set([...featured(query), ...findLanguages(query).map(e => e.code)])].filter(l => l !== 'en-IN') : featured('')
   const shown = list.slice(0, query ? Math.max(limit, 6) : limit)
   return <View style={{ gap: 12 }}>
-    {targets.length >= 3 && <T kind="small">You can focus on three languages. Finish all three or delete one language’s progress before adding another.</T>}
+    {targets.length >= 4 && <T kind="small">You can focus on four languages. Finish all four or delete one language’s progress before adding another.</T>}
     {compact && <Button flag={target||undefined} icon="chevron-down" label={(target && nameOf(target)) || 'Choose languages to learn'} onPress={() => { setQuery(''); setLimit(limit ? 0 : 5) }} />}
     {(!compact || limit > 0) && <>
       {!compact && targets.length > 0 && <Row>{targets.map(l => <Button flag={l} key={l} label={nameOf(l) ?? l} selected={target === l} onPress={() => select(l)} style={{ borderRadius: 22 }} />)}</Row>}

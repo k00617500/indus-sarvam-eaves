@@ -78,12 +78,12 @@ export interface Data {
   /** Challenge levels, points and stars, by language. */
   ladder: Record<string, Climb>
 }
-/** Retain the active language and at most two others, without touching their learning history. */
+/** Retain the active language and at most three others, without touching their learning history. */
 export function focusLanguages(target: Lang | '', targets: Lang[]): Lang[] {
   const unique = [...new Set(targets)]
   if (target && !unique.includes(target)) unique.push(target)
-  if (unique.length <= 3) return unique
-  return target && unique.indexOf(target) >= 3 ? [...unique.slice(0, 2), target] : unique.slice(0, 3)
+  if (unique.length <= 4) return unique
+  return target && unique.indexOf(target) >= 4 ? [...unique.slice(0, 3), target] : unique.slice(0, 4)
 }
 /** Remove language-specific learning progress; saved phrases, translations and shared totals are retained. */
 export function clearLanguageProgress(data: Data, lang: Lang): Data {

@@ -70,7 +70,7 @@ function useStore() {
 
   const update = (fn: (d: Data) => Partial<Data>) => {
     const requested = fn(data).profile?.target
-    if (requested && !data.profile.targets.includes(requested) && data.profile.targets.length >= 3) {
+    if (requested && !data.profile.targets.includes(requested) && data.profile.targets.length >= 4) {
       setFocusRequest(requested); setFocusDelete(''); return
     }
     setData(d => {
@@ -78,7 +78,7 @@ function useStore() {
     return { ...next, profile: { ...next.profile, targets: focusLanguages(next.profile.target, next.profile.targets) } }
     })
   }
-  const allFinished = data.profile.targets.length === 3 && data.profile.targets.every(l => (data.ladder[l]?.stars[LEVELS] ?? 0) > 0)
+  const allFinished = data.profile.targets.length === 4 && data.profile.targets.every(l => (data.ladder[l]?.stars[LEVELS] ?? 0) > 0)
   function replaceFocus(old: Lang, removeProgress: boolean) {
     if (!focusRequest) return
     setData(d => {
@@ -189,9 +189,9 @@ export function Provider({ children, fallback }: { children: ReactNode; fallback
     <Modal transparent visible={!!store.focusRequest} animationType="fade" onRequestClose={()=>store.setFocusRequest('')}>
       <View style={{flex:1,backgroundColor:'#000b',justifyContent:'center',alignItems:'center',padding:20}}>
         <ScrollView style={{width:'100%',maxWidth:460,maxHeight:'85%',flexGrow:0,backgroundColor:'#0e0f13',borderColor:'#454650',borderWidth:1,borderRadius:20}} contentContainerStyle={{padding:20,gap:12}}>
-          <Text accessibilityRole="header" style={{color:'#fff',fontSize:22,fontWeight:'600'}}>Focus on three languages</Text>
+          <Text accessibilityRole="header" style={{color:'#fff',fontSize:22,fontWeight:'600'}}>Focus on four languages</Text>
           {!store.focusDelete ? <>
-            <Text style={{color:'#c6c6d6',fontSize:16}}>To start {nameOf(store.focusRequest) || store.focusRequest}, finish level 50 in all three focus languages, or delete one language’s learning progress to make room.</Text>
+            <Text style={{color:'#c6c6d6',fontSize:16}}>To start {nameOf(store.focusRequest) || store.focusRequest}, finish level 50 in all four focus languages, or delete one language’s learning progress to make room.</Text>
             {store.data.profile.targets.map(l => button(store.allFinished ? `Keep progress and replace ${nameOf(l) || l}` : `Delete ${nameOf(l) || l} progress`,()=>store.allFinished?store.replaceFocus(l,false):store.setFocusDelete(l),!store.allFinished))}
           </> : <>
             <Text style={{color:'#c6c6d6',fontSize:16}}>Delete {nameOf(store.focusDelete) || store.focusDelete} levels, attempts, skill estimates and word counts? This cannot be undone. Saved phrases, translations and shared totals remain.</Text>
