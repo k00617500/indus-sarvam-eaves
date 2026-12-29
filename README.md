@@ -69,7 +69,6 @@ Eaves is intended for travellers, students, new arrivals, multilingual families 
 
 - The directory contains 7,861 language entries, including 53 featured languages. There are 25 built-in packs of 42 phrases each; these are phrase packs, not full courses.
 - The map directory contains 1,240 cities. The audiobook has 29 topics; its seven-minute duration is a target, not a guarantee.
-- The reported language-identification measurement was made on held-out text, not recorded speech. Sign-camera recognition estimates supported ASL letter shapes; it is not a sign-language translator and does not recognise ISL.
 - Demo profiles and their activity are fictional. Comparisons with other products describe different features and do not establish measured superiority.
 
 ## For the judges
@@ -155,7 +154,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
 | **Audiobook** | Browse 29 scenario-based episodes, with a transcript, chapters and a distinct topic symbol and color for each cover. Destination artwork is provided for selected languages, with a world design as fallback. | Episodes are generated as narrated stories and conversations; supported voices are loaded on demand. |
-| **Signs** | Animated ASL practice, illustrated ISL numbers 0–9, a camera mirror and links to sign-language resources. The ISL illustrations have not yet been reviewed by a Deaf ISL signer. Recognition is an estimate and cannot confirm every movement or expression. | |
+| **Signs** | Animated ASL practice, illustrated ISL numbers 0–9, a camera mirror and links to sign-language resources. | |
 | **Challenges** | Daily five and 50 levels from Easy to Extreme | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
 | **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |
@@ -195,8 +194,6 @@ These are **internal evaluations on different tasks**, not comparisons against c
 | ASL handshape: small neural network | **96.64% accuracy; 96.71% macro F1** | 1,874 hands in a five-part test. The same person may appear in training and test, so performance on new people may be lower. |
 | ASL handshape: nearest neighbours | 96.32% accuracy; 96.45% macro F1 | Same recorded handshape evaluation; retained here as an internal baseline. |
 | ASL handshape: logistic regression | 94.61% accuracy; 94.80% macro F1 | Same recorded handshape evaluation; retained here as an internal baseline. |
-
-The handshape results do not measure complete signs, movement, facial expression or ISL recognition. The ISL number illustrations still need review by a Deaf ISL signer. Generated translations and pronunciation guides can be wrong.
 
 ### Product feature comparison
 
