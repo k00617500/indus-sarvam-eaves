@@ -5,7 +5,7 @@ import { Glyph } from '../design/Glyph'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { hostsFor, localTitle, hostVoice } from '../content/cast'
 import { useState, useEffect, useRef } from 'react'
-import { episodes, homeCode } from '../content/episodes'
+import { episodes, homeCode, firstHello } from '../content/episodes'
 import { curriculum } from '../core/curriculum'
 import { Button, Card, Row, T, Note } from '../design/ui'
 import { useApp } from '../state'
@@ -54,7 +54,7 @@ export function Playbooks(){
     next.current={...track,load:async()=>await ready??track.load()}
   },[playing,at,lines])
   const stop=()=>{next.current=null;request.current?.abort();if(id.current)player.stop(id.current);id.current=''}
-  useEffect(()=>{move(0);set([]);wait(false);warn('');return stop},[home,app.lang,band])
+  useEffect(()=>{move(0);set([]);wait(false);warn('');void prepare();return stop},[home,app.lang,band,index])
   function play(i:number, turns=lines){
     const fresh=make(i,turns[i]!)
     const track=next.current?.id===fresh.id?next.current:fresh
@@ -65,27 +65,29 @@ export function Playbooks(){
   useEffect(()=>{
     if(now.track?.id===id.current && now.state==='ended' && at+1<lines.length)play(at+1)
   },[now.state,now.track,at,lines])
-  async function start(){
+  async function prepare(){
     const job=new AbortController()
     request.current=job;wait(true);warn('')
     try {
-      const {turns,languages:codes}=await episode(app.lang,home,band,topic,job.signal)
-      if(!job.signal.aborted){languages.current=codes;set(turns);play(0,turns)}
+      const {turns,languages:codes}=index===0 && home.startsWith('hi') && app.lang==='en'
+        ? {turns:firstHello,languages:firstHello.map((_,i)=>i%2?app.lang:home)}
+        : await episode(app.lang,home,band,topic,job.signal)
+      if(!job.signal.aborted){languages.current=codes;set(turns);const track=make(0,turns[0]!);const ready=track.load().catch(()=>null);next.current={...track,load:async()=>await ready??track.load()}}
     }catch(e){if(!job.signal.aborted)warn(e instanceof Error?e.message:'Try again')}
-    finally{wait(false)}
+    finally{if(request.current===job)wait(false)}
   }
   return <Card>
     <Row><Album playing={playing} lang={app.lang} index={index}/><T kind="heading">Episodes</T><T>{hostsFor(home,app.lang).slice(0,2).join(' & ')} · {hostsFor(home,app.lang)[2]}</T></Row>
-    <T kind="small">{home==='tl'?'Filipino':nameOf(home)} → {LANGUAGES[app.lang]} · {band} · about 7 minutes · generated on demand</T>
+    <T kind="small">{home==='tl'?'Filipino':nameOf(home)} → {LANGUAGES[app.lang]} · {band} · prepared when selected</T>
     <T kind="heading">{index+1}. {localTitle(topic,app.lang)}</T>
     <Row>
-      {!lines.length?<Button kind="primary" disabled={busy} label={busy?'Writing episode…':'Play episode'} onPress={()=>void start()} />:
+      {!lines.length?<Button kind="primary" label={busy?'Cancel loading':'Try again'} onPress={()=>busy?(stop(),wait(false)):void prepare()} />:
       <><Button label="Previous" disabled={!at} onPress={()=>play(at-1)} />
       <Button kind="primary" label={now.track?.id===id.current && now.state==='playing'?'Pause':'Play'} onPress={()=>now.track?.id===id.current && now.state!=='ended'?player.toggle():play(at)} />
       <Button label="Next" disabled={at+1>=lines.length} onPress={()=>play(at+1)} /></>}
     </Row>
     {!!lines.length && <><T kind="small">{hostsFor(home,app.lang)[at%2]} · {at+1} / {lines.length}</T><T>{lines[at]}</T></>}
     <Note bad text={error || (now.track?.id===id.current?now.error:'')} />
-    <View style={{gap:8}}>{episodes.map((v,i)=><Row key={v}><Album playing={false} lang={app.lang} index={i} size={44}/><Button selected={i===index} disabled={busy} label={localTitle(v,app.lang)} style={{flex:1}} onPress={()=>{stop();select(i);move(0);set([]);warn('')}} /></Row>)}</View>
+    <View style={{gap:8}}>{episodes.map((v,i)=><Row key={v}><Album playing={false} lang={app.lang} index={i} size={44}/><Button selected={i===index} label={localTitle(v,app.lang)} style={{flex:1}} onPress={()=>{if(i!==index){stop();select(i);move(0);set([]);warn('')}}} /></Row>)}</View>
   </Card>
 }

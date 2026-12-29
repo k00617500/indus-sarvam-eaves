@@ -22,11 +22,13 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 Eaves uses a dark appearance throughout. The profile menu is compact, and sound effects can be switched off independently. The offline market phrase “How can I pay?” is available in the built-in language packs.
 
-To help learners focus, a profile has at most four focus languages. To add another, finish level 50 in all four, or explicitly confirm deletion of one language's learning progress. The confirmation explains what is removed and what remains; saved phrases and translations are retained.
+Choose as many learning languages as you want and switch between them without deleting progress. If an older version removed a language from the selection, add it again to return to any progress still stored on the device.
 
 The fallback speech service sends the requested text directly to the voice model, without prepending spoken instructions. Previously cached speech is bypassed so old recordings can be regenerated.
 
 Speech loading reuses an identical request already in progress and falls back sooner when the online voice is slow. Read Aloud prepares the next passage during playback; Read Aloud and audiobook loading can be cancelled. A device voice is used as a fallback when one is available.
+
+Translation begins after a short typing pause. Online request deadlines and cancellation cover the response body as well as the initial connection, so a stalled download does not leave the interface waiting indefinitely. Actual generation and scanning speeds depend on the service, input and connection.
 
 In a live demo check, a short pasted passage produced Hindi and French text and the player reached its playing state. The check did not capture or independently verify the sound. A sample scan started but the page refreshed before a result appeared; camera, microphone, uploads and full language coverage still need device testing.
 
@@ -70,7 +72,7 @@ Eaves is intended for travellers, students, new arrivals, multilingual families 
 ### How to read the numbers
 
 - The directory contains 7,861 language entries, including 53 featured languages. There are 25 built-in packs of 42 phrases each; these are phrase packs, not full courses.
-- The map directory contains 1,240 cities. The audiobook has 29 topics; its seven-minute duration is a target, not a guarantee.
+- The map directory contains 1,240 cities. The audiobook offers 29 topics; episode length depends on the generated script and voices.
 - Demo profiles and their activity are fictional. Comparisons with other products describe different features and do not establish measured superiority.
 
 ## For the judges
@@ -128,13 +130,13 @@ Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The 
 <details>
 <summary><b>On an Android phone</b></summary>
 
-Download the [Android preview APK](https://github.com/k00617500/indus-sarvam-eaves/releases/download/android-e9fb2c608d3e/eaves-android.apk), built from commit `e9fb2c6`. It predates the four-language limit and later audio fixes. Check [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases) for newer published packages and [Actions](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml) for builds in progress. The preview uses debug signing and is for testing, not production distribution.
+Download the [Android preview APK](https://github.com/k00617500/indus-sarvam-eaves/releases/download/android-e9fb2c608d3e/eaves-android.apk), built from commit `e9fb2c6`. It predates the latest language-selection and audio fixes. Check [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases) for newer published packages and [Actions](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml) for builds in progress. The preview uses debug signing and is for testing, not production distribution.
 
 </details>
 <details>
 <summary><b>On iOS</b></summary>
 
-The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app; the [simulator build for commit `e9fb2c6`](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52428919797) succeeded. It predates the four-language limit and later audio fixes. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
+The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app; the [simulator build for commit `e9fb2c6`](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52428919797) succeeded. It predates the latest language-selection and audio fixes. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
 
 </details>
 <details>
@@ -155,7 +157,7 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Voice** | Your answer about gender stays here. Your recording is kept here | Choose one of 37 Sarvam voices, or hear translations in your own (the recording is sent to make that voice) |
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
-| **Audiobook** | Browse 29 scenario-based episodes, with a transcript, chapters and a distinct topic symbol and color for each cover. Destination artwork is provided for selected languages, with a world design as fallback. | Episodes are generated as narrated stories and conversations; supported voices are loaded on demand. |
+| **Audiobook** | Browse 29 scenario-based episodes, with a transcript, chapters and a distinct topic symbol and color for each cover. Destination artwork is provided for selected languages, with a world design as fallback. | A script starts preparing when selected, and the first voice is prepared for playback. Most scripts require a provider; available voices vary by language and device. |
 | **Signs** | Animated ASL practice, illustrated ISL numbers 0–9, a camera mirror and links to sign-language resources. | |
 | **Challenges** | Daily five and 50 levels from Easy to Extreme | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |

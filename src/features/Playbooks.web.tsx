@@ -34,6 +34,7 @@ export function Playbooks(){
   const [index,select]=useState(0), [query,search]=useState('')
   const [at,move]=useState(0), [view,show]=useState('Transcript')
   const [busy,wait]=useState(false), [error,warn]=useState('')
+  const [,refresh]=useState(0)
   const [buffering,buffer]=useState('')
   const request=useRef<AbortController|null>(null), id=useRef('')
   const list=useRef<HTMLDivElement>(null), panel=useRef<HTMLElement>(null)
@@ -53,6 +54,7 @@ export function Playbooks(){
   }
   useEffect(()=>{
     move(0);measure([]);wait(false);buffer('');warn('')
+    if(!scripts.has(key)) void prepare()
     return stop
   },[key])
   function makeTrack(i:number,text:string){
@@ -94,27 +96,25 @@ export function Playbooks(){
     const box=list.current, row=box?.children[at] as HTMLElement|undefined
     if(box && row)box.scrollTop=row.offsetTop-32
   },[at,view,index])
-  async function start(){
-    if(lines.length){
-      if(own && now.state==='error')play(at)
-      else if(own && now.state!=='ended')player.toggle()
-      else play(own?0:at)
-      return
-    }
+  async function prepare(){
     const job=new AbortController()
     request.current=job;wait(true);warn('')
     try{
-      const result=await episode(app.lang,home,band,topic,job.signal)
-      if(!job.signal.aborted){scripts.set(key,result);play(0,result.turns);prefetch(1,result.turns)}
+      const result=index===0 && home.startsWith('hi') && app.lang==='en'
+        ? {turns:firstHello,languages:firstHello.map((_,i)=>i%2?app.lang:home)}
+        : await episode(app.lang,home,band,topic,job.signal)
+      if(!job.signal.aborted){scripts.set(key,result);refresh(n=>n+1);prefetch(0,result.turns)}
     }catch(e){
       if(job.signal.aborted)return
-      if(index===0 && home.startsWith('hi') && app.lang==='en'){
-        scripts.set(key,{turns:firstHello,languages:firstHello.map(line=>/[\u0900-\u097f]/.test(line)?home:app.lang)})
-        play(0,firstHello)
-        prefetch(1,firstHello)
-      }else warn((e instanceof Error?e.message:'Episode unavailable.')+' Press play to retry.')
+      warn((e instanceof Error?e.message:'Episode unavailable.')+' Press play to retry.')
     }
     finally{if(request.current===job)wait(false)}
+  }
+  function start(){
+    if(!lines.length){void prepare();return}
+    if(own && now.state==='error')play(at)
+    else if(own && now.state!=='ended')player.toggle()
+    else play(own?0:at)
   }
   function choose(i:number){
     if(i!==index){
@@ -157,7 +157,7 @@ export function Playbooks(){
         {lines===firstHello && <small>Built-in conversation · Hindi to English</small>}
         {loading && <div className="ember" role="status">{busy?'Writing your episode':'Preparing audio'}</div>}
         {(error||own&&now.error)?<p role="alert">{error||now.error}</p>:null}
-        {!lines.length?<p>{summaries[index]} Press play to generate the conversation and transcript.</p>:<>
+        {!lines.length?<p>{summaries[index]} {error?'Press play to try again.':'Preparing the conversation and transcript.'}</p>:<>
           <div className="timeline">{clock(elapsed)}<input aria-label="Episode position (estimated)" type="range" max={total} step=".1" disabled={loading} value={elapsed} onChange={e=>seek(+e.target.value)}/>≈{clock(total)}</div>
           <small>{at%2?second:first} · {nameOf(script?.languages[at]??'')} · AI voice · Turn {at+1} of {lines.length}</small>
           <nav>{['Summary','Transcript','Chapters'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</nav>

@@ -99,7 +99,7 @@ export default function Translate() {
         known.current.set(key, got)
         if (fresh()) { setOut(got); app.update(d => ({ days: caught(d.days, dayKey(Date.now())) })) }
       } catch (e) { if (fresh()) { setOut(null); setError(errorText(e)) } } finally { if (fresh()) setBusy('') }
-    })(), fast ? 0 : 850)
+    })(), fast ? 0 : 600)
     return () => clearTimeout(timer)
   }, [text, from, to, again])
 

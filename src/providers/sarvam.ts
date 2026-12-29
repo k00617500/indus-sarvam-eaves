@@ -20,7 +20,8 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
   const form = body instanceof FormData
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : path === '/text-to-speech' ? 22_000 : 60_000), cancel = () => abort.abort()
-  signal?.addEventListener('abort', cancel)
+  if (signal?.aborted) abort.abort()
+  else signal?.addEventListener('abort', cancel, { once: true })
   let res: Response
   try {
     const gateway = typeof location !== 'undefined' && location.origin==='http://localhost' && process.env.EXPO_PUBLIC_LOCAL_GATEWAY==='1'
@@ -33,22 +34,23 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
     })
     // When the gateway on this computer is off, the hosted one answers, so a local copy keeps working.
     res = await send(gateway).catch(e => { if (gateway === API || abort.signal.aborted) throw e; return send(API) })
-  } catch {
+    if (!res.ok) {
+      const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
+      if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
+      if (reason === 'voice') throw new SarvamError('The voice for this language did not answer. Try again in a moment.', 503)
+      if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
+      if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
+      if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
+      if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
+      throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
+    }
+    return await res.json().catch(() => { throw new SarvamError('The answer was not readable. Check your connection and try again.', 502) }) as T
+  } catch (error) {
+    if (error instanceof SarvamError && !abort.signal.aborted) throw error
     throw new SarvamError(signal?.aborted ? 'Canceled' : 'Could not reach the service. Check your connection and try again.', 0)
   } finally {
     clearTimeout(timer); signal?.removeEventListener('abort', cancel)
   }
-  if (!res.ok) {
-    const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
-    if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
-    if (reason === 'voice') throw new SarvamError('The voice for this language did not answer. Try again in a moment.', 503)
-    if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
-    if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
-    if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
-    if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
-    throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
-  }
-  return res.json().catch(() => { throw new SarvamError('The answer was not readable. Check your connection and try again.', 502) }) as Promise<T>
 }
 
 export interface Listening {

@@ -18,8 +18,9 @@ describe('Worldwide profiles', () => {
     const read = (targets?: string[]) => parseData(JSON.stringify({ ...EMPTY, profile: { ...EMPTY.profile, target:'ja', targets } }))!.profile
     expect(read().targets).toEqual(['ja'])
     expect(read(['es','es','ja','xx']).targets).toEqual(['es','ja'])
-    expect(read(['es','fr','de','it','ja']).targets).toEqual(['es','fr','de','ja'])
-    expect(focusLanguages('it', ['es','fr','de','ja','it'])).toEqual(['es','fr','de','it'])
+    expect(read(['es','fr','de','it','ja']).targets).toEqual(['es','fr','de','it','ja'])
+    expect(focusLanguages('it', ['es','fr','de','ja','it'])).toEqual(['es','fr','de','ja','it'])
+    expect(focusLanguages('it', ['es','fr','de','ja'])).toEqual(['es','fr','de','ja','it'])
     expect(EMPTY.profile.place).toBe('Worldwide')
   })
   it('keeps the directory usable after adopting a language without featured metadata', () => {
