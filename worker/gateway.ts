@@ -6,7 +6,7 @@ import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
 import { agreed, CONSENT_SECONDS } from '../src/core/consent'
 import { identify, sameCode, useModels } from '../src/core/identify'
-import { beyondSarvam, hasGemini, hasVoiceBackup, hearBeyond, askGemini, speakBeyond, translateBeyond } from './backup'
+import { beyondSarvam, hasGemini, hasVoiceBackup, voiceBackupKey, hearBeyond, askGemini, speakBeyond, translateBeyond } from './backup'
 import { requestFor } from './policy'
 import { cutWav } from './wav'
 useModels(import('../src/content/identify.json', { with: { type: 'json' } }).then(m => (m as { default?: unknown }).default ?? m))
@@ -225,7 +225,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
-  const key = path === '/convert' ? keyFor('/document') || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY : path === '/examples' || path === '/episode' || path === '/lesson' ? process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || keyFor('/assist') : path === '/text-to-speech' ? keyFor(path) || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || process.env.ELEVENLABS_KEY || process.env.ELEVENLABS_API_KEY : keyFor(path)
+  const key = path === '/convert' ? keyFor('/document') || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY : path === '/examples' || path === '/episode' || path === '/lesson' ? process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || keyFor('/assist') : path === '/text-to-speech' ? keyFor(path) || voiceBackupKey() : keyFor(path)
   if (!key) return fail(503, 'configuration')
   const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
@@ -291,7 +291,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/text-to-speech') {
       const voiceKey = keyFor(path)
-      const backup = () => speakBeyond(data.input!, data.to!, undefined, data.voice, data.region)
+      const backup = () => speakBeyond(data.input!, data.to!, retry, data.voice, data.region)
       const voiceFailure = (error: unknown): never => { throw new Error(/^(gemini|eleven) 429$/.test((error as Error).message) ? 'voice limit' : 'no voice') }
       if (!speaks(data.to!) || !voiceKey) return Response.json(await speakBeyond(data.input!, data.to!, retry, data.voice, data.region).catch(voiceFailure), { headers })
       try {

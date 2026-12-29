@@ -10,15 +10,17 @@ import { canTranslate } from '../src/core/support'
 const MODEL = 'gemini-3.1-flash-lite', VOICE_MODEL = 'gemini-3.8-flash-lite-tts'
 const geminiKey = () => process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || ''
 const elevenKey = () => process.env.ELEVENLABS_KEY || process.env.ELEVENLABS_API_KEY || ''
+const voiceKeys = () => [...new Set([geminiKey(), process.env.GEMINI_VOICE_KEY_1, process.env.GEMINI_VOICE_KEY_2, process.env.GEMINI_VOICE_KEY_3, process.env.GEMINI_VOICE_KEY_4].filter((key): key is string => !!key?.trim()).map(key => key.trim()))]
 export const hasGemini = () => !!geminiKey()
-export const hasVoiceBackup = () => !!(geminiKey() || elevenKey())
+export const voiceBackupKey = () => voiceKeys()[0] || elevenKey()
+export const hasVoiceBackup = () => !!voiceBackupKey()
 /** A language that Sarvam's translation models do not list. */
 export const beyondSarvam = (code: string) => code !== 'auto' && code !== 'en-IN' && !canTranslate(code)
 
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
-async function call(model: string, body: object, ms: number) {
+async function call(model: string, body: object, ms: number, apiKey = geminiKey()) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(Math.max(1000, ms)), headers: { 'x-goog-api-key': geminiKey(), 'content-type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(Math.max(1000, ms)), headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' }, body: JSON.stringify(body),
   })
   if (!r.ok) throw new Error('gemini ' + r.status)
   return await r.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean; inlineData?: { mimeType?: string; data?: string } }[] } }[] }
@@ -68,20 +70,27 @@ export async function speakBeyond(input: string, to: string, retry?: (error: Err
     if (!r.ok) throw new Error('eleven ' + r.status)
     return { audios: [Buffer.from(await r.arrayBuffer()).toString('base64')], by: 'elevenlabs' }
   }
-  if (!geminiKey()) return eleven()
-  const speak = async (voiceName: string) => {
+  const keys = voiceKeys()
+  if (!keys.length) return eleven()
+  const deadline = Date.now() + 22_000
+  const speak = async (voiceName: string, apiKey: string) => {
   // The TTS model can read instructions aloud. Send only the text the listener requested.
-  const r = await call(VOICE_MODEL, { contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }, 15_000)
+  const r = await call(VOICE_MODEL, { contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }, Math.min(8_000, deadline - Date.now()), apiKey)
   const sound = r.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data)?.inlineData
   if (!sound?.data) throw new Error('gemini silent')
   return { audios: [/wav/i.test(sound.mimeType ?? '') || sound.data.startsWith('UklGR') ? sound.data : wrap(Buffer.from(sound.data, 'base64'), +(/rate=(\d+)/.exec(sound.mimeType ?? '')?.[1] ?? 24_000))], by: 'gemini' }
   }
-  try { return await speak(voices[alternate?1:0]!) } catch (error) {
-    if (!retry) throw error
-    if (/gemini 4/.test((error as Error).message) && !(code && elevenKey()))throw error
-    await retry(error as Error)
-    return code && elevenKey()?eleven():speak(voices[alternate?0:1]!)
+  let last: unknown
+  for (let i = 0; i < keys.length; i++) {
+    try { return await speak(voices[alternate?1:0]!, keys[i]!) } catch (error) {
+      last = error
+      if (!retry || i === keys.length - 1 || !/^gemini (401|403|429)$/.test((error as Error).message) || deadline - Date.now() < 1500) break
+      await retry(error as Error)
+    }
   }
+  if (!retry || (/gemini 4/.test((last as Error).message) && !(code && elevenKey())) || deadline - Date.now() < 1500) throw last
+  await retry(last as Error)
+  return code && elevenKey() ? eleven() : speak(voices[alternate?0:1]!, keys[0]!)
 }
 /** Bare 16-bit samples get the header that players need. */
 function wrap(pcm: Buffer, rate: number) {
