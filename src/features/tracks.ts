@@ -11,7 +11,7 @@ let now: Now = { track: null, state: 'idle', time: 0, duration: 0, error: '', no
 const watching = new Set<() => void>(), shown = new Map<string, number>()
 const put = (s: Partial<Now>) => { now = { ...now, ...s }; watching.forEach(f => f()) }
 let engine: ReturnType<typeof makeEngine> | undefined
-const get = () => (engine ??= makeEngine(s => { if (now.track) put(s.state === 'error' ? { state: 'error', error: 'This sound could not be played. Tap play to try again.' } : s) }))
+const get = () => (engine ??= makeEngine(s => { if (now.track && !(now.state === 'loading' && s.state === 'paused')) put(s.state === 'error' ? { state: 'error', error: 'This sound could not be played. Tap play to try again.' } : s) }))
 let turn = 0
 
 export async function playTrack(track: Track) {

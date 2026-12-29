@@ -26,6 +26,8 @@ To help learners focus, a profile has at most four focus languages. To add anoth
 
 The fallback speech service sends the requested text directly to the voice model, without prepending spoken instructions. Previously cached speech is bypassed so old recordings can be regenerated.
 
+Speech loading reuses an identical request already in progress and falls back sooner when the online voice is slow. Read Aloud prepares the next passage during playback; Read Aloud and audiobook loading can be cancelled. A device voice is used as a fallback when one is available.
+
 When preparing new practice examples, Eaves can try Sarvam if Gemini fails, subject to the shared request limit. If both services fail, the current practice remains available.
 
 **Try it:** five demo accounts. Type a PIN on the lock screen, or tap a name on [the start page](https://eaves-main.vercel.app/start). Each has its own month of progress, phrasebook, history, map places, posts, chats, challenges and scores. The people are invented, their data is kept apart from yours, and nothing in their community is sent.
@@ -39,12 +41,19 @@ When preparing new practice examples, Eaves can try Sarvam if Gemini fails, subj
 | `4444` | Lucas | São Paulo, Brazil | Japanese |
 ## Tour
 
-| | |
+These views are from the demo project; its profiles and activity are fictional. The available controls and content can vary by language and device.
+
+| Listen and understand | Scan a sign or document |
 |---|---|
-| ![Landing page with a globe made of particles](docs/media/landing.png) | ![Challenge levels](docs/media/challenges.png) |
-| ![Choosing one of 50 animals](docs/media/animals.png) | ![Choosing a Sarvam voice](docs/media/voices.png) |
-| ![Home with the streak flame](docs/media/home.png) | ![Hand signs in soft 3D](docs/media/signs.png) |
-| ![Analytics in tabs](docs/media/progress.png) | ![1,240 cities on the map](docs/media/maps.png) |
+| ![Listen screen for capturing speech](docs/media/tour-listen.jpg) | ![Scan screen for photographs and documents](docs/media/tour-scan.jpg) |
+| **Convert a document** | **Read text aloud** |
+| ![Document conversion screen](docs/media/tour-convert.jpg) | ![Read Aloud screen](docs/media/tour-read-aloud.jpg) |
+| **Practice a language** | **Keep useful phrases** |
+| ![Language practice screen](docs/media/tour-learn.jpg) | ![Phrasebook with Hindi and French examples](docs/media/tour-phrasebook.jpg) |
+| **Listen to an audiobook** | **Ask the assistant** |
+| ![Audiobook episode library and player](docs/media/tour-audiobook.jpg) | ![Language assistant screen](docs/media/tour-assistant.jpg) |
+| **Review your progress** | **See how practice adapts** |
+| ![Progress and practice analytics](docs/media/tour-progress.jpg) | ![Algorithms screen explaining adaptive practice](docs/media/tour-algorithms.jpg) |
 
 ## The story
 
@@ -77,6 +86,12 @@ Eaves is intended for travellers, students, new arrivals, multilingual families 
 ## Try it
 
 [Open Eaves](https://eaves-main.vercel.app) · [Try Translate](https://eaves-main.vercel.app/app/translate)
+
+### Watch the demo
+
+[![Watch Eaves: The Route demo](docs/media/eaves-the-route-thumbnail.png)](https://github.com/k00617500/indus-sarvam-eaves/raw/refs/heads/main/docs/media/eaves-the-route-demo-v2.mp4)
+
+[Watch or download **Eaves: The Route** (MP4, approximately 62 MB)](https://github.com/k00617500/indus-sarvam-eaves/raw/refs/heads/main/docs/media/eaves-the-route-demo-v2.mp4). The film uses a fictional demo profile; feature availability depends on the device and provider.
 
 Tap **Open Eaves**, then **I am new here**. Type **0000**, choose your own four-digit PIN, then type it once more. The keyboard works too. Return in the same browser or installation with your new PIN. There is no email reset. Save a CSV in **Profile → Your data** before clearing browser storage.
 
@@ -286,7 +301,7 @@ As of 28 December 2026. Automated checks do not establish that every language or
 
 **Checked**
 
-- [x] 200 automated tests, a typecheck and the web build
+- [x] 203 automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign

@@ -103,14 +103,18 @@ function Reader({home,target}:{home:Lang;target:Lang}){
   useEffect(()=>{
     if(own && now.state==='ended' && at+1<lines.length)play(at+1)
   },[own,now.state,at,lines.length])
+  useEffect(()=>{
+    if(own && now.state==='playing' && lines[at+1])
+      void speechOf(lines[at+1]!.spoken,target,false,undefined,false,true).load().catch(()=>{})
+  },[own,now.state,at,lines,target])
   const playing=own && now.state==='playing',loading=own && now.state==='loading'
   return <Columns side={<Card style={{backgroundColor:'#71151b',borderColor:'#ac4648',flexGrow:1}}>
     <T kind="heading" color="#fff">Read Aloud transcription</T>
     <T kind="small" color="#ffd1c7">{LANGUAGES[target]} · {home==='tl'?'Filipino':nameOf(home)} subtitles</T>
     {doc?<><Row>
       <Button label="Previous" icon="chevron-left" disabled={!at} onPress={()=>play(at-1)}/>
-      <Button kind="primary" label={loading?'Loading…':playing?'Pause':'Play'} icon={playing?'pause':'play'} disabled={loading}
-        onPress={()=>own && (playing||now.state==='paused')?player.toggle():play(own && now.state==='ended'?0:at)}/>
+      <Button kind="primary" label={loading?'Cancel loading':playing?'Pause':'Play'} icon={loading?'x':playing?'pause':'play'}
+        onPress={()=>{if(loading){player.stop(track.current);track.current=''}else if(own && (playing||now.state==='paused'))player.toggle();else play(own && now.state==='ended'?0:at)}}/>
       <Button label="Next" icon="chevron-right" disabled={at+1>=lines.length} onPress={()=>play(at+1)}/>
     </Row>
     <T kind="small" color="#ffe0dc">Page {lines[at]?.page} · Line {at+1} of {lines.length} {own && now.note}</T>

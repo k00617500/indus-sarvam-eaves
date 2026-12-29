@@ -150,7 +150,7 @@ export function Playbooks(){
           <button aria-label="Playback speed" onClick={()=>player.rate(now.rate >= 2 ? .75 : now.rate+.25)}>{now.rate}×</button>
           <button disabled={!index} aria-label="Previous episode" onClick={()=>choose(index-1)}><Glyph name="chevron-left" color="white" size={20}/></button>
           <button disabled={!lines.length||loading} aria-label="Back 15 seconds" onClick={()=>seek(Math.max(0,elapsed-15))}><Glyph name="rotate-ccw" color="white" size={16}/>15</button>
-          <button className="listen" disabled={loading} aria-label={playing?'Pause':'Play episode'} onClick={()=>void start()}><Glyph name={playing?'pause':'play'} size={26} color="#111"/></button>
+          <button className="listen" aria-label={loading?'Cancel loading':playing?'Pause':'Play episode'} onClick={()=>{if(loading){stop();wait(false);buffer('')}else void start()}}><Glyph name={loading?'x':playing?'pause':'play'} size={26} color="#111"/></button>
           <button disabled={!lines.length||loading} aria-label="Forward 15 seconds" onClick={()=>seek(Math.min(total-1,elapsed+15))}>15<Glyph name="rotate-cw" color="white" size={16}/></button>
           <button disabled={index===episodes.length-1} aria-label="Next episode" onClick={()=>choose(index+1)}><Glyph name="chevron-right" color="white" size={20}/></button>
         </div>
