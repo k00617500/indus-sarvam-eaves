@@ -28,6 +28,8 @@ The fallback speech service sends the requested text directly to the voice model
 
 Speech loading reuses an identical request already in progress and falls back sooner when the online voice is slow. Read Aloud prepares the next passage during playback; Read Aloud and audiobook loading can be cancelled. A device voice is used as a fallback when one is available.
 
+In a live demo check, a short pasted passage produced Hindi and French text and the player reached its playing state. The check did not capture or independently verify the sound. A sample scan started but the page refreshed before a result appeared; camera, microphone, uploads and full language coverage still need device testing.
+
 When preparing new practice examples, Eaves can try Sarvam if Gemini fails, subject to the shared request limit. If both services fail, the current practice remains available.
 
 **Try it:** five demo accounts. Type a PIN on the lock screen, or tap a name on [the start page](https://eaves-main.vercel.app/start). Each has its own month of progress, phrasebook, history, map places, posts, chats, challenges and scores. The people are invented, their data is kept apart from yours, and nothing in their community is sent.
@@ -127,13 +129,13 @@ Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The 
 <details>
 <summary><b>On an Android phone</b></summary>
 
-Download the [available Android preview APK](https://github.com/k00617500/indus-sarvam-eaves/releases/download/android-092584a66bd8/eaves-android.apk), built from commit `092584a`. It does not include later fixes. A [newer release build](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52338404672) for commit `cab1697` is in progress; check [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases) for its result. The preview build uses debug signing; it is for testing, not a production distribution identity.
+Download the [Android preview APK](https://github.com/k00617500/indus-sarvam-eaves/releases/download/android-e9fb2c608d3e/eaves-android.apk), built from commit `e9fb2c6`. It predates the four-language limit and later audio fixes. Check [Releases](https://github.com/k00617500/indus-sarvam-eaves/releases) for newer published packages and [Actions](https://github.com/k00617500/indus-sarvam-eaves/actions/workflows/android.yml) for builds in progress. The preview uses debug signing and is for testing, not production distribution.
 
 </details>
 <details>
 <summary><b>On iOS</b></summary>
 
-The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app; the [simulator build for commit `092584a`](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52310852830) succeeded. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
+The [iOS workflow](.github/workflows/ios.yml) builds an unsigned simulator app; the [simulator build for commit `e9fb2c6`](https://github.com/k00617500/indus-sarvam-eaves/actions/runs/52428919797) succeeded. It predates the four-language limit and later audio fixes. Installing a native app on an iPhone requires an Apple signing identity and provisioning; no installable iOS package is currently provided.
 
 </details>
 <details>
