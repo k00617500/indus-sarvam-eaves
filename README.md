@@ -239,10 +239,6 @@ Online features go through one small gateway ([`api/gateway.ts`](api/gateway.ts)
 
 Offline lessons are built in for Hindi, Tamil, Bengali, Telugu, Marathi and Kannada. Gujarati, Malayalam, Punjabi and Odia lessons download by topic. [The gateway](worker/lesson.ts) asks Sarvam 105B first for Indian languages and Gemini first for the rest of the world. It sends only the fixed lesson phrases and the language. Incomplete sets are rejected. Downloaded lessons are stored on the device. Generated translations and pronunciation guides can be wrong.
 
-### Hosting your own copy
-
-Deploy the repository with the included Vercel configuration. Connect a private Vercel Blob store for quotas and Community. Set server variables from `.env.example` in the deployment settings, including `SARVAM_KEY`, `GEMINI_KEY` for missing topics and `CARTO_KEY` for street maps. For a native build or separate frontend, set `EXPO_PUBLIC_API_ORIGIN` to the gateway origin. Keep service credentials out of the client. The existing public site uses a shared quota.
-
 ## How it works
 
 ```mermaid
