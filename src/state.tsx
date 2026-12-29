@@ -6,7 +6,7 @@ import { PACKS, PHRASES, SCENE_IDS, SCENES, type Phrase, type Said, type Scene }
 import { restingStreak } from './core/daily'
 import { chooseDrill, learnStep, reward, stateOf, type Drill } from './core/coach'
 import { addFix } from './core/fixes'
-import { dayKey, EMPTY, parseData, PURPOSES, type Data, type Mode } from './core/data'
+import { clearLanguageProgress, dayKey, EMPTY, focusLanguages, parseData, PURPOSES, type Data, type Mode } from './core/data'
 import { BKT, believe, countWords, pickScene, trace, type Hearing } from './core/learn'
 import { priorFor } from './core/cities'
 import { LANGUAGES, isLang, type Lang } from './core/places'
@@ -23,6 +23,9 @@ import { setPin } from './platform/devicePin'
 import { setSound } from './platform/sound'
 import { loadData, savePosts, saveData, wipeData } from './platform/storage'
 import { clearDownloads } from './platform/downloads'
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { nameOf } from './core/languages'
+import { LEVELS } from './core/ladder'
 
 const LANGS = Object.keys(LANGUAGES) as Lang[]
 export const MASTERED = 0.9
@@ -30,6 +33,8 @@ export const MASTERED = 0.9
 function useStore() {
   const [data, setData] = useState<Data | null>(null)
   const [storageError, setStorageError] = useState('')
+  const [focusRequest, setFocusRequest] = useState<Lang | ''>('')
+  const [focusDelete, setFocusDelete] = useState<Lang | ''>('')
   /** False after a failed or unreadable load, so we never write over data we could not read. */
   const [canSave, setCanSave] = useState(true)
   useEffect(() => {
@@ -46,7 +51,7 @@ function useStore() {
         const saved = parseData(raw)
         if (raw && !saved) { setCanSave(false); setStorageError('Your saved progress could not be read, so it is left untouched and nothing new is being saved.') }
         const last = saved?.attempts.at(-1)?.lang
-        setData(saved && !saved.profile.target && last && isLang(last) && last !== 'en' ? { ...saved, profile: { ...saved.profile, target: last, targets: [...new Set([...saved.profile.targets, last])] } } : saved ?? EMPTY)
+        setData(saved && !saved.profile.target && last && isLang(last) && last !== 'en' ? { ...saved, profile: { ...saved.profile, target: last, targets: focusLanguages(last, saved.profile.targets) } } : saved ?? EMPTY)
       } catch {
         setCanSave(false); setStorageError('This device is not letting eaves read or save progress.')
         setData(EMPTY)
@@ -63,7 +68,27 @@ function useStore() {
   const belief = useMemo(() => { if (!data) return []; const prior = priorFor(data.profile.place); return believe(prior, [...new Set([...LANGS, ...Object.keys(prior) as Lang[]])], data.heard) }, [data?.profile.place, data?.heard])
   if (!data) return null
 
-  const update = (fn: (d: Data) => Partial<Data>) => setData(d => ({ ...d!, ...fn(d!) }))
+  const update = (fn: (d: Data) => Partial<Data>) => {
+    const requested = fn(data).profile?.target
+    if (requested && !data.profile.targets.includes(requested) && data.profile.targets.length >= 3) {
+      setFocusRequest(requested); setFocusDelete(''); return
+    }
+    setData(d => {
+    const next = { ...d!, ...fn(d!) }
+    return { ...next, profile: { ...next.profile, targets: focusLanguages(next.profile.target, next.profile.targets) } }
+    })
+  }
+  const allFinished = data.profile.targets.length === 3 && data.profile.targets.every(l => (data.ladder[l]?.stars[LEVELS] ?? 0) > 0)
+  function replaceFocus(old: Lang, removeProgress: boolean) {
+    if (!focusRequest) return
+    setData(d => {
+      if (!d) return d
+      const next: Data = { ...d, profile: { ...d.profile, target: focusRequest, targets: d.profile.targets.map(l => l === old ? focusRequest : l) } }
+      if (!removeProgress) return next
+      return clearLanguageProgress(next, old)
+    })
+    setFocusRequest(''); setFocusDelete('')
+  }
   /** Without a chosen language, never teach English to someone who is reading it. */
   const lang: Lang = data.profile.target || (belief.find(b => b.lang !== 'en') ?? belief[0]!).lang
   const skill = (id: string, mode: Mode) => data.skills[`${lang}:${id}:${mode}`]
@@ -105,6 +130,7 @@ function useStore() {
   return {
     situation, drillFor: (scene: Scene) => chooseDrill(data.coach, situation(scene)),
     data, update, belief, lang, storageError, mastery, said, due, recommend, sceneInfo,
+    focusRequest, focusDelete, setFocusRequest, setFocusDelete, allFinished, replaceFocus,
     introduced: new Set(mine.map(a => a.id)).size,
     mastered: PHRASES.filter(p => mastery(p.id, 'produce') >= MASTERED || mastery(p.id, 'recognise') >= MASTERED).length,
     dueCount: PHRASES.filter(p => due(p.id)).length,
@@ -158,5 +184,23 @@ export function Provider({ children, fallback }: { children: ReactNode; fallback
     document.documentElement.dataset.learning=target
     document.dispatchEvent(new Event('eaves-language'))
   },[target])
-  return store ? <Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}</InterfaceContext.Provider></Ctx.Provider> : <>{fallback}</>
+  const button = (label: string, run: () => void, danger = false) => <Pressable accessibilityRole="button" onPress={run} style={{padding:14,borderRadius:12,borderWidth:1,borderColor:danger?'#ff8a73':'#454650',backgroundColor:'#212232'}}><Text style={{color:danger?'#ff8a73':'#fff',fontSize:16}}>{label}</Text></Pressable>
+  return store ? <Ctx.Provider value={store}><InterfaceContext.Provider value={store.data.profile.uiLanguage || 'en'}>{children}
+    <Modal transparent visible={!!store.focusRequest} animationType="fade" onRequestClose={()=>store.setFocusRequest('')}>
+      <View style={{flex:1,backgroundColor:'#000b',justifyContent:'center',alignItems:'center',padding:20}}>
+        <ScrollView style={{width:'100%',maxWidth:460,maxHeight:'85%',flexGrow:0,backgroundColor:'#0e0f13',borderColor:'#454650',borderWidth:1,borderRadius:20}} contentContainerStyle={{padding:20,gap:12}}>
+          <Text accessibilityRole="header" style={{color:'#fff',fontSize:22,fontWeight:'600'}}>Focus on three languages</Text>
+          {!store.focusDelete ? <>
+            <Text style={{color:'#c6c6d6',fontSize:16}}>To start {nameOf(store.focusRequest) || store.focusRequest}, finish level 50 in all three focus languages, or delete one language’s learning progress to make room.</Text>
+            {store.data.profile.targets.map(l => button(store.allFinished ? `Keep progress and replace ${nameOf(l) || l}` : `Delete ${nameOf(l) || l} progress`,()=>store.allFinished?store.replaceFocus(l,false):store.setFocusDelete(l),!store.allFinished))}
+          </> : <>
+            <Text style={{color:'#c6c6d6',fontSize:16}}>Delete {nameOf(store.focusDelete) || store.focusDelete} levels, attempts, skill estimates and word counts? This cannot be undone. Saved phrases, translations and shared totals remain.</Text>
+            {button('Confirm delete and add language',()=>store.replaceFocus(store.focusDelete as Lang,true),true)}
+            {button('Go back',()=>store.setFocusDelete(''))}
+          </>}
+          {button('Cancel',()=>{store.setFocusRequest('');store.setFocusDelete('')})}
+        </ScrollView>
+      </View>
+    </Modal>
+  </InterfaceContext.Provider></Ctx.Provider> : <>{fallback}</>
 }

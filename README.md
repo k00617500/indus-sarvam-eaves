@@ -22,6 +22,8 @@ Entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackath
 
 Eaves uses a dark appearance throughout. The profile menu is compact, and sound effects can be switched off independently. The offline market phrase “How can I pay?” is available in the built-in language packs.
 
+To help learners focus, a profile has at most three focus languages. To add another, finish level 50 in all three, or explicitly confirm deletion of one language's learning progress. The confirmation explains what is removed and what remains; saved phrases and translations are retained.
+
 The fallback speech service sends the requested text directly to the voice model, without prepending spoken instructions. Previously cached speech is bypassed so old recordings can be regenerated.
 
 When preparing new practice examples, Eaves can try Sarvam if Gemini fails, subject to the shared request limit. If both services fail, the current practice remains available.
@@ -284,7 +286,7 @@ As of 28 December 2026. Automated checks do not establish that every language or
 
 **Checked**
 
-- [x] 199 automated tests, a typecheck and the web build
+- [x] 200 automated tests, a typecheck and the web build
 - [x] Browser walkthroughs at phone, foldable and desktop sizes, including all five demo accounts
 - [x] Independent security/privacy and code reviews on 25 December, findings fixed. Work added after them has not had a second review
 - [x] Listen, Scan, Translate and Hear with a real Sarvam key, using made clips and a sample sign

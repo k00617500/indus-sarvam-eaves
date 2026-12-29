@@ -78,6 +78,20 @@ export interface Data {
   /** Challenge levels, points and stars, by language. */
   ladder: Record<string, Climb>
 }
+/** Retain the active language and at most two others, without touching their learning history. */
+export function focusLanguages(target: Lang | '', targets: Lang[]): Lang[] {
+  const unique = [...new Set(targets)]
+  if (target && !unique.includes(target)) unique.push(target)
+  if (unique.length <= 3) return unique
+  return target && unique.indexOf(target) >= 3 ? [...unique.slice(0, 2), target] : unique.slice(0, 3)
+}
+/** Remove language-specific learning progress; saved phrases, translations and shared totals are retained. */
+export function clearLanguageProgress(data: Data, lang: Lang): Data {
+  const without = <T,>(items: Record<string, T>) => Object.fromEntries(Object.entries(items).filter(([key]) => key !== lang))
+  return { ...data, ladder: without(data.ladder), scenes: without(data.scenes), words: without(data.words),
+    skills: Object.fromEntries(Object.entries(data.skills).filter(([key]) => !key.startsWith(lang + ':'))),
+    attempts: data.attempts.filter(attempt => attempt.lang !== lang) }
+}
 export const EMPTY: Data = {
   version: 2, onboarded: false, theme: 'dark', sound: true,
   profile: { name: '', handle: '', nationality: '', native: '', also: [], target: '', targets: [], purposes: [], level: 'beginner', minutes: 5, place: 'Worldwide' },
@@ -118,7 +132,7 @@ export function parseData(json: string | null): Data | null {
   Object.keys(known).forEach(adopt)
   if (typeof profile.target !== 'string' || (profile.target && !adopt(profile.target))) profile.target = ''
   const savedTargets = Array.isArray(profile.targets) ? profile.targets.filter((l): l is Lang => typeof l === 'string' && adopt(l)) : []
-  profile.targets = [...new Set([...savedTargets, ...(profile.target ? [profile.target] : [])])]
+  profile.targets = focusLanguages(profile.target, savedTargets)
   if (profile.avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(profile.avatar)) delete profile.avatar
   if (profile.animal && !isAnimal(profile.animal)) delete profile.animal
   if (!isGender(profile.gender)) delete profile.gender

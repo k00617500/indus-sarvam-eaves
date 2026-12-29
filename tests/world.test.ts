@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY, parseData } from '../src/core/data'
+import { clearLanguageProgress, EMPTY, focusLanguages, parseData } from '../src/core/data'
 import { featured, directory } from '../src/core/directory'
 import { adopt } from '../src/core/adopt'
 import { countryAt, roundPin, viewport } from '../src/core/map'
@@ -18,11 +18,22 @@ describe('Worldwide profiles', () => {
     const read = (targets?: string[]) => parseData(JSON.stringify({ ...EMPTY, profile: { ...EMPTY.profile, target:'ja', targets } }))!.profile
     expect(read().targets).toEqual(['ja'])
     expect(read(['es','es','ja','xx']).targets).toEqual(['es','ja'])
+    expect(read(['es','fr','de','ja']).targets).toEqual(['es','fr','ja'])
+    expect(focusLanguages('it', ['es','fr','de','it'])).toEqual(['es','fr','it'])
     expect(EMPTY.profile.place).toBe('Worldwide')
   })
   it('keeps the directory usable after adopting a language without featured metadata', () => {
     expect(adopt('zu')).toBe(true)
     expect(featured('Zulu')).toContain('zu')
+  })
+  it('clears only the chosen language’s learning progress', () => {
+    const skill = { p: .5, tries: 1, last: 1, v: 1 }
+    const data = { ...EMPTY, skills: { 'it:greet0:recognise': skill, 'fr:greet0:recognise': skill }, words: { it: { ciao: 1 }, fr: { salut: 1 } }, ladder: { it: { level: 2, xp: 10, stars: { 1: 1 } }, fr: { level: 2, xp: 20, stars: { 1: 2 } } } }
+    const result = clearLanguageProgress(data, 'it')
+    expect(result.skills).toEqual({ 'fr:greet0:recognise': skill })
+    expect(result.words).toEqual({ fr: { salut: 1 } })
+    expect(Object.keys(result.ladder)).toEqual(['fr'])
+    expect(result.saved).toBe(data.saved)
   })
 })
 
