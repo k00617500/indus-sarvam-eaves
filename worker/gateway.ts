@@ -6,7 +6,7 @@ import { isExtra } from '../src/core/languages'
 import { canVoice } from '../src/core/support'
 import { agreed, CONSENT_SECONDS } from '../src/core/consent'
 import { identify, sameCode, useModels } from '../src/core/identify'
-import { beyondSarvam, hasGemini, hearBeyond, askGemini, speakBeyond, translateBeyond } from './backup'
+import { beyondSarvam, hasGemini, hasVoiceBackup, hearBeyond, askGemini, speakBeyond, translateBeyond } from './backup'
 import { requestFor } from './policy'
 import { cutWav } from './wav'
 useModels(import('../src/content/identify.json', { with: { type: 'json' } }).then(m => (m as { default?: unknown }).default ?? m))
@@ -225,7 +225,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
   const fail = (status: number, reason: string) => Response.json({ reason }, { status, headers })
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
-  const key = path === '/convert' ? keyFor('/document') || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY : path === '/examples' ? process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || keyFor('/assist') : path === '/episode' ? process.env.GEMINI_KEY || process.env.GEMINI_API_KEY : path === '/lesson' ? process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || keyFor('/assist') : keyFor(path)
+  const key = path === '/convert' ? keyFor('/document') || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY : path === '/examples' || path === '/episode' || path === '/lesson' ? process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || keyFor('/assist') : path === '/text-to-speech' ? keyFor(path) || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || process.env.ELEVENLABS_KEY || process.env.ELEVENLABS_API_KEY : keyFor(path)
   if (!key) return fail(503, 'configuration')
   const audio = path === '/hear' || path === '/dictate', voice = path === '/my-voice' || path === '/enrol'
   const length = Number(request.headers.get('content-length'))
@@ -272,7 +272,7 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (!task) return fail(400, 'input')
     if (path === '/lesson') {
       if (!topic) return fail(400, 'input')
-      const out = await generateLesson(topic, process.env.GEMINI_KEY, keyFor('/assist'), () => take(visitor, 1))
+      const out = await generateLesson(topic, process.env.GEMINI_KEY || process.env.GEMINI_API_KEY, keyFor('/assist'), () => take(visitor, 1))
       if (typeof out === 'string') return fail(429, out)
       return Response.json(out, { headers })
     }
@@ -289,7 +289,26 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     }
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
-    if (path === '/text-to-speech' && !speaks(data.to!)) return Response.json(await speakBeyond(data.input!, data.to!, retry, data.voice,data.region).catch(e => { console.error('voice', (e as Error).message.slice(0, 40)); throw new Error('no voice') }), { headers })
+    if (path === '/text-to-speech') {
+      const voiceKey = keyFor(path)
+      const backup = () => speakBeyond(data.input!, data.to!, undefined, data.voice, data.region)
+      const voiceFailure = (error: unknown): never => { throw new Error(/^(gemini|eleven) 429$/.test((error as Error).message) ? 'voice limit' : 'no voice') }
+      if (!speaks(data.to!) || !voiceKey) return Response.json(await speakBeyond(data.input!, data.to!, retry, data.voice, data.region).catch(voiceFailure), { headers })
+      try {
+        const response = await fetch('https://api.sarvam.ai' + task.path, {
+          method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(14_000),
+          headers: { 'api-subscription-key': voiceKey, 'content-type': 'application/json' }, body: JSON.stringify(task.body),
+        })
+        if (!response.ok) throw new Error('speech provider')
+        const result = await response.json() as { audios?: unknown }
+        if (!Array.isArray(result.audios) || typeof result.audios[0] !== 'string' || !result.audios[0]) throw new Error('speech empty')
+        return Response.json(result, { headers })
+      } catch (error) {
+        if (!hasVoiceBackup()) throw error
+        await retry(new Error('speech unavailable'))
+        return Response.json(await backup().catch(voiceFailure), { headers })
+      }
+    }
     if (path === '/world' && hasGemini() && (beyondSarvam(data.from!) || beyondSarvam(data.to!))) try { return Response.json(await translateBeyond(data.input!, data.from!, data.to!), { headers }) } catch (e) { await retry(e) }
     if (task.path === '/v2/chat/completions') return Response.json(await think(path, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/document') return Response.json(await readPage(task.body as string, key), { headers })
@@ -299,5 +318,5 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     })
     if (!upstream.ok) return fail(upstream.status >= 400 ? upstream.status : 502, 'provider')
     return new Response(upstream.body, { headers: { ...headers, 'content-type': 'application/json' } })
-  } catch (e) { console.error(path, (e as Error).name, /^[\w ]{1,40}$/.test((e as Error).message) ? (e as Error).message : ''); return (e as Error).message === 'no voice' ? fail(503, 'voice') : fail(502, 'provider') }
+  } catch (e) { console.error(path, (e as Error).name, /^[\w ]{1,40}$/.test((e as Error).message) ? (e as Error).message : ''); return (e as Error).message === 'voice limit' ? fail(429, 'voice_rate') : (e as Error).message === 'no voice' ? fail(503, 'voice') : fail(502, 'provider') }
 }

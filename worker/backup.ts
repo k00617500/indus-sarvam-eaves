@@ -11,6 +11,7 @@ const MODEL = 'gemini-3.1-flash-lite', VOICE_MODEL = 'gemini-3.8-flash-lite-tts'
 const geminiKey = () => process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || ''
 const elevenKey = () => process.env.ELEVENLABS_KEY || process.env.ELEVENLABS_API_KEY || ''
 export const hasGemini = () => !!geminiKey()
+export const hasVoiceBackup = () => !!(geminiKey() || elevenKey())
 /** A language that Sarvam's translation models do not list. */
 export const beyondSarvam = (code: string) => code !== 'auto' && code !== 'en-IN' && !canTranslate(code)
 

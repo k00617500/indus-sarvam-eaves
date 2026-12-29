@@ -19,7 +19,7 @@ const friendly: Record<number, string> = {
 async function post<T>(path: string, body: object | FormData, signal?: AbortSignal): Promise<T> {
   const form = body instanceof FormData
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : path === '/text-to-speech' ? 22_000 : 60_000), cancel = () => abort.abort()
+  const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : path === '/text-to-speech' ? 38_000 : 60_000), cancel = () => abort.abort()
   if (signal?.aborted) abort.abort()
   else signal?.addEventListener('abort', cancel, { once: true })
   let res: Response
@@ -38,6 +38,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
       const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
       if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
       if (reason === 'voice') throw new SarvamError('The voice for this language did not answer. Try again in a moment.', 503)
+      if (reason === 'voice_rate') throw new SarvamError('The online voice has reached its provider limit. Try later or use a voice installed on this device.', 429)
       if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
       if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
       if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
