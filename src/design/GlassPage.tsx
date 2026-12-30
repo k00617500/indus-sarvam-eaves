@@ -15,7 +15,7 @@ export function GlassPage({ header, children, content, sky, panel, bare, initial
   return <View style={{ flex: 1, backgroundColor: panel ? c.panel : c.bg }}>
     <BlurTargetView ref={target} style={{ flex: 1 }}>
       {sky && <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: 620 }, { [Platform.OS === 'web' ? 'backgroundImage' : 'experimental_backgroundImage']: 'linear-gradient(to bottom, #34507A, #1A2B4B 38%, #0A1122 70%, ' + (panel ? c.panel : c.bg) + ')' }]} />}
-      <ScrollView {...(bare ? { dataSet: { bare: '1' } } : {}) as object} showsVerticalScrollIndicator={!bare} keyboardShouldPersistTaps="handled" scrollEventThrottle={16}
+      <ScrollView style={Platform.OS === 'web' ? { scrollPaddingTop: height } as ViewStyle : undefined} {...(bare ? { dataSet: { bare: '1' } } : {}) as object} showsVerticalScrollIndicator={!bare} keyboardShouldPersistTaps="handled" scrollEventThrottle={16}
         onScroll={({ nativeEvent: e }) => {
           const room = e.contentSize.height - e.layoutMeasurement.height
           progress.setValue(room > 0 ? Math.max(0, Math.min(1, e.contentOffset.y / room)) : 0)

@@ -36,8 +36,8 @@ export function Tour() {
   const left = box ? Math.max(16, Math.min(width - card - 16, box.x + box.w / 2 - card / 2)) : (width - card) / 2
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel="Don’t know how this works? Start the tutorial" onPress={() => setAt(0)}
-      style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: c.action, backgroundColor: c.tint }}>
-      <T kind="label" style={{ fontSize: 12, letterSpacing: .6 }}>DON’T KNOW HOW THIS WORKS?</T><Glyph name="arrow-right" size={14} color={c.action} />
+      style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: width < 420 ? 6 : 8, minHeight: 32, paddingHorizontal: width < 420 ? 9 : 12, borderRadius: 16, borderWidth: 1, borderColor: c.action, backgroundColor: c.tint }}>
+      <T kind="label" style={{ fontSize: width < 420 ? 11 : 12, letterSpacing: width < 420 ? 0 : .6 }}>DON’T KNOW HOW THIS WORKS?</T><Glyph name="arrow-right" size={14} color={c.action} />
     </Pressable>
     {!!step && <Modal visible transparent animationType="fade" onRequestClose={() => setAt(-1)}>
       <View style={{ flex: 1, overflow: 'hidden', backgroundColor: box ? 'transparent' : 'rgba(0,0,0,.72)', justifyContent: 'center' }}>

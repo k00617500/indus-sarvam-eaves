@@ -4,6 +4,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { File } from 'expo-file-system'
 import { maxUpload } from '../core/reading'
 import { Button } from '../design/ui'
+import { Drop } from './Drop'
 import { convert } from '../providers/sarvam'
 
 export type InputProps={
@@ -29,7 +30,7 @@ export function ReadingInput({submit,warn}:InputProps){
     }catch{warn('Could not open the file.')}
   }
   return <>
-    <Button icon="file-text" label="Upload text or photo · 25 MB" onPress={()=>void pick(false)}/>
+    <Drop label="Upload text or photo" detail="TXT, PNG, JPG or WebP · 25 MB" pick={()=>void pick(false)} warn={warn}/>
     <Button icon="camera" label="Scan document" onPress={()=>void pick(true)}/>
   </>
 }

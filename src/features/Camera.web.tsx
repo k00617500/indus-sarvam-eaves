@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { Button, Note, Row } from '../design/ui'
+import { CaptureArt } from './CaptureArt'
 import { play } from '../platform/sound'
 
 export const liveCamera = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
@@ -49,13 +50,14 @@ export function Camera({ onShot, onClose, onChoose }: { onShot: (s: Shot) => voi
     const uri = canvas.toDataURL('image/jpeg', .92)
     setTimeout(() => onShot({ uri, width: canvas.width, height: canvas.height }), 220)
   }
-  if (error) return <View style={{ gap: 12, flex: 1, justifyContent: 'center' }}><Note text={error} bad /><Row style={{ justifyContent: 'center' }}>{onChoose && <Button kind="primary" icon="image" label="Choose photo" onPress={onChoose} />}<Button label="Close camera" onPress={onClose} /></Row></View>
+  if (error) return <View style={{ gap: 12, flex: 1, justifyContent: 'center' }}><View style={{ alignItems: 'center' }}><CaptureArt kind="camera" size={148} /></View><Note text={error} bad /><Row style={{ justifyContent: 'center' }}>{onChoose && <Button kind="primary" icon="image" label="Choose photo" onPress={onChoose} />}<Button label="Close camera" onPress={onClose} /></Row></View>
   return <div className="eaves-cam" data-ready={ready || undefined} onWheel={e => { if (ready) zoomTo(zoom * Math.exp(-e.deltaY * .0015)) }}
     onPointerDown={e => { fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.current.size === 2) pinch.current = { gap: gap(), zoom } }}
     onPointerMove={e => { if (!fingers.current.has(e.pointerId)) return; fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch.current?.gap && fingers.current.size === 2) zoomTo(pinch.current.zoom * gap() / pinch.current.gap) }}
     onPointerUp={e => { fingers.current.delete(e.pointerId); pinch.current = undefined }} onPointerCancel={e => { fingers.current.delete(e.pointerId); pinch.current = undefined }} onPointerLeave={e => { fingers.current.delete(e.pointerId); pinch.current = undefined }}>
     <video ref={video} muted playsInline style={lens.current || zoom === 1 ? undefined : { transform: `scale(${zoom})${back ? '' : ' scaleX(-1)'}`, transition: 'transform .12s' }} aria-label="Camera preview" data-mirror={!back || undefined} onLoadedMetadata={() => setReady(true)}
       onClick={e => { const b = e.currentTarget.getBoundingClientRect(); setSpot({ x: e.clientX - b.left, y: e.clientY - b.top, n: (spot?.n ?? 0) + 1 }); void track.current?.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {}) }} />
+    {!ready && <div className="waiting" aria-hidden><CaptureArt kind="camera" size={148} /></div>}
     <div className="frame" aria-hidden><i /><i /><i /><i /><b /></div>
     {spot && <span key={spot.n} className="spot" aria-hidden style={{ left: spot.x, top: spot.y }} />}
     <div className="hint" role="status">{ready ? 'Fit the words inside the frame' : 'Starting the camera…'}</div>

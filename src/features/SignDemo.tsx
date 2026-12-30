@@ -3,20 +3,23 @@ import { PanResponder, Platform, View } from 'react-native'
 import Svg, { Polyline } from 'react-native-svg'
 import { boundsOf, type Drawn } from '../core/handModel'
 import { formed, handAt, HAND, TRACE, type Sign } from '../core/signPhrases'
-import { posed, shapeOfHand, type Pose, type Shape } from '../core/signLands'
+import { posed, shapeOfHand, type Item, type Pose, type Shape } from '../core/signLands'
 import { typicalHand, type Points } from '../core/signs'
 import { useTheme } from '../design/theme'
-import { Button, IconButton, Row } from '../design/ui'
+import { Button, IconButton, Row, T } from '../design/ui'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { Hands } from './Hands'
 
+/** Someone else decides whether the demo plays: the camera practice, which keeps it going round. */
+export interface Auto { on: boolean; set: (on: boolean) => void }
 /** A clock from 0 to 1 that rests at the end before it starts again. Stands still when the person asked for less motion. */
-function useClock(ms: number, key: string, still: boolean) {
+function useClock(ms: number, key: string, still: boolean, stride: number, auto?: Auto) {
   const reduced = useReducedMotion()
-  const [t, setT] = useState(still ? 1 : 0), [on, setOn] = useState(!still), [slow, setSlow] = useState(false)
+  const [t, setT] = useState(still ? 1 : 0), [own, setOwn] = useState(!still), [slow, setSlow] = useState(false)
+  const on = auto ? auto.on : own, setOn = auto ? auto.set : setOwn, led = !!auto
   const running = on && !reduced
   const place = useRef(0); place.current = t
-  useEffect(() => { place.current = reduced || still ? 1 : 0; setT(place.current); setOn(!still) }, [key, reduced, still])
+  useEffect(() => { place.current = reduced || (still && !led) ? 1 : 0; setT(place.current); setOwn(!still) }, [key, reduced, still, led])
   useEffect(() => {
     if (!running) return
     const long = ms * (slow ? 1.7 : 1), began = Date.now() - (place.current < 1 ? place.current * long : 0)
@@ -26,7 +29,7 @@ function useClock(ms: number, key: string, still: boolean) {
     })
     return () => cancelAnimationFrame(frame)
   }, [running, slow, ms, key])
-  return { t, running, slow, setSlow, toggle: () => { if (!reduced) setOn(o => !o) }, reduced, step: () => { setOn(false); setT(v => v >= 1 ? 0 : Math.min(1, v + .125)) } }
+  return { t, running, slow, setSlow, toggle: () => { if (!reduced) setOn(!on) }, reduced, step: () => { setOn(false); setT(v => v >= 1 ? 0 : Math.min(1, v + stride)) } }
 }
 type Clock = ReturnType<typeof useClock>
 function DemoControls({ clock, tight }: { clock: Clock; tight?: boolean }) {
@@ -67,9 +70,11 @@ const spin = (hands: Drawn[], angle: number, middle: number): Drawn[] => {
 }
 
 /** The moving demo with its buttons. It keeps its own clock, so the rest of the page is not drawn again for every step. */
-export function Demo({ sign, shape, pose, letter, spoken, width, height, mirror, tight }: { sign?: Sign; shape?: Shape; /** Turns the finished hand. */ pose?: Pose; letter: string; /** What a screen reader says instead of the answer. */ spoken?: string; width: number; height: number; mirror?: boolean; /** Small buttons, for a narrow panel. */ tight?: boolean }) {
-  const air = !shape && (letter === 'J' || letter === 'Z'), key = sign ? sign.id : (shape ?? '') + letter
-  const clock = useClock(sign ? sign.ms ?? 2400 : air ? 4200 : 2800, key, !sign && !air)
+export function Demo({ sign, shape, pose, spell, letter, spoken, width, height, mirror, tight, bare, auto }: { sign?: Sign; /** A word made of still shapes, one after the other. */ spell?: readonly Item[]; auto?: Auto; shape?: Shape; /** Turns the finished hand. */ pose?: Pose; letter: string; /** What a screen reader says instead of the answer. */ spoken?: string; width: number; height: number; mirror?: boolean; /** Small buttons, for a narrow panel. */ tight?: boolean; /** No buttons, when something else pauses it. */ bare?: boolean }) {
+  const air = !shape && (letter === 'J' || letter === 'Z'), key = sign ? sign.id : (shape ?? '') + (pose ?? '') + letter
+  const clock = useClock(sign ? sign.ms ?? 2400 : spell ? spell.length * 1700 : air ? 4200 : 2800, key, !sign && !air && !spell, spell ? 1 / spell.length : .125, auto)
+  // Each letter of a word forms and then rests a moment.
+  const n = spell?.length ?? 1, now = Math.min(n - 1, Math.floor(clock.t * n)), part = spell?.[now]
   const [angle, setAngle] = useState(0), began = useRef(0), held = useRef(0); held.current = angle
   useEffect(() => setAngle(0), [key])
   const pan = useRef(PanResponder.create({
@@ -80,9 +85,10 @@ export function Demo({ sign, shape, pose, letter, spoken, width, height, mirror,
   })).current
   return <>
     <View {...pan.panHandlers} style={[{ height, borderRadius: 16, overflow: 'hidden', backgroundColor: '#0B0B0D', alignItems: 'center' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', cursor: 'grab' } as object)]}>
-      {sign ? <SignFigure sign={sign} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={spoken ?? `Hands signing ${sign.en}. ${sign.how}`} /> : <LetterFigure key={key} shape={shape} pose={pose} letter={letter} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={spoken ?? (shape?`Handshape ${letter}`:`A hand forming the letter ${letter}`)} />}
+      {sign ? <SignFigure sign={sign} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={spoken ?? `Hands signing ${sign.en}. ${sign.how}`} /> : part ? <View><LetterFigure key={key + now} shape={part.shape} pose={part.pose} letter={part.label} t={Math.min(1, (clock.t * n - now) * 1.5)} width={width} height={height} mirror={mirror} angle={angle} label={spoken ?? `A hand spelling ${letter}, now ${part.label}`} /><View style={{ position: 'absolute', left: 14, top: 10 }}><T kind="title" color="#fff">{part.label}</T></View></View>
+        : <LetterFigure key={key} shape={shape} pose={pose} letter={letter} t={clock.t} width={width} height={height} mirror={mirror} angle={angle} label={spoken ?? (shape?`Handshape ${letter}`:`A hand forming the letter ${letter}`)} />}
     </View>
-    <DemoControls clock={clock} tight={tight} />
+    {!bare && <DemoControls clock={clock} tight={tight} />}
   </>
 }
 /** Only the hands, as large as the whole movement allows. `mirror` shows them the way a person sees themselves. */

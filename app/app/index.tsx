@@ -33,7 +33,7 @@ export default function Discover() {
   const phrase = ORDER[at]!, line = app.said(phrase), scene = phrase.scene
   const tried = (id: string) => (['recognise', 'produce'] as const).some(m => (app.data.skills[`${app.lang}:${id}:${m}`]?.tries ?? 0) > 0)
   const inScene = ORDER.filter(p => p.scene === scene)
-  const big = wide ? Math.min(84, content * .092) : 46
+  const big = wide ? Math.min(84, content * .092) : Math.max(24, Math.min(46, Math.floor((content - 120) / (Math.max(...SCENES[scene].split(' ').map(w => w.length)) * .52))))
   const stat = (value: number, label: string) => <View style={{ flex: 1 }}>
     <Text style={{ fontFamily: thin, fontSize: wide ? 58 : 44, lineHeight: wide ? 64 : 50, letterSpacing: -2, color: c.ink }}>{value}</Text>
     <T kind="small">{label}</T>

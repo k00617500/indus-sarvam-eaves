@@ -6,7 +6,7 @@ import { dayKey } from '../core/data'
 import { FIRST_ANIMAL } from '../core/animals'
 import { Glyph } from '../design/Glyph'
 import { useTheme } from '../design/theme'
-import { Bar, Card, Row, T } from '../design/ui'
+import { useLayout, Bar, Card, Row, T } from '../design/ui'
 import { play } from '../platform/sound'
 import { useApp } from '../state'
 import { Creature } from './Creature'
@@ -16,12 +16,13 @@ export function Today({ onDaily }: { onDaily?: () => void }) {
   const app = useApp()
   const c = useTheme()
   const router = useRouter()
+  const { content } = useLayout()
   const [call, setCall] = useState(0)
   const day = dayKey(Date.now()), got = goalProgress(app.data, day, dayKey), done = app.data.days[day]?.done ?? [], all = GOALS.every(g => done.includes(g.id))
   const ready = GOALS.filter(g => got[g.id] >= 1 && !done.includes(g.id)).length
   return <Card style={{ gap: 14 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <Creature id={app.data.profile.animal ?? FIRST_ANIMAL} size={104} call={call} onPress={() => setCall(call + 1)} />
+      <Creature id={app.data.profile.animal ?? FIRST_ANIMAL} size={content < 360 ? 72 : 104} call={call} onPress={() => setCall(call + 1)} />
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <T kind="heading">{all ? 'All done for today' : ready ? 'Something to collect' : 'Today'}</T>
         <T kind="small">{weekPoints(app.data.days, day)} points this week · {daysLeft(day)} {daysLeft(day) === 1 ? 'day' : 'days'} left in the tournament</T>

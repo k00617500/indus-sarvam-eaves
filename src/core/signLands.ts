@@ -1,3 +1,4 @@
+import { phrasesOf, phraseSource } from './landPhrases'
 import { formed, handAt, turned, type FormName, type Sign } from './signPhrases'
 import { typicalHand, type Points } from './signs'
 
@@ -9,10 +10,10 @@ import { typicalHand, type Points } from './signs'
 export type Shape = FormName | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'X' | 'Y'
 /** Roll and yaw in degrees. Yaw 180 shows the back of the hand. */
 export type Pose = readonly [roll: number, yaw: number]
-export interface Item { label: string; how: string; shape?: Shape; pose?: Pose; /** Drawn in the air, like in ASL. */ air?: 'J' | 'Z'; /** Two hands that move. */ sign?: Sign }
+export interface Item { label: string; how: string; shape?: Shape; pose?: Pose; /** Drawn in the air, like in ASL. */ air?: 'J' | 'Z'; /** Two hands that move. */ sign?: Sign; /** Where two hands must meet. */ touch?: { on: 'tip'; tip: number } | { on: 'palm'; with: 'point' | 'two' | 'trio' | 'pair' }; /** A word spelled with still shapes of this alphabet. */ spell?: readonly Item[]; /** Items that look nearly the same share this. */ like?: string }
 export interface Set { name: string; items: readonly Item[] }
 /** `id` is the country code, which is also the name of its flag. */
-export interface Land { id: string; country: string; name: string; sets: readonly Set[]; note: string; source: string }
+export interface Land { id: string; country: string; name: string; sets: readonly Set[]; note: string; source: string; /** Where the phrases come from. */ phrases?: string }
 
 export const shapeOfHand = (shape: Shape): Points => /^[A-Z]$/.test(shape) ? typicalHand(shape)! : formed(shape as FormName)
 export const posed = (p: Points, pose?: Pose): Points => pose ? turned(p, pose[0], pose[1], 0, false) : p
@@ -43,7 +44,7 @@ const vowel = (label: string, tip: number, finger: string): Item => {
   const [x, y] = handAt(OPEN_HAND, 0, true)[tip]! as unknown as [number, number]
   const how = `Hold one hand open. Touch the tip of its ${finger} with the index finger of your other hand.`
   const away = [x - 30, y - 4, 'point', 62] as const, at = [x - 3, y, 'point', 62] as const
-  return { label, how, sign: { id: 'touch-' + tip, scene: 'greet', en: label, how, hold: 8, ms: 2200, left: OPEN_HAND, right: [[0, ...away], [.3, ...at], [.5, ...away], [.75, ...at], [1, ...at]], look: { from: 'xxxx', move: 'tap' } } }
+  return { label, how, touch: { on: 'tip', tip }, sign: { id: 'touch-' + tip, scene: 'greet', en: label, how, hold: 8, ms: 2200, left: OPEN_HAND, right: [[0, ...away], [.3, ...at], [.5, ...away], [.75, ...at], [1, ...at]], look: { from: 'xxxx', move: 'tap' } } }
 }
 const VOWELS: Item[] = [vowel('A', 4, 'thumb'), vowel('E', 8, 'index finger'), vowel('I', 12, 'middle finger'), vowel('O', 16, 'ring finger'), vowel('U', 20, 'little finger')]
 /** Fingers of one hand laid on the open palm of the other. */
@@ -51,7 +52,7 @@ const PALM_UP = [[0, 196, 212, 'flat', 40]] as const
 const onPalm = (label: string, shape: 'point' | 'two' | 'trio' | 'pair', fingers: string): Item => {
   const how = `Hold one palm open. Lay ${fingers} of your other hand across it.`
   const away = [150, 186, shape, 76] as const, at = [194, 214, shape, 76] as const
-  return { label, how, sign: { id: 'palm-' + shape, scene: 'greet', en: label, how, hold: 8, ms: 2000, left: PALM_UP, right: [[0, ...away], [.2, ...away], [.6, ...at], [1, ...at]], look: { from: 'xxxx', move: 'tap' } } }
+  return { label, how, touch: { on: 'palm', with: shape }, sign: { id: 'palm-' + shape, scene: 'greet', en: label, how, hold: 8, ms: 2000, left: PALM_UP, right: [[0, ...away], [.2, ...away], [.6, ...at], [1, ...at]], look: { from: 'xxxx', move: 'tap' } } }
 }
 const BRITISH: Set[] = [{ name: 'Vowels', items: VOWELS }, { name: 'Letters on the palm', items: [onPalm('L', 'point', 'the index finger'), onPalm('M', 'trio', 'three fingers'), onPalm('N', 'two', 'two fingers'), onPalm('V', 'pair', 'two spread fingers'), item('C', 'C', 'Curve one hand like the letter C.')] }]
 
@@ -63,7 +64,7 @@ const cyrillic = (more: Item[]) => inOrder([item('А', 'a'), item('В', 'flat'),
 const ISL_NUMBERS = [...upTo(5), item('6', 'pinky'), item('7', 'hook', 'Raise your index finger and bend its tip.'), item('8', 'three'), item('9', 'nine', 'Turn a closed hand sideways and point your thumb down.'), item('0', 'O')]
 const CHINESE = [item('1', 'point'), item('2', 'pair'), item('3', 'F', 'Close your thumb and index finger and raise the other three.'), item('4', 'four'), item('5', 'five'), item('6', 'y')]
 
-export const LANDS: readonly Land[] = [
+const LETTERS_FIRST: readonly Land[] = [
   { id: 'in', country: 'India', name: 'Indian Sign Language', sets: [{ name: 'Numbers', items: ISL_NUMBERS }, { name: 'Vowels', items: VOWELS }], source: 'ISLRTC number chart, Government of India. Vowels follow the two-handed alphabet India shares with Britain.', note: 'Face your palm out for the numbers. Most letters use both hands.' },
   { id: 'ph', country: 'Philippines', name: 'Filipino Sign Language', sets: [{ name: 'Letters', items: same(ASL_LETTERS) }, { name: 'Numbers', items: [item('1', 'point'), item('2', 'pair'), item('3', 'three'), item('4', 'four'), item('5', 'five'), item('6', 'w', 'Raise three fingers. Touch your little finger with your thumb.'), item('7', 'seven', 'Raise all fingers but the ring finger. Touch it with your thumb.'), item('8', 'eight', 'Raise all fingers but the middle finger. Touch it with your thumb.'), item('9', 'F'), item('0', 'O')] }], source: COMMONS + ': FSL alphabet and numbers', note: 'The letter T has its own local shape, so it is left out here.' },
   { id: 'gb', country: 'United Kingdom', name: 'British Sign Language', sets: BRITISH, source: COMMONS + ': British Sign Language chart', note: 'British letters use two hands. Vowels are the five fingertips.' },
@@ -92,10 +93,21 @@ export const LANDS: readonly Land[] = [
   { id: 'ng', country: 'Nigeria', name: 'Nigerian Sign Language', sets: [{ name: 'Letters', items: same(ASL_LETTERS) }], source: 'Wikipedia: Nigerian Sign Language', note: 'It grew from American Sign Language, so these are the American letters. Local shapes were not checked.' },
   { id: 'my', country: 'Malaysia', name: 'Malaysian Sign Language', sets: [{ name: 'Letters', items: same(ASL_LETTERS) }], source: 'Wikipedia: Malaysian Sign Language', note: 'It is based on American Sign Language, so these are the American letters. Local shapes were not checked.' },
   ...([['es', 'Spain', 'Spanish Sign Language'], ['nl', 'Netherlands', 'Sign Language of the Netherlands'], ['gr', 'Greece', 'Greek Sign Language'], ['pk', 'Pakistan', 'Pakistan Sign Language'], ['ir', 'Iran', 'Persian Sign Language'], ['id', 'Indonesia', 'Indonesian Sign Language'], ['th', 'Thailand', 'Thai Sign Language'], ['vn', 'Vietnam', 'Vietnamese Sign Language']] as const).map(([id, country, name]): Land => ({
-    id, country, name, source: '', note: `Eaves has no checked drawing of ${name} yet, so nothing here is presented as part of it. These hand shapes train your fingers for any sign language.`,
+    id, country, name, source: '', note: `Eaves has no checked drawing of the ${name} alphabet yet. This finger warm-up trains your hand for any sign language and is not part of it.`,
     sets: [{ name: 'Finger warm-up', items: [item('Point', 'point'), item('Two', 'pair'), item('Three', 'w'), item('Four', 'four'), item('Open', 'five'), item('Hook', 'hook'), item('Fist', 'fist'), item('Little finger', 'pinky')] }],
   })),
 ]
+/** Two countries have no published phrase that could be read, but their own alphabet spells everyday words. */
+const SPELLED: Record<string, readonly (readonly [label: string, word: string])[]> = { il: [['Hello · שלום', 'שלומ'], ['Thank you · תודה', 'תודה']], ua: [['Mum · МАМА', 'МАМА'], ['Dad · ТАТО', 'ТАТО']] }
+const spelledIn = ({ id, sets }: Land): Item[] => (SPELLED[id] ?? []).map(([label, word]) => {
+  const spell = [...word].map(l => sets[0]!.items.find(i => i.label === l)!)
+  return { label, spell, how: `Spell it with one hand, letter by letter: ${spell.map(s => s.label).join(' ')}.` }
+})
+/** Phrases come last, because what a person has done is saved by the place of its set. */
+export const LANDS: readonly Land[] = LETTERS_FIRST.map(land => {
+  const items: Item[] = [...phrasesOf(land.id), ...spelledIn(land)]
+  return items.length ? { ...land, sets: [...land.sets, { name: 'Phrases', items }], phrases: phraseSource(land.id) || `${land.source}. The words are spelled with these letters, because no published description of a sign was clear enough yet` } : land
+})
 export const landOf = (id: string) => LANDS.find(l => l.id === (id === 'eg' ? 'sa' : id))
 /** True when the shapes shown belong to the country's own sign language. */
 export const drawn = (land: Land) => !!land.source

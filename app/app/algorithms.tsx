@@ -79,7 +79,7 @@ function Sampling() {
     <View accessible accessibilityLabel={parts.map(x => `${SCENES[x.id]} ${Math.round(x.share * 100)} percent`).join(', ')} style={{ flexDirection: 'row', gap: 2, height: 34, borderRadius: 10, overflow: 'hidden' }}>
       {parts.filter(x => x.share > 0).map(x => <View key={x.id} style={{ flexGrow: x.share, flexBasis: 0 }}><Gradient id={'bar-' + x.id} fill={x.fill} /></View>)}
     </View>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -6 }}>{parts.map(x => <View key={x.id} style={{ width: content >= 760 ? '33.33%' : '50%', padding: 6, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -6 }}>{parts.map(x => <View key={x.id} style={{ width: content >= 760 ? '33.33%' : content < 360 ? '100%' : '50%', padding: 6, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
       <View style={{ width: 16, height: 36, borderRadius: 6, overflow: 'hidden' }}><Gradient id={'key-' + x.id} fill={x.fill} /></View>
       <View style={{ flex: 1, minWidth: 0 }}><T kind={x.id === best.scene ? 'strong' : 'body'} lines={2}>{SCENES[x.id]}</T><T kind="small">{Math.round(x.share * 100)}% · score {x.score.toFixed(2)}</T></View>
     </View>)}</View>

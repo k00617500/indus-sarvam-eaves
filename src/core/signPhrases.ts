@@ -29,6 +29,7 @@ export const FORMS = {
   r: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST], wide: -1 }, y: { thumb: 'out', fingers: [FIST, FIST, FIST, OPEN], wide: 1 }, fly: { thumb: 'out', fingers: [OPEN, FIST, FIST, OPEN], wide: .6 },
   middle: { thumb: 'out', fingers: [OPEN, [55, 12], OPEN, OPEN], wide: 1 }, pinky: { thumb: 'across', fingers: [FIST, FIST, FIST, OPEN] },
   trio: { thumb: 'across', fingers: [OPEN, OPEN, OPEN, FIST] }, horns: { thumb: 'across', fingers: [OPEN, FIST, FIST, OPEN], wide: .5 }, hooks: { thumb: 'across', fingers: [[0, 90], [0, 90], FIST, FIST], wide: 1 }, last: { thumb: 'across', fingers: [FIST, FIST, OPEN, OPEN] },
+  ok: { thumb: 'touch', fingers: [REACH, OPEN, OPEN, OPEN], wide: .7 }, lean: { thumb: 'out', fingers: [[98, 24], FIST, FIST, FIST] }, fold: { thumb: 'side', fingers: all([98, 24]) },
   seven: { thumb: 'across', fingers: [OPEN, OPEN, FIST, OPEN], wide: 1 }, eight: { thumb: 'across', fingers: [OPEN, FIST, OPEN, OPEN], wide: 1 },
 } as const satisfies Record<string, Form>
 export type FormName = keyof typeof FORMS
@@ -54,20 +55,20 @@ export function formed(name: FormName): Points {
 const MADE = Object.fromEntries((Object.keys(FORMS) as FormName[]).map(n => [n, formed(n)])) as Record<FormName, Points>
 
 /** One moment: when (0 to 1), where, which hand shape, then roll to the middle, yaw and pitch in degrees. */
-type Key = readonly [t: number, x: number, y: number, form: FormName, roll?: number, yaw?: number, pitch?: number]
+export type Key = readonly [t: number, x: number, y: number, form: FormName, roll?: number, yaw?: number, pitch?: number]
 export type Move = 'out' | 'circle' | 'side' | 'slide' | 'left' | 'right' | 'wiggle' | 'nod' | 'tap' | 'up' | 'down' | 'still' | 'change'
 /** What the camera looks for in the main hand: index to little finger, 1 is straight, 0 is folded, c is curved, b is bent below the fingers beside it, o meets the thumb, x is either. O is all fingertips together. */
 export interface Look { from: string; to?: string; move: Move }
 export interface Sign { id: string; scene: Scene; en: string; how: string; right?: readonly Key[]; left?: readonly Key[]; /** The point of the hand that is placed. 9 is its middle, 8 and 12 are fingertips. */ hold?: number; ms?: number; look: Look; /** Where on the body it happens. The demo shows only hands, so this is written beside them. */ near?: string }
 
-const circle = (x: number, y: number, r: number, form: FormName, roll = 0, yaw = 0, pitch = 0, turns = 2): Key[] =>
+export const circle = (x: number, y: number, r: number, form: FormName, roll = 0, yaw = 0, pitch = 0, turns = 2): Key[] =>
   Array.from({ length: turns * 8 + 1 }, (_, i) => { const a = i / 8 * 2 * Math.PI; return [i / (turns * 8), x - Math.sin(a) * r, y - Math.cos(a) * r, form, roll, yaw, pitch] })
 /** Goes from one pose to another and back, a few times. */
-const between = (a: readonly [number, number, FormName, number?, number?, number?], b: typeof a, times = 2): Key[] =>
+export const between = (a: readonly [number, number, FormName, number?, number?, number?], b: typeof a, times = 2): Key[] =>
   Array.from({ length: times * 2 + 1 }, (_, i) => [i / (times * 2), ...(i % 2 ? b : a)])
-const still = (x: number, y: number, form: FormName, roll = 0, yaw = 0, pitch = 0): Key[] => [[0, x, y, form, roll, yaw, pitch]]
+export const still = (x: number, y: number, form: FormName, roll = 0, yaw = 0, pitch = 0): Key[] => [[0, x, y, form, roll, yaw, pitch]]
 /** The other hand held flat in front, palm up. */
-const PALM = still(178, 226, 'flat', 84, 0, -62)
+export const PALM = still(178, 226, 'flat', 84, 0, -62)
 
 export const SIGNS: readonly Sign[] = [
   { id: 'hello', near: 'At your forehead', scene: 'greet', en: 'Hello', how: 'Touch the side of your forehead with a flat hand, then move it away from your head.', hold: 12, right: [[0, 134, 62, 'flat', 38], [.25, 134, 62, 'flat', 38], [.7, 66, 60, 'flat', 8], [1, 66, 60, 'flat', 8]], look: { from: '1111', move: 'out' } },

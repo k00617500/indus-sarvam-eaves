@@ -214,8 +214,8 @@ export default function Scan() {
         </View> : <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center' }}><View style={{ gap: 14, alignSelf: 'stretch' }}><Drop label="Scan a photo" pick={()=>void pick(false)} photo={use} warn={setError} disabled={!!busy} />
           {ocrSupported && <><T kind="small" center>No sign nearby? Try one of these.</T><View style={{ flexDirection: 'row', gap: 8 }}>{SAMPLES.map(s => <Button key={s.id} label={`${s.title}, ${s.about}`} onPress={() => void sample(s.id, s.script)} style={{ flex: 1, minHeight: 64, paddingHorizontal: 8 }} />)}</View></>}</View></View>}
         {!live && <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setWhole(undefined); setPhoto(undefined); setLive(true) } else void pick(true) }} style={{ flex: 1, minHeight: 52, borderRadius: 26 }} />
-          <Button icon="image" label="Choose photo" disabled={!!busy && !blocks} onPress={() => void pick(false)} style={{ flex: 1, minHeight: 52, borderRadius: 26 }} />
+          <Button kind={photo ? 'quiet' : 'primary'} icon="camera" label={photo ? 'New photo' : 'Open camera'} disabled={!!busy && !blocks} onPress={() => { if (liveCamera) { reset(); setWhole(undefined); setPhoto(undefined); setLive(true) } else void pick(true) }} style={{ flex: 1, minHeight: 52, borderRadius: 26, paddingHorizontal: 8 }} />
+          <Button icon="image" label="Choose photo" disabled={!!busy && !blocks} onPress={() => void pick(false)} style={{ flex: 1, minHeight: 52, borderRadius: 26, paddingHorizontal: 8 }} />
         </View>}
         {photo && !blocks && !live && <Button kind="primary" label={busy || 'Read the photo'} disabled={!!busy} onPress={() => void read()} />}
         {progress !== null && <Bar value={progress} label="Reading progress" />}

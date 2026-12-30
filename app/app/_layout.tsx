@@ -109,7 +109,7 @@ export default function Shell() {
     return <Pressable key={g.name} accessibilityRole="link" accessibilityLabel={g.name} accessibilityState={{ selected: on }} aria-current={on ? 'page' : undefined} onPress={() => router.navigate(g.places[0]!.path as Href)}
       style={side ? { height: step, alignItems: 'center', justifyContent: 'center', paddingBottom: 4 } : { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
       <Glyph name={g.icon} size={22} color={on ? c.accent : c.muted} />
-      {!side && <T kind="label" color={on ? c.ink : c.muted} style={{ fontSize: 11, lineHeight: 15 }}>{g.name}</T>}
+      {!side && <T kind="label" color={on ? c.ink : c.muted} style={{ fontSize: Math.max(9.5, Math.min(11, step / 5.2)), lineHeight: 15 }}>{g.name}</T>}
     </Pressable>
   })
   const { avatar, animal, handle, name } = app.data.profile

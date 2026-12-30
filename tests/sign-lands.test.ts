@@ -16,7 +16,7 @@ describe('sign lessons by country', () => {
   })
   it('draws every hand with 21 real points', () => {
     for (const { land, item } of items) {
-      const hands = item.sign ? handsAt(item.sign, .5).map(h => h.points) : item.air ? [] : [posed(shapeOfHand(item.shape!), item.pose)]
+      const hands = item.spell ? item.spell.map(s => posed(shapeOfHand(s.shape!), s.pose)) : item.sign ? handsAt(item.sign, .5).map(h => h.points) : item.air ? [] : [posed(shapeOfHand(item.shape!), item.pose)]
       expect(item.sign || item.air || hands.length, land.id + item.label).toBeTruthy()
       for (const p of hands) { expect(p).toHaveLength(21); expect(p.flat().every(Number.isFinite)).toBe(true) }
     }

@@ -8,12 +8,13 @@ import mark from './mark.json'
 import { Surface, type Tone } from './Surface'
 import { Glyph, type Icon } from './Glyph'
 import { GlassPage } from './GlassPage'
-import { Children, createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, type ComponentRef, type ReactNode } from 'react'
 import { act, fx } from '../motion/fx'
 import { Reveal } from '../motion/Reveal'
 import { useReducedMotion } from '../motion/useReducedMotion'
 import { usePathname, useRouter, type Href } from 'expo-router'
-import { Animated, Easing, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
+import { Animated, Easing, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native'
+import { rimOf } from '../core/rim'
 import { groupOf, useMenuOpen } from './menu'
 import { display, semibold, sans, serif, useTheme } from './theme'
 
@@ -149,16 +150,23 @@ export function useLayout() {
   const open = useMenuOpen()
   /** Room for the list of pages beside the icons. */
   const full = side && open && width >= 1080 && height >= 560
-  const content = width - (full ? 360 : side ? 104 : 0)
+  const content = width - (Platform.OS === 'web' ? 2 * rimOf(width, height) : 0) - (full ? 360 : side ? 104 : 0)
   return { width, height, short, side, full, roomy: height >= 620, content, two: content >= 600 }
+}
+
+/** Slides the open one into view, so nobody has to hunt for where they are. */
+const useShown = () => {
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null), shown = useRef(false)
+  return { strip, show: (on: boolean) => (e: LayoutChangeEvent) => { if (!on || shown.current) return; shown.current = true; strip.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 24), animated: false }) } }
 }
 
 /** Pages inside a page: one rounded bar with the open one filled. */
 export function Tabs<V extends string>({ options, value, onChange, label }: { options: readonly (readonly [V, string, Icon?])[]; value: V; onChange: (v: V) => void; label: string }) {
   const c = useTheme()
   const tr = useUI()
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={{ flexGrow: 0, maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 26, backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim }} contentContainerStyle={{ padding: 4, gap: 2 }}>
-    {options.map(([v, text, icon]) => <Pressable key={v} accessibilityRole="tab" accessibilityLabel={tr(text)} accessibilityState={{ selected: v === value }} aria-selected={v === value} onPress={() => onChange(v)}
+  const { strip, show } = useShown()
+  return <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} style={{ flexGrow: 0, maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 26, backgroundColor: c.pane, borderWidth: 1, borderColor: c.rim }} contentContainerStyle={{ padding: 4, gap: 2 }}>
+    {options.map(([v, text, icon]) => <Pressable key={v} accessibilityRole="tab" accessibilityLabel={tr(text)} accessibilityState={{ selected: v === value }} aria-selected={v === value} onLayout={show(v === value)} onPress={() => onChange(v)}
       style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: v === value ? c.ink : 'transparent', opacity: pressed ? .7 : 1 })}>
       {icon && <Glyph name={icon} size={17} color={v === value ? c.bg : c.muted} />}<T kind="label" color={v === value ? c.bg : c.ink}>{text}</T></Pressable>)}
   </ScrollView>
@@ -166,8 +174,8 @@ export function Tabs<V extends string>({ options, value, onChange, label }: { op
 
 /** One row that slides sideways on a phone, so chips never wrap into a ragged second line. */
 export function Chips({ children }: { children: ReactNode }) {
-  const { two } = useLayout()
-  return two ? <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View> : <ScrollView {...act('hop')} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>{children}</ScrollView>
+  const { two } = useLayout(), { strip, show } = useShown()
+  return two ? <View {...act('hop')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View> : <ScrollView {...act('hop')} ref={strip} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>{Children.map(children, child => child ? <View onLayout={show(isValidElement<{ selected?: boolean }>(child) && !!child.props.selected)}>{child}</View> : null)}</ScrollView>
 }
 
 /** Cards in two columns when there is room, one when there is not. */
@@ -197,17 +205,23 @@ export function Screen({ children, title, lead, width = 720, sky }: { children: 
   const maxWidth = width + pad * 2
   const router = useRouter()
   const path = usePathname().replace(/\/$/, '')
+  const tr = useUI()
+  // The smallest phones keep one shortcut, and a long word makes the title smaller instead of breaking in two.
+  const inApp = path.startsWith('/app'), camera = inApp && path !== '/app/scan', mic = inApp && path !== '/app/listen' && (room >= 330 || !camera)
+  const free = room - pad * 2 - [path !== '/app', camera, mic].filter(Boolean).length * 60
+  const fit = Math.max(18, Math.floor(free / (Math.max(...tr(title).split(/\s+/).map(w => w.length)) * .53)))
+  const size = big ? 44 : Math.min(short ? 24 : 32, fit)
   const near = path.startsWith('/app') && !full ? groupOf(path).places : []
   return <GlassPage sky={sky} panel={side && path.startsWith('/app')} initialHeight={short ? 102 : big ? 150 : 126} header={
     <View style={{ width: '100%' }}>
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: pad, paddingVertical: short ? 6 : big ? 18 : 12 }}>
       {path !== '/app' && <IconButton icon="arrow-left" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(path.startsWith('/app') ? '/app' : '/'))} />}
       <View style={{ flex: 1, gap: 3 }}>
-        <T kind="title" style={{ fontSize: !big && title==="Audiobook" ? Math.max(17,Math.min(26,(room-210)/5)) : short ? 24 : big ? 44 : 32, lineHeight: short ? 30 : big ? 48 : 36 }}>{title}</T>
+        <T kind="title" style={{ fontSize: short ? Math.min(24, size) : size, lineHeight: short ? 30 : big ? 48 : size + 5 }}>{title}</T>
       </View>
       {big && path.startsWith('/app') && <LiveCount />}
-      {path.startsWith('/app') && path !== '/app/scan' && <IconButton label="Scan text" icon="camera" onPress={() => router.push('/app/scan')} />}
-      {path.startsWith('/app') && path !== '/app/listen' && <IconButton label="Listen to speech" icon="mic" onPress={() => router.push('/app/listen')} />}
+      {camera && <IconButton label="Scan text" icon="camera" onPress={() => router.push('/app/scan')} />}
+      {mic && <IconButton label="Listen to speech" icon="mic" onPress={() => router.push('/app/listen')} />}
     </View>
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: pad, paddingBottom: 8 }}>
       <Tour />{!big && path.startsWith('/app') && <LiveCount />}

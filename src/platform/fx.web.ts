@@ -67,23 +67,24 @@ input:hover, textarea:hover { border-color: #38A3A5 !important }
 .eaves-cam video[data-mirror] { transform: scaleX(-1) }
 .eaves-cam[data-ready] video { opacity: 1; transform: none } .eaves-cam[data-ready] video[data-mirror] { transform: scaleX(-1) }
 .eaves-cam .frame { position: absolute; inset: 15% 9% 23%; pointer-events: none; animation: cam-breathe 3s ease-in-out infinite }
-.eaves-cam .frame i { position: absolute; width: 34px; height: 34px; border: 3px solid #80ED99; border-radius: 12px 0 0; border-right: 0; border-bottom: 0; filter: drop-shadow(0 0 5px #000A) }
+.eaves-cam .frame i { position: absolute; width: 34px; height: 34px; border: 5px solid #F7F8FF; border-radius: 12px 0 0; border-right: 0; border-bottom: 0; filter: drop-shadow(0 2px 4px #0009) }
 .eaves-cam .frame i:nth-child(1) { left: 0; top: 0 } .eaves-cam .frame i:nth-child(2) { right: 0; top: 0; transform: rotate(90deg) } .eaves-cam .frame i:nth-child(3) { right: 0; bottom: 0; transform: rotate(180deg) } .eaves-cam .frame i:nth-child(4) { left: 0; bottom: 0; transform: rotate(270deg) }
-.eaves-cam .frame b { position: absolute; left: 4%; right: 4%; height: 26%; border-bottom: 2px solid #80ED99; background: linear-gradient(transparent, #57CC9938); animation: cam-sweep 3s ease-in-out infinite }
+.eaves-cam .frame b { position: absolute; left: 4%; right: 4%; height: 26%; border-bottom: 3px solid #FFFFFF; background: linear-gradient(transparent, #A9A4EE66); animation: cam-sweep 3s ease-in-out infinite }
 @keyframes cam-breathe { 50% { inset: 14% 8% 22% } }
 @keyframes cam-sweep { 0% { top: -20%; opacity: 0 } 15%, 85% { opacity: 1 } 100% { top: 74%; opacity: 0 } }
 .eaves-cam { touch-action: pan-y }
 .eaves-cam .zoom { position: absolute; left: 0; right: 0; bottom: 110px; display: flex; gap: 8px; justify-content: center; align-items: center; color: #fff; font: 600 14px Urbanist_600SemiBold, system-ui }
 .eaves-cam .zoom button { width: 44px; height: 44px; text-align: center } .eaves-cam .zoom button[aria-pressed=true] { color: #06281C }
 .eaves-cam .hint { position: absolute; left: 50%; bottom: 164px; transform: translateX(-50%); padding: 7px 14px; border-radius: 16px; background: #0009; color: #fff; font: 14px Urbanist_500Medium, system-ui; white-space: nowrap }
+.eaves-cam .waiting { position: absolute; left: 0; right: 0; top: 24%; display: grid; place-items: center; pointer-events: none }
 .eaves-cam .top { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; justify-content: space-between }
 .eaves-cam .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 108px; display: grid; grid-template-columns: 1fr auto 1fr; justify-items: center; align-items: center; background: linear-gradient(transparent, #000B 45%) }
 .eaves-cam button { all: unset; box-sizing: border-box; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #0009; cursor: pointer; transition: transform .15s, background .2s }
 .eaves-cam button svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-.eaves-cam button:hover { background: #22577A } .eaves-cam button[aria-pressed=true] { background: #80ED99 } .eaves-cam button[aria-pressed=true] svg { stroke: #06281C }
-.eaves-cam button:active { transform: scale(.9) } .eaves-cam button:focus-visible { outline: 3px solid #80ED99; outline-offset: 2px }
+.eaves-cam button:hover { background: #3A3D55 } .eaves-cam button[aria-pressed=true] { background: linear-gradient(#fff,#D7D9E4) } .eaves-cam button[aria-pressed=true] svg { stroke: #06281C }
+.eaves-cam button:active { transform: scale(.9) } .eaves-cam button:focus-visible { outline: 3px solid #DFFA56; outline-offset: 2px }
 .eaves-cam .shutter, .eaves-cam .shutter:hover { width: 78px; height: 78px; background: transparent; border: 4px solid #fff; padding: 5px }
-.eaves-cam .shutter span { width: 100%; height: 100%; border-radius: 50%; background: #fff; transition: transform .15s, background .2s } .eaves-cam .shutter:hover span { background: #80ED99 } .eaves-cam .shutter:active span { transform: scale(.8) } .eaves-cam .shutter:disabled { opacity: .4 }
+.eaves-cam .shutter span { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(#fff,#D7D9E4); box-shadow: 0 3px 8px #0006; transition: transform .15s } .eaves-cam .shutter:hover span { background: #fff } .eaves-cam .shutter:active span { transform: scale(.8) } .eaves-cam .shutter:disabled { opacity: .4 }
 .eaves-cam .spot { position: absolute; width: 66px; height: 66px; margin: -33px; border: 2px solid #DFFA56; border-radius: 12px; pointer-events: none; animation: cam-spot .9s ease-out forwards }
 @keyframes cam-spot { 0% { transform: scale(1.5); opacity: 0 } 30%, 70% { transform: none; opacity: 1 } 100% { opacity: 0 } }
 .eaves-cam .flash { position: absolute; inset: 0; background: #fff; animation: cam-flash .25s ease-out forwards } @keyframes cam-flash { from { opacity: .95 } to { opacity: 0 } }

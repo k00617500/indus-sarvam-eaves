@@ -138,8 +138,8 @@
 .pod .deck header{background:#000}
 
 .catalog>small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.capture-art{width:112px;color:#def858;filter:drop-shadow(0 6px 10px #0004)}
-.inbox[data-small=true] .capture-art{width:48px}
+.capture-art{display:block;line-height:0;transition:transform .36s}
+.inbox:is(:hover,[data-over=true]) .capture-art{transform:translateY(-5px) scale(1.04)}
 .beam{filter:drop-shadow(0 0 4px #12c7a2)}
 @media(prefers-reduced-motion:no-preference){.beam{animation:read-page 1.7s ease-in-out infinite alternate}}
 @keyframes read-page{from{transform:translateY(-32px)}to{transform:translateY(32px)}}

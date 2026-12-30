@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { shapeOf } from '../core/signs'
 import { Button, IconButton, Note, Row, T } from '../design/ui'
 import { loadHands, type Hands } from '../platform/hands'
+import { CaptureArt } from './CaptureArt'
 import { BONES } from './HandShape'
 import type { SignProps } from './SignCamera'
 
@@ -65,9 +66,10 @@ export function SignCamera({ onHands, onClose, box }: SignProps) {
   const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', transform: 'scaleX(-1)' } as const
   const wait = error || state === 'on' ? '' : state === 'camera' ? 'Waiting for the camera…' : 'Loading the hand tracker, about 20 MB the first time…'
   return <View style={{ gap: 12 }}>
-    {(!error || box) && <div style={{ position: 'relative', minWidth:0, maxWidth:'100%', boxSizing:'border-box', border:'2px dashed #ffffff55',borderRadius: 22, overflow: 'hidden', background: '#000', width:'100%',aspectRatio:'4 / 3',maxHeight:'70vh' }}>
+    {(!error || box) && <div style={{ position: 'relative', minWidth:0, maxWidth:'100%', boxSizing:'border-box', border:'2px dashed #ffffff55',borderRadius: 22, overflow: 'hidden', background: '#000', width:'100%',aspectRatio:'4 / 3',maxHeight:box?.height ?? '70vh' }}>
       {!error && <video ref={video} muted playsInline aria-label="Camera, shown like a mirror" style={fill} />}
       {!error && <canvas ref={layer} aria-hidden style={fill} />}
+      {(error || wait) && <div aria-hidden style={{ position: 'absolute', inset: '0 0 48px', display: 'grid', placeItems: 'center' }}><CaptureArt kind="camera" size={120} /></div>}
       {box && <div style={{ position: 'absolute', top: 6, right: 6 }}><IconButton icon="x" label="Close camera" onPress={onClose} /></div>}
       {box && (error || wait) && <div style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>{error ? <Note text={error} bad /> : <T kind="small">{wait}</T>}</div>}
     </div>}
