@@ -90,9 +90,14 @@ describe('clips of built-in lines', () => {
     expect(reply.headers.get('cache-control')).toContain('s-maxage')
     expect(JSON.parse(fetcher.mock.calls[0]![1]!.body as string)).toMatchObject({ speaker: 'rohan', language_code: 'hi-IN' })
   })
+  it('keeps a stand-in voice for minutes only', async () => {
+    vi.stubEnv('SARVAM_KEY', 'test-sarvam'); vi.stubEnv('GEMINI_KEY', 'test-gemini')
+    vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => String(url).includes('sarvam.ai') ? new Response('', { status: 500 }) : sound()))
+    for (const l of ['en', 'en-IN', 'hi-IN']) expect((await ask('k=e&i=0&n=1&l=' + l)).headers.get('cache-control')).toContain('s-maxage=300')
+  })
   it('refuses free text, unknown lines and pages that are not Eaves', async () => {
     const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher); vi.stubEnv('SARVAM_KEY', 'test-sarvam')
-    for (const q of ['k=e&i=99&n=1&l=hi-IN', 'k=e&i=0&n=1&l=xx', 'k=p&i=__proto__&l=fr', 'k=e&i=00&n=1&l=fr', 'k=e&n=1&i=0&l=fr', 'k=e&i=0&i=0&n=1&l=fr', 'k=e&i=0&n=1&l=fr&v=nobody', 'k=e&i=0&n=1&l=fr&input=hello']) {
+    for (const q of ['k=e&i=99&n=1&l=hi-IN', 'k=e&i=0&n=1&l=xx', 'k=p&i=__proto__&l=fr', 'k=e&i=00&n=1&l=fr', 'k=e&i=%30&n=1&l=fr', 'k=e&n=1&i=0&l=fr', 'k=e&i=0&i=0&n=1&l=fr', 'k=e&i=0&n=1&l=fr&v=nobody', 'k=e&i=0&n=1&l=fr&input=hello']) {
       const reply = await ask(q)
       expect(reply.ok).toBe(false)
       expect(reply.headers.get('cache-control')).toBe('no-store')

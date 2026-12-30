@@ -49,7 +49,7 @@ async function call(model: string, body: object, ms: number, apiKey: string) {
 }
 /** One question with a JSON answer. A refused or overloaded key hands over to the next one while there is time. */
 /** `list` names the one list a task asks for. The model sometimes sends that list on its own, without the object around it. */
-export async function askGemini(parts: Part[], ms = 24_000, most = 4096, list = ''): Promise<Record<string, unknown>> {
+export async function askGemini(parts: Part[], ms = 24_000, most = 4096, list = '', reserve?: () => Promise<string>): Promise<Record<string, unknown>> {
   const ends = Date.now() + ms, pairs = MODELS.flatMap(model => geminiKeys().map(key => ({ model, key })))
   const ready = pairs.filter(p => awake(spot(p.model, p.key)))
   let last: unknown = new Error(pairs.length ? 'gemini 429' : 'configuration'), slips = 0
@@ -59,6 +59,7 @@ export async function askGemini(parts: Part[], ms = 24_000, most = 4096, list = 
       const r = await call(model, { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'minimal' }, maxOutputTokens: most, temperature: 0 } }, ends - Date.now(), key)
       const text = (r.candidates?.[0]?.content?.parts ?? []).filter(p => !p.thought).map(p => p.text ?? '').join('')
       const out: unknown = JSON.parse(text.replace(/^\s*```(?:json)?|```\s*$/gi, ''))
+      if (Array.isArray(out) && out.length === 1 && list && Array.isArray(out[0]?.[list])) return out[0] as Record<string, unknown>
       if (Array.isArray(out) && list) return { [list]: out }
       if (Array.isArray(out) && out.length === 1 && out[0] && typeof out[0] === 'object') return out[0] as Record<string, unknown>
       if (!out || typeof out !== 'object' || Array.isArray(out)) throw new Error('gemini shape')
@@ -67,6 +68,7 @@ export async function askGemini(parts: Part[], ms = 24_000, most = 4096, list = 
       last = e
       // An overloaded server or a badly formed answer is tried once more. Anything else is a real failure.
       if (!refused(e) && (++slips > 1 || !/^gemini 5|^gemini shape/.test((e as Error).message) && !(e instanceof SyntaxError))) break
+      if (!refused(e) && reserve && await reserve() !== 'ok') break
     }
   }
   throw last

@@ -45,7 +45,7 @@ export function speechOf(text: string, lang: string, standard = false, voice = c
         return online()
       }) : online())
       // A stand-in is neither kept nor given the name of the chosen voice.
-      const standIn = named && by !== 'sarvam'
+      const standIn = by !== 'sarvam' && (lang === 'en-IN' || canVoice(lang))
       if (!privateText && !saved && !standIn) store(id, base64)
       const note = missed + (standIn ? 'Stand-in AI voice' : named ? voiceName(voice) + ', AI voice by Sarvam' : 'Standard AI voice')
       return standIn ? { sound: { base64 }, note } : keep(id, { sound: { base64 }, note })

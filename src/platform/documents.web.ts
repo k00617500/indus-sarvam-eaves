@@ -67,9 +67,9 @@ export async function readText(file: File) {
   }
   if (/\.html?$/i.test(file.name)) {
     const template = document.createElement('template')
-    template.innerHTML = (await file.text()).replace(/<\/t[dh]\s*>/gi,' | ').replace(/<\/?(?:br|p|tr|div|li|h[1-6])\b[^>]*>/gi,'\n')
+    template.innerHTML = (await file.text()).replace(/<\/t[dh]\s*>\s*(?=<t[dh]\b)/gi,' | ').replace(/<\/?(?:br|p|tr|div|li|h[1-6])\b[^<>]*>/gi,'\n')
     template.content.querySelectorAll('script,style,iframe,object').forEach(x => x.remove())
-    return (template.content.textContent ?? '').replace(/ \| *(?=\n|$)/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
+    return (template.content.textContent ?? '').split('\n').map(line => line.trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim()
   }
   return null
 }

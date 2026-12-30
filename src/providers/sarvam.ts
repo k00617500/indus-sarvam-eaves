@@ -121,11 +121,11 @@ export type Built = { k: 'e'; i: number; n: number } | { k: 'p'; i: string }
 /** Speech for a built-in line. The server keeps these sounds, so most of them arrive at once. */
 export async function clip(line: Built, to: string, voice = '', said?: (by: string) => void): Promise<string> {
   const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(line).map(([k, v]) => [k, String(v)])), l: to, ...(voice && { v: voice }) })
-  const res = await fetch(`${gatewayNow()}/clip?${q}`, { headers: { 'x-eaves': '1' }, signal: AbortSignal.timeout(58_000) })
+  const res = await fetch(`${gatewayNow()}/clip?${q}`, { headers: { 'x-eaves': '1' }, signal: AbortSignal.timeout(58_000) }).catch(() => { throw new SarvamError('Could not reach the service. Check your connection and try again.', 0) })
   if (!res.ok) throw await problem(res)
   if (!/^audio\//.test(res.headers.get('content-type') ?? '')) throw new SarvamError('This sound is not ready.', 404)
   said?.(res.headers.get('x-voice') ?? 'sarvam')
-  const bytes = new Uint8Array(await res.arrayBuffer())
+  const bytes = new Uint8Array(await res.arrayBuffer().catch(() => { throw new SarvamError('Could not reach the service. Check your connection and try again.', 0) }))
   let text = ''
   for (let i = 0; i < bytes.length; i += 8190) text += btoa(String.fromCharCode(...bytes.subarray(i, i + 8190)))
   return text

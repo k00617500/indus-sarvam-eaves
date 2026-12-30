@@ -24,7 +24,7 @@ export async function clip(request: Request, take: Take): Promise<Response> {
   const q = new URL(request.url).searchParams, voice = q.get('v') ?? '', none = (status: number) => Response.json({ reason: 'input' }, { status, headers: { 'cache-control': 'no-store', 'access-control-allow-origin': '*' } })
   // Each sound has one address. Another order, a repeat or an extra name would store a second copy of it.
   const names = [...q.keys()].filter(k => k !== 'path').join(), all = q.get('k') === 'p' ? 'k,i,l' : 'k,i,n,l'
-  if (q.getAll('path').some((p, i) => i > 0 || p !== 'clip') || names !== all + (voice ? ',v' : '') || (voice && !isVoice(voice))) return none(400)
+  if (/[%+]/.test(new URL(request.url).search) || q.getAll('path').some((p, i) => i > 0 || p !== 'clip') || names !== all + (voice ? ',v' : '') || (voice && !isVoice(voice))) return none(400)
   const words = wordsOf(q)
   if (!words) return none(404)
   const body = JSON.stringify({ input: words, to: q.get('l'), ...(voice && { voice }) }), headers = new Headers({ 'x-eaves': request.headers.get('x-eaves') ?? '', 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) })
@@ -33,6 +33,6 @@ export async function clip(request: Request, take: Take): Promise<Response> {
   if (!reply.ok) return reply
   const { audios, by } = (await reply.json()) as { audios: string[]; by?: string }, sound = audios[0]!, to = q.get('l')!
   // A stand-in for a voice that is only resting is kept for minutes, not for a year.
-  const keep = by && (to === 'en' || canVoice(to)) ? 'public, max-age=300, s-maxage=300' : 'public, max-age=604800, s-maxage=31536000'
+  const keep = by && (to === 'en-IN' || canVoice(to)) ? 'public, max-age=300, s-maxage=300' : 'public, max-age=604800, s-maxage=31536000'
   return new Response(Buffer.from(sound, 'base64'), { headers: { 'content-type': sound.startsWith('UklGR') ? 'audio/wav' : 'audio/mpeg', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff', 'cache-control': keep, 'x-voice': by ?? 'sarvam', 'access-control-expose-headers': 'x-voice' } })
 }
