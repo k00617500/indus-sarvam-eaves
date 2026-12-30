@@ -41,7 +41,7 @@ export function speechOf(text: string, lang: string, standard = false, voice = c
       const began = Date.now(), saved = !privateText && await kept(id), online = () => tts(text, locale, voice,region,said)
       const base64 = saved || await (built ? clip(built, locale, voice, said).catch(e => {
         // Only a missing clip or a line that did not get through is asked for the other way. A voice that failed would only fail again, slowly.
-        if (![0, 400, 404, 405].includes((e as { status?: number }).status ?? 0) || Date.now() - began > 15_000) throw e
+        if (![0, 400, 404, 405, 500].includes((e as { status?: number }).status ?? 0) || Date.now() - began > 15_000) throw e
         return online()
       }) : online())
       // A stand-in is neither kept nor given the name of the chosen voice.

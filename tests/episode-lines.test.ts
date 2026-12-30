@@ -40,3 +40,9 @@ describe('voices follow the names', () => {
     expect(pitchFor('Google français', 'man')).toBeLessThan(1)
   })
 })
+
+it('gives the server the same episodes as the app, for every language', async () => {
+  const { LINES } = await import('../worker/episodeLines')
+  expect(Object.keys(LINES).sort()).toEqual(Object.keys(LANGUAGES).sort())
+  expect(LINES['hi-IN']).toEqual(await linesOf('hi-IN'))
+})
