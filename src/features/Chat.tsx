@@ -5,7 +5,7 @@ import { Glyph, type Icon } from '../design/Glyph'
 import { sans, useTheme } from '../design/theme'
 import { Button, IconButton, Note, T } from '../design/ui'
 import { copyText } from '../platform/share'
-import { canRecord, recordNote } from '../platform/voiceNote'
+import { canRecord, recordNote, type Note as Recorded } from '../platform/voiceNote'
 import { Orb } from './Orb'
 import { playTrack, player, usePlayer } from './tracks'
 import { translateLine } from './translateLine'
@@ -87,16 +87,20 @@ export function Composer({ label, placeholder, text, onText, editing, onCancelEd
 }) {
   const c = useTheme()
   const [recording, setRecording] = useState<{ stop: (send: boolean) => void }>(), [seconds, setSeconds] = useState(0), [why, setWhy] = useState('')
-  const live = useRef<{ stop: (send: boolean) => void }>(undefined), starting = useRef(false), send = useRef(onVoice)
+  const live = useRef<{ stop: (send: boolean) => void }>(undefined), starting = useRef(false), here = useRef(true), send = useRef(onVoice)
+  /** A recording that reached the limit. It waits here for a tap. */
+  const [held, setHeld] = useState<Recorded>()
   send.current = onVoice
   // Leaving the chat throws the recording away. Nothing is sent without a tap.
-  useEffect(() => () => live.current?.stop(false), [])
+  useEffect(() => { here.current = true; return () => { here.current = false; live.current?.stop(false) } }, [])
   useEffect(() => { if (!recording) return; setSeconds(0); const t = setInterval(() => setSeconds(s => Math.min(VOICE_SECONDS, s + 1)), 1000); return () => clearInterval(t) }, [recording])
   async function record() {
-    if (off || starting.current || live.current) return
+    if (off || starting.current || live.current || held) return
     starting.current = true; setWhy('')
     try {
-      const got = await recordNote(VOICE_SECONDS, (note, reason) => { live.current = undefined; setRecording(undefined); if (reason) setWhy(reason); if (note) send.current(note.data, note.seconds) })
+      const got = await recordNote(VOICE_SECONDS, (note, reason, full) => { live.current = undefined; setRecording(undefined); if (reason) setWhy(reason); if (note && full) setHeld(note); else if (note) send.current(note.data, note.seconds) })
+      // The chat was left while the browser was still asking for the microphone.
+      if (!here.current) return got.stop(false)
       live.current = got; setRecording(got)
     } catch (e) { setWhy((e as Error).message) } finally { starting.current = false }
   }
@@ -109,6 +113,10 @@ export function Composer({ label, placeholder, text, onText, editing, onCancelEd
       <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.danger }} />
       <View accessibilityLiveRegion="polite" style={{ flex: 1 }}><T kind="label">Recording {length(seconds)} of {length(VOICE_SECONDS)}</T></View>
       <IconButton icon="send" label="Send voice message" active onPress={() => recording.stop(true)} />
+    </View> : held ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48 }}>
+      <IconButton icon="trash-2" label="Throw this recording away" onPress={() => setHeld(undefined)} />
+      <View accessibilityLiveRegion="polite" style={{ flex: 1 }}><T kind="label">Stopped at {length(held.seconds)}. Send it?</T></View>
+      <IconButton icon="send" label="Send voice message" active onPress={() => { setHeld(undefined); send.current(held.data, held.seconds) }} />
     </View> : <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
       <TextInput accessibilityLabel={label} value={text} onChangeText={onText} multiline maxLength={500} placeholder={placeholder} placeholderTextColor={c.muted}
         onKeyPress={e => { const k = e as unknown as { key?: string; shiftKey?: boolean; preventDefault: () => void }; if (Platform.OS === 'web' && k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); onSend() } }}

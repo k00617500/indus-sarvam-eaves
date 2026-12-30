@@ -42,19 +42,34 @@ export async function* render(file: File) {
     yield ctx.canvas
   }
 }
+/** Word cuts one sentence into many runs, so text is read, translated and put back by paragraph. Reading and saving use the same order. */
+function paragraphs(doc: Document) {
+  const found = new Map<Element, { nodes: Element[]; text: string }>()
+  for (const node of Array.from(doc.getElementsByTagNameNS('*', '*'))) {
+    if (!['t', 'tab', 'br'].includes(node.localName) || node.parentElement?.localName !== 'r') continue
+    let p: Element | null = node.parentElement
+    while (p && p.localName !== 'p') p = p.parentElement
+    if (!p) continue
+    const line = found.get(p) ?? { nodes: [], text: '' }
+    if (node.localName === 't') line.nodes.push(node)
+    line.text += node.localName === 't' ? (node.textContent ?? '').replace(/\s/g, ' ') : ' '
+    found.set(p, line)
+  }
+  return [...found.values()].filter(line => line.nodes.length && line.text.trim())
+}
 export async function readText(file: File) {
   if (/\.docx$/i.test(file.name)) {
     const name = 'word/document.xml'
     const bytes = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: f => f.name === name && f.originalSize < 32000000 })[name]
     if (!bytes) throw Error('Cannot read this DOCX.')
     const doc = new DOMParser().parseFromString(strFromU8(bytes), 'application/xml')
-    return Array.from(doc.getElementsByTagNameNS('*','t'), p => p.textContent).join('\n')
+    return paragraphs(doc).map(p => p.text).join('\n')
   }
   if (/\.html?$/i.test(file.name)) {
     const template = document.createElement('template')
-    template.innerHTML = (await file.text()).replace(/<\/?(?:br|p|tr|div|li|h[1-6])\b[^>]*>/gi,'\n')
+    template.innerHTML = (await file.text()).replace(/<\/t[dh]\s*>/gi,' | ').replace(/<\/?(?:br|p|tr|div|li|h[1-6])\b[^>]*>/gi,'\n')
     template.content.querySelectorAll('script,style,iframe,object').forEach(x => x.remove())
-    return template.content.textContent?.trim() || ''
+    return (template.content.textContent ?? '').replace(/ \| *(?=\n|$)/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
   }
   return null
 }
@@ -124,9 +139,10 @@ export async function output(file: File, ext: string, result: string, starts?: n
     }})
     const name='word/document.xml'
     const doc=new DOMParser().parseFromString(strFromU8(data[name]!), 'application/xml')
-    Array.from(doc.getElementsByTagNameNS('*','t')).forEach((node,i)=>{
-      const block=layout?.[0]?.[i]
-      if(block?.translated)node.textContent=block.translated
+    paragraphs(doc).forEach(({nodes,text},i)=>{
+      const said=layout?.[0]?.[i]?.translated
+      if(!said || said===text)return
+      nodes.forEach((node,n)=>{node.textContent=n?'':said})
     })
     data[name]=strToU8(new XMLSerializer().serializeToString(doc))
     return blob(zipSync(data),'application/vnd.openxmlformats-officedocument.wordprocessingml.document')

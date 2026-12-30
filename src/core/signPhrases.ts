@@ -28,6 +28,8 @@ export const FORMS = {
   snap: { thumb: 'meet', fingers: [REACH, REACH, FIST, FIST] }, w: { thumb: 'across', fingers: [OPEN, OPEN, OPEN, FIST], wide: 1 }, l: { thumb: 'out', fingers: [OPEN, FIST, FIST, FIST] },
   r: { thumb: 'across', fingers: [OPEN, OPEN, FIST, FIST], wide: -1 }, y: { thumb: 'out', fingers: [FIST, FIST, FIST, OPEN], wide: 1 }, fly: { thumb: 'out', fingers: [OPEN, FIST, FIST, OPEN], wide: .6 },
   middle: { thumb: 'out', fingers: [OPEN, [55, 12], OPEN, OPEN], wide: 1 }, pinky: { thumb: 'across', fingers: [FIST, FIST, FIST, OPEN] },
+  trio: { thumb: 'across', fingers: [OPEN, OPEN, OPEN, FIST] }, horns: { thumb: 'across', fingers: [OPEN, FIST, FIST, OPEN], wide: .5 }, hooks: { thumb: 'across', fingers: [[0, 90], [0, 90], FIST, FIST], wide: 1 }, last: { thumb: 'across', fingers: [FIST, FIST, OPEN, OPEN] },
+  seven: { thumb: 'across', fingers: [OPEN, OPEN, FIST, OPEN], wide: 1 }, eight: { thumb: 'across', fingers: [OPEN, FIST, OPEN, OPEN], wide: 1 },
 } as const satisfies Record<string, Form>
 export type FormName = keyof typeof FORMS
 

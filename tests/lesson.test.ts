@@ -20,6 +20,7 @@ it('refuses a partial response or the wrong script', () => {
 it('charges a retry and keeps credentials separate on fallback', async () => {
   const fetch = vi.fn().mockResolvedValueOnce(new Response('',{status:503})).mockResolvedValueOnce(Response.json({candidates:[{content:{parts:[{text:JSON.stringify(lines)}]}}]}))
   vi.stubGlobal('fetch',fetch)
+  vi.stubEnv('GEMINI_KEY','test-a')
   try {
     const next = vi.fn(async ()=>'ok' as const)
     expect(await generateLesson(topic,'test-a','test-b',next)).toEqual({by:'gemini',sure:.4,lines})
@@ -31,5 +32,5 @@ it('charges a retry and keeps credentials separate on fallback', async () => {
     fetch.mockResolvedValueOnce(new Response('',{status:429}))
     expect(await generateLesson(topic,'test-a','test-b',async ()=>'day')).toBe('day')
     expect(fetch).toHaveBeenCalledTimes(3)
-  } finally { vi.unstubAllGlobals() }
+  } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs() }
 })

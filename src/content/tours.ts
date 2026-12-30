@@ -11,7 +11,7 @@ export const TOURS: Record<string, Step[]> = {
   '/app/learn': [{ at: 'Hear', say: 'Listen first, then answer. What you miss comes back sooner.' }],
   '/app/phrasebook': [{ at: 'Search', say: 'Find a phrase, hear it, and tap the bookmark to keep it.' }],
   '/app/audiobook': [{ at: 'Play episode', say: 'Pick an episode and press play to create a bilingual conversation. Tap a transcript line to hear it again.' }],
-  '/app/signs': [{ at: 'right hand', say: 'Say which hand is comfortable for you.' }, { at: 'camera', say: 'Turn on the camera check and copy the hand shape.' }],
+  '/app/signs': [{ at: 'Choose from', say: 'Pick a country to learn how its Deaf community signs.' }, { at: 'Next', say: 'Watch the hand, then go on to the next one.' }, { at: 'camera', say: 'Turn on the camera and copy the hand shape.' }],
   '/app/progress': [{ at: 'Overview', say: 'Each tab is one view of your own numbers.' }, { at: 'Share', say: 'Make a story-size card with your avatar, streak and a code to Eaves.' }],
   '/app/algorithms': [{ say: 'These are the methods choosing what you practise, drawn from your own answers. Nothing here needs a tap.' }],
   '/app/maps': [{ at: 'Where am I', say: 'Move over the map to see places, and tap to pin where you heard something.' }],

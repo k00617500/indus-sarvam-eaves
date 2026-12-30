@@ -6,6 +6,7 @@ import { GlassPage } from '../src/design/GlassPage'
 import { Button, Card, Row, T, Wordmark } from '../src/design/ui'
 import { BuiltWith } from '../src/features/BuiltWith'
 import { LiveCount } from '../src/features/LiveCount'
+import { MusicButton } from '../src/features/MusicButton'
 import { RollingLine } from '../src/features/RollingLine'
 import { serif } from '../src/design/theme'
 import { thin, useTheme } from '../src/design/theme'
@@ -69,7 +70,7 @@ export default function Landing() {
     <Row style={{ justifyContent: 'space-between', width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: pad, paddingVertical: 12, flexWrap: 'nowrap' }}>
       <Wordmark />
       <LiveCount />
-      <Row style={{ flexWrap: 'nowrap' }}>{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
+      <Row style={{ flexWrap: 'nowrap' }}><MusicButton />{width >= 520 && <Button kind="plain" label="Privacy" onPress={() => router.push('/privacy')} />}<Button kind="primary" label="Open Eaves" style={{ paddingHorizontal: width < 390 ? 12 : 20 }} onPress={open} /></Row>
     </Row>
   } content={{ maxWidth: 1180, paddingHorizontal: pad, paddingVertical: wide ? 48 : 32, gap: wide ? 58 : 34, overflow: 'hidden' }}>
     <View style={{ flexDirection: wide ? 'row' : 'column-reverse', gap: wide ? 12 : 16, alignItems: wide ? 'center' : 'stretch' }}>

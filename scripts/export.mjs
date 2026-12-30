@@ -16,7 +16,7 @@ execSync('npx expo export -p web --max-workers 3 --output-dir ' + output, { stdi
 // Keep flags local so choosing a language never contacts an image service.
 const flags = Object.values(JSON.parse(readFileSync('src/core/regions.json','utf8')))
 mkdirSync(join(output,'flags'),{recursive:true})
-for(const code of new Set(flags))copyFileSync('node_modules/flag-icons/flags/4x3/'+code+'.svg',join(output,'flags',code+'.svg'))
+for(const code of new Set([...flags,'gb','au','nz','ie','ve']))copyFileSync('node_modules/flag-icons/flags/4x3/'+code+'.svg',join(output,'flags',code+'.svg'))
 copyFileSync('node_modules/flag-icons/LICENSE',join(output,'flags','LICENSE.txt'))
 const garden = createHash('sha256').update(readFileSync(join(output,'garden.css'))).update(readFileSync(join(output,'garden.js'))).digest('hex').slice(0,12)
 for(const ext of ['css','js'])copyFileSync(join(output,'garden.'+ext),join(output,'garden-'+garden+'.'+ext))
@@ -46,7 +46,7 @@ for (const name of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) cop
 copyFileSync('assets/hand/hand_landmarker.task', join(output, 'hands/hand_landmarker.task'))
 const walk = d => readdirSync(d).flatMap(n => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]))
 let html = readFileSync(join(output, 'index.html'), 'utf8')
-html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:48163':''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; frame-src 'self' https://www.youtube-nocookie.com; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
+html = html.replace('</head>', `  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: ${base==='/eaves' && process.env.EAVES_LOCAL_GATEWAY==='1'?'http://127.0.0.1:'+(process.env.EXPO_PUBLIC_LOCAL_PORT||48163):''} ${process.env.EXPO_PUBLIC_API_ORIGIN || 'https://eaves-main.vercel.app'} https://nominatim.openstreetmap.org; script-src 'self' 'wasm-unsafe-eval'; frame-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Hear it. Understand it. Speak it.">
   <link rel="manifest" href="${base}/manifest.webmanifest">
@@ -75,7 +75,7 @@ if (window.self === window.top && 'serviceWorker' in navigator) navigator.servic
   }
   if (reg.waiting) offer(reg.waiting)
   reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', e => { if (e.target.state === 'installed') offer(e.target) }))
-})\n`)
+}).catch(() => {}) // Some browsers refuse this. Eaves then works as an ordinary page.\n`)
 // The reader, its language files and the hand tracker are large, so they are cached only once used.
 const files = walk(output).map(f => relative(output, f).replaceAll('\\', '/'))
   .filter(f => !f.endsWith('.mp4') && !f.startsWith('ocr/') && !f.startsWith('pdf/') && !f.startsWith('hands/') && !f.startsWith('voices/') && !f.startsWith('install/') && !['sw.js', 'metadata.json'].includes(f))

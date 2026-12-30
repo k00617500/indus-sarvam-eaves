@@ -17,7 +17,7 @@ Open Eaves, choose a new profile, and select your nationality and one to three l
 3. Open **Convert** to work with a document, image or text. Open **Translate** for a typed passage.
 4. Open **Read Aloud**, paste text or choose a file up to 25 MB, then follow the reading and translated lines in the two panels.
 5. Open **Practice**, choose a situation and try a flashcard, speaking, listening, matching or test exercise. Save a useful phrase in **Phrasebook**.
-6. Open **Audiobook**, choose a scenario and follow its transcript as the hosts speak. Open **Signs** to explore handshapes and practice with the camera where supported.
+6. Open **Audiobook**, choose a scenario and follow its transcript as the hosts speak. Open **Signs**, choose a country, watch each handshape and practice with the camera where supported.
 7. Ask the **Assistant** for a translation, a phrase or a way to open a tool.
 
 ## Features and how to use them
@@ -38,7 +38,7 @@ Open Eaves, choose a new profile, and select your nationality and one to three l
 - **Phrasebook** groups phrases by situation and keeps bookmarks. Select a topic to prepare its phrases and search or save the ones you need.
 - The market phrase “How can I pay?” asks about available payment methods without assuming a particular local service.
 - **Audiobook** offers scenario-based episodes, playback controls, transcript and chapters. The home and learning languages select the host pairing.
-- **Signs** shows ASL letter and phrase practice, illustrated ISL numbers 0–9, and links to regional sign-language resources. Choose a number, play or step through the hand formation, and use the browser camera as a practice mirror. The illustrations follow the [ISLRTC number chart](https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf). The illustrations have not yet been reviewed by a Deaf ISL signer.
+- **Signs** teaches inside the app, with lessons for 36 countries. Choose a country, play or step through each hand, answer **Name the hand**, and use the browser camera as a practice mirror. Eight countries have only a finger warm-up because no chart could be checked, and several alphabets are partial. The source is named under each lesson; the ISL numbers follow the [ISLRTC number chart](https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf). The illustrations have not yet been reviewed by a Deaf ISL signer.
 
 ### Explore and progress
 
@@ -66,7 +66,9 @@ Built-in phrases and previously prepared material may be available offline. Gene
 
 On 28 December 2026, the landing preview opened Practice, Phrasebook, Signs, Listen, Scan, Convert, Translate, Read Aloud, Assistant, Audiobook, Maps, Places and languages, Analytics, Algorithms, community sections, Settings and Your voice. The account deletion confirmation appeared with its final button disabled until an email was entered. An English learning profile displayed its Hindi familiar-language meanings. Searching for and adding Zulu kept Explore working, and the preview generated a Zulu practice prompt and greeting phrases.
 
-These checks cover the displayed controls and the Zulu lesson and phrasebook responses. They do not verify camera or microphone recording, audio playback, document uploads, every module action, or every language. Provider availability and output can change.
+On 30 December 2026 every online task was called for real through the local gateway: 52 of 52 translations from English, all ten Indian Bulbul voices and English, Spanish, Japanese and Tagalog speech, six spoken clips (Hindi, Tamil, English, Spanish, Tagalog and Japanese, made by a computer voice) recognised in the right language, and practice examples, lessons, episodes, the assistant and the Convert tasks. In the browser, a Hindi sample sign was scanned, Spanish text was translated, an episode played, a Word file was translated into Hindi and saved, and all 36 sign-language pages opened. Not tested: a real microphone or camera, a phone, and speech in every language.
+
+The 28 December checks cover the displayed controls and the Zulu lesson and phrasebook responses. They do not verify camera or microphone recording, audio playback, document uploads, every module action, or every language. Provider availability and output can change.
 
 The document translation path now sends smaller batches and splits a rejected batch when possible; a provider can still be unavailable or reject an individual segment. Audiobook scripts request a storytelling structure, audio for the next turn is prepared earlier, and each episode has its own topic symbol and color over destination artwork for selected languages, with a world fallback. These changes do not establish that every provider and language has been tested live.
 

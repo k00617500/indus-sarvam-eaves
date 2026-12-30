@@ -1,0 +1,9 @@
+/** Voices that come with phones, computers and browsers do not say whose they are, so the known names are listed here. */
+const MEN = /\b(male|david|mark|james|george|ravi|hemant|prabhat|madhur|valluvar|mohan|manohar|niranjan|bashkar|gagan|midhun|guy|ryan|daniel|alex|fred|thomas|paul|claude|henri|stefan|conrad|markus|jorge|diego|pablo|raul|alvaro|juan|carlos|cosimo|luca|antonio|duarte|felipe|ichiro|keita|otoya|hattori|injoon|kangkang|yunyang|yunxi|yunjian|danny|wanlung|pattara|niwat|andika|ardi|angelo|namminh|pavel|dmitry|yuri|ostap|adam|marek|xander|frank|maarten|oskar|mattias|onni|harri|nestoras|stefanos|tolga|ahmet|cem|asaf|avri|majed|maged|naayf|shakir|hamed|farid|asad|salman|rafiki|ameha)\b/i
+const WOMEN = /\b(female|zira|susan|hazel|heera|kalpana|swara|neerja|lekha|pallavi|shruti|sapna|dhwani|aarohi|tanishaa|sobhana|jenny|aria|ava|samantha|victoria|karen|moira|tessa|fiona|catherine|linda|hortense|julie|denise|amelie|audrey|katja|hedda|anna|petra|helena|laura|elvira|monica|paulina|sabina|dalia|elsa|isabella|alice|federica|maria|heloisa|francisca|raquel|luciana|joana|ayumi|haruka|nanami|kyoko|heami|sunhi|yuna|huihui|yaoyao|xiaoxiao|xiaoyi|tingting|ting-ting|tracy|hiugaai|sinji|sin-ji|premwadee|kanya|gadis|damayanti|blessica|hoaimy|linh|irina|svetlana|milena|polina|lesya|zosia|zofia|colette|fenna|ellen|hedvig|sofie|alva|noora|satu|heidi|athina|melina|emel|yelda|hila|carmit|hoda|salma|zariyah|laila|dilara|uzma|gul|zuri|mekdes)\b/i
+export const soundsLike = (name = ''): 'man' | 'woman' | undefined => (WOMEN.test(name) ? 'woman' : MEN.test(name) ? 'man' : undefined)
+/** When the device has only the other kind of voice, its pitch is moved so two speakers can still be told apart. A voice that does not say whose it is moves less. */
+export const pitchFor = (name: string | undefined, kind?: 'man' | 'woman') => {
+  const is = soundsLike(name)
+  return !kind || is === kind ? 1 : is ? (kind === 'man' ? .7 : 1.2) : kind === 'man' ? .88 : 1.08
+}

@@ -16,16 +16,31 @@ const friendly: Record<number, string> = {
   503: 'The speech or translation service is temporarily unavailable. Try again shortly.',
 }
 
+/** The computer this runs on may have its own gateway while the app is being worked on. */
+const gatewayNow = () => (typeof location !== 'undefined' && location.origin==='http://localhost' && process.env.EXPO_PUBLIC_LOCAL_GATEWAY==='1' ? `http://127.0.0.1:${process.env.EXPO_PUBLIC_LOCAL_PORT || 48163}/api` : API)
+
+/** What went wrong, in words for the person. */
+async function problem(res: Response) {
+  const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
+  if (reason === 'configuration') return new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
+  if (reason === 'voice') return new SarvamError('The voice for this language did not answer. Try again in a moment.', 503)
+  if (reason === 'voice_rate') return new SarvamError('The online voices for this language are used up for now. You can still read the words, and sound comes back when the limit resets.', 429)
+  if (reason === 'words') return new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
+  if (reason === 'consent') return new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
+  if (reason === 'counter') return new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
+  if (reason === 'day') return new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
+  return new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
+}
+
 async function post<T>(path: string, body: object | FormData, signal?: AbortSignal): Promise<T> {
   const form = body instanceof FormData
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : path === '/text-to-speech' ? 38_000 : 60_000), cancel = () => abort.abort()
+  const timer = setTimeout(() => abort.abort(), path === '/hear' ? 75_000 : path === '/text-to-speech' ? 58_000 : 60_000), cancel = () => abort.abort()
   if (signal?.aborted) abort.abort()
   else signal?.addEventListener('abort', cancel, { once: true })
   let res: Response
   try {
-    const gateway = typeof location !== 'undefined' && location.origin==='http://localhost' && process.env.EXPO_PUBLIC_LOCAL_GATEWAY==='1'
-      ? 'http://127.0.0.1:48163/api' : API
+    const gateway = gatewayNow()
     const send = (base: string) => fetch(base + path, {
       method: 'POST',
       headers: { 'x-eaves': '1', ...(form ? {} : { 'content-type': 'application/json' }) },
@@ -35,15 +50,7 @@ async function post<T>(path: string, body: object | FormData, signal?: AbortSign
     // When the gateway on this computer is off, the hosted one answers, so a local copy keeps working.
     res = await send(gateway).catch(e => { if (gateway === API || abort.signal.aborted) throw e; return send(API) })
     if (!res.ok) {
-      const reason = await res.json().then((j: { reason?: string }) => j.reason, () => undefined)
-      if (reason === 'configuration') throw new SarvamError('Online processing isn’t configured on the Eaves server. Built-in phrases still work.', 503)
-      if (reason === 'voice') throw new SarvamError('The voice for this language did not answer. Try again in a moment.', 503)
-      if (reason === 'voice_rate') throw new SarvamError('The online voice has reached its provider limit. Try later or use a voice installed on this device.', 429)
-      if (reason === 'words') throw new SarvamError('The permission sentence did not come through clearly. Read it exactly as written, in a quiet room, close to the microphone.', 422)
-      if (reason === 'consent') throw new SarvamError('Your spoken permission has to be checked again. Make your voice once more in Your voice.', 403)
-      if (reason === 'counter') throw new SarvamError('Eaves could not check the request limit. Try again shortly.', 503)
-      if (reason === 'day') throw new SarvamError('Today’s shared limit is reached. It resets at midnight UTC. Offline phrases still work.', 429)
-      throw new SarvamError(friendly[res.status] ?? `Sarvam returned an error (${res.status}).`, res.status)
+      throw await problem(res)
     }
     return await res.json().catch(() => { throw new SarvamError('The answer was not readable. Check your connection and try again.', 502) }) as T
   } catch (error) {
@@ -107,8 +114,22 @@ const requestTranslation = (input: string, from: string, to: string) => {
 }
 export const romanise = (input:string, from:string) =>
   post<{transliterated_text:string}>('/transliterate',{ input:input.slice(0,1000),from }).then(o => o.transliterated_text)
-export const tts = (text:string, to:string, voice = '',region='') =>
-  post<{audios:string[]}>('/text-to-speech',{ input:text.slice(0,1000),to,...(region && {region}),...(voice && { voice }) }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); return o.audios[0] })
+export const tts = (text:string, to:string, voice = '',region='', said?: (by: string) => void) =>
+  post<{audios:string[]; by?: string}>('/text-to-speech',{ input:text.slice(0,1000),to,...(region && {region}),...(voice && { voice }) }).then(o => { if (!o.audios?.[0]) throw new SarvamError('No sound came back. Try again.', 502); said?.(o.by ?? 'sarvam'); return o.audios[0] })
+/** A line that ships with the app: an audiobook turn or a phrase from a pack. */
+export type Built = { k: 'e'; i: number; n: number } | { k: 'p'; i: string }
+/** Speech for a built-in line. The server keeps these sounds, so most of them arrive at once. */
+export async function clip(line: Built, to: string, voice = '', said?: (by: string) => void): Promise<string> {
+  const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(line).map(([k, v]) => [k, String(v)])), l: to, ...(voice && { v: voice }) })
+  const res = await fetch(`${gatewayNow()}/clip?${q}`, { headers: { 'x-eaves': '1' }, signal: AbortSignal.timeout(58_000) })
+  if (!res.ok) throw await problem(res)
+  if (!/^audio\//.test(res.headers.get('content-type') ?? '')) throw new SarvamError('This sound is not ready.', 404)
+  said?.(res.headers.get('x-voice') ?? 'sarvam')
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 8190) text += btoa(String.fromCharCode(...bytes.subarray(i, i + 8190)))
+  return text
+}
 export interface Term { native: string; roman: string; meaning: string }
 export const usefulTerms = (transcript:string, from:string) =>
   post<{terms:Term[]}>('/terms',{ input:transcript.slice(0,3000),from }).then(o => o.terms.slice(0,5))
@@ -123,7 +144,7 @@ export const lesson = (to: string, input: string, signal?: AbortSignal) =>
   post<{ lines: Record<string, { native: string; roman: string }>; by: string; sure?: number }>('/lesson', { to, input }, signal)
 
 export const convert = (body: { mode: string; input: string; to?: string; from?:string }, signal?: AbortSignal) =>
-  post<{ text: string; blocks?:{text:string;box?:number[]}[] }>('/convert', body, signal)
+  post<{ text: string; /** Lines left as they were, because their translation changed a number. */ kept?: number; blocks?:{text:string;box?:number[]}[] }>('/convert', body, signal)
 export const examples = (to: string, level: number, topic: string, signal?: AbortSignal, from?: string) =>
   post<{ lines: { native: string; roman: string; meaning: string }[] }>('/examples', { to, level, topic, from }, signal)
 

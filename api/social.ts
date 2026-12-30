@@ -12,6 +12,7 @@ const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 const tag = (viewer: string, other: string) => hash('friend:' + viewer + ':' + other)
 /** Voice messages are kept one to a file, so reading the messages stays light. */
 const clipFile = (key: string) => `social/voice/${key}.txt`
+const VOICE_BYTES = 600_000
 const AUDIO = /^data:audio\/(webm|mp4|ogg|mpeg|wav)(;codecs=[\w.]+)?;base64,[A-Za-z0-9+/=]+$/
 /** Recordings nothing points to any more are deleted. */
 const sweep = async (before: Talk, after: Talk) => { const still = clipsIn(after), gone = [...clipsIn(before)].filter(k => !still.has(k)); if (gone.length) await del(gone.map(clipFile)).catch(() => {}) }
@@ -50,25 +51,36 @@ async function handle(request: Request) {
     if (request.method !== 'POST' || request.headers.get('x-eaves') !== '1') return fail(405, 'method')
     if (!/^[a-f0-9]{48}$/.test(secret)) return fail(401, 'account')
     // Only a voice message is large. Half a minute of speech fits well inside this.
-    if (!(Number(request.headers.get('content-length')) <= (talking ? 600_000 : 4000))) return fail(413, 'size')
+    if (!(Number(request.headers.get('content-length')) <= (talking ? VOICE_BYTES : 4000))) return fail(413, 'size')
     const action = await request.json() as Action & TalkAction
     const visitor = hash((process.env.BLOB_STORE_ID ?? '') + (request.headers.get('x-real-ip') ?? 'local'))
     if (talking) {
       const feed = await feeds.read(), handle = Object.entries(feed.names).find(([, o]) => o === owner)?.[0] ?? ''
       // Where a recording is kept is decided here, never by the sender.
       delete action.clip
+      const step = (old: Talk) => applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', from: visitor, tag, find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
       const sound = action.voice && (action.type === 'say' || action.type === 'post') ? action.data ?? '' : ''
       delete action.data
       if (sound) {
+        if (typeof sound !== 'string') return refuse('voice')
+        if (sound.length > VOICE_BYTES) return fail(413, 'size')
         if (!AUDIO.test(sound)) return refuse('voice')
         action.clip = randomUUID()
+        // Asked before anything is stored, so a refused sender cannot use up the storage allowance.
+        const no = await talks.change<string>(old => { const next = step(old); return { result: typeof next === 'string' ? next : 'reason' in next ? next.reason : '' } })
+        if (no) return refuse(no)
         await put(clipFile(action.clip), sound, { access: 'private', contentType: 'text/plain' })
       }
       let before: Talk = EMPTY_TALK, after: Talk = EMPTY_TALK
       const out = await talks.change<string>(old => {
-        const next = applyTalk(old, action, owner, { handle, face: feed.faces?.[owner] ?? '', from: visitor, tag, find: h => (Object.hasOwn(feed.names, h) ? feed.names[h] : undefined) }, Date.now())
+        const next = step(old)
         before = old; after = typeof next === 'string' ? old : 'reason' in next ? next.talk : next
         return typeof next === 'string' ? { result: next } : 'reason' in next ? { next: next.talk, result: next.reason } : { next, result: '' }
+      }).catch(async e => {
+        // The message was not saved, so its recording goes too, unless the file shows that it was saved after all.
+        const { clip } = action
+        if (clip) await talks.read().then(now => (clipsIn(now).has(clip) ? undefined : del(clipFile(clip)))).catch(() => {})
+        throw e
       })
       await sweep(before, after)
       if (action.clip && !clipsIn(after).has(action.clip)) await del(clipFile(action.clip)).catch(() => {})

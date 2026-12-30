@@ -43,7 +43,7 @@ export async function generateLesson(topic: Topic, gemini: string | undefined, s
   }
   const viaSarvam = async () => {
     const r = await fetch('https://api.sarvam.ai/v2/chat/completions', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(24000), headers: { 'api-subscription-key': sarvam!, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'sarvam-105b', messages: [{ role: 'user', content: prompt }], max_tokens: 3500, temperature: 0 }) })
+      body: JSON.stringify({ model: 'sarvam-105b', messages: [{ role: 'user', content: prompt }], max_tokens: 3500, temperature: 0, reasoning_effort: 'none' }) })
     if (!r.ok) throw Error('model ' + r.status)
     return { by: 'sarvam', sure: canTranslate(topic.to) ? 1 : .4, lines: readLesson(topic, ((await r.json()) as { choices: { message: { content: string } }[] }).choices[0]!.message.content) }
   }

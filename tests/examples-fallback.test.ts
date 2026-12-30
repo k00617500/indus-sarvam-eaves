@@ -14,14 +14,16 @@ it('uses the second provider for examples after the first fails and quota is res
   const reserve = vi.fn(async () => 'ok' as const)
   expect(await processText('/examples', { from: 'en', to: 'it', topic: 'greet', level: '1' }, reserve)).toEqual({ lines })
   expect(reserve).toHaveBeenCalledTimes(1)
-  expect(fetcher).toHaveBeenCalledTimes(2)
+  // An overloaded server did no work, so it is asked once more before the next provider.
+  expect(fetcher).toHaveBeenCalledTimes(3)
 })
 
 it('does not call the fallback provider when the extra request is over quota', async () => {
   vi.stubEnv('GEMINI_KEY', 'test-gemini')
   vi.stubEnv('SARVAM_LLM_KEY', 'test-sarvam')
-  const fetcher = vi.fn(async () => new Response('', { status: 503 }))
+  const fetcher = vi.fn(async (_url: unknown) => new Response('', { status: 503 }))
   vi.stubGlobal('fetch', fetcher)
   await expect(processText('/examples', { from: 'en', to: 'it', topic: 'greet', level: '1' }, async () => 'day')).rejects.toThrow()
-  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher).toHaveBeenCalledTimes(2)
+  expect(fetcher.mock.calls.every(([url]: unknown[]) => String(url).includes('generativelanguage'))).toBe(true)
 })

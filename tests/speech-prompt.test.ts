@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { speakBeyond } from '../worker/backup'
+import { speakBeyond, wakeAll } from '../worker/backup'
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals() })
+afterEach(() => { wakeAll(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
 it('sends only the requested spoken text to the fallback voice model', async () => {
   vi.stubEnv('GEMINI_KEY', 'test-key')
@@ -14,7 +14,7 @@ it('sends only the requested spoken text to the fallback voice model', async () 
   expect(body.contents).toEqual([{ role: 'user', parts: [{ text }] }])
 })
 
-it('tries configured voice backups after a quota response and counts each extra call', async () => {
+it('tries configured voice backups after a quota response without counting the refusals', async () => {
   vi.stubEnv('GEMINI_KEY', 'test-primary')
   vi.stubEnv('GEMINI_VOICE_KEY_1', 'test-backup-one')
   vi.stubEnv('GEMINI_VOICE_KEY_2', 'test-backup-two')
@@ -29,6 +29,9 @@ it('tries configured voice backups after a quota response and counts each extra 
   const result = await speakBeyond('Bonjour.', 'fr', reserve)
   expect(result.audios).toEqual(['UklGRg=='])
   expect(fetcher).toHaveBeenCalledTimes(3)
-  expect(reserve).toHaveBeenCalledTimes(2)
+  expect(reserve).not.toHaveBeenCalled()
+  // The two keys that refused are left alone the next time.
+  await speakBeyond('Bonjour.', 'fr', reserve)
+  expect(fetcher).toHaveBeenCalledTimes(4)
   for (const [, init] of fetcher.mock.calls) expect(JSON.parse(init!.body as string).contents).toEqual([{ role: 'user', parts: [{ text: 'Bonjour.' }] }])
 })

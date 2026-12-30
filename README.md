@@ -26,11 +26,13 @@ Choose as many learning languages as you want and switch between them without de
 
 The fallback speech service sends the requested text directly to the voice model, without prepending spoken instructions. Previously cached speech is bypassed so old recordings can be regenerated.
 
+A voice request that fails moves on by itself: to the next Sarvam key, then to Gemini on up to five keys and four voice models, then to a voice on the device. Free Gemini keys allow only about ten voice requests a day for each key and model, so heavy use of languages outside Sarvam's list can still run out. The words stay readable when it does.
+
 Speech loading reuses an identical request already in progress and falls back sooner when the online voice is slow. Read Aloud prepares the next passage during playback; Read Aloud and audiobook loading can be cancelled. A device voice is used as a fallback when one is available.
 
 Translation begins after a short typing pause. Online request deadlines and cancellation cover the response body as well as the initial connection, so a stalled download does not leave the interface waiting indefinitely. Actual generation and scanning speeds depend on the service, input and connection.
 
-In live demo checks, a short pasted passage produced Hindi and French text, and the French–Hindi train episode prepared a transcript and reached its playing state. The checks did not capture or independently verify the sound. A sample scan started but the page refreshed before a result appeared; camera, microphone, uploads and full language coverage still need device testing.
+On 30 December 2026 every online task was called for real through the local gateway: 52 of 52 translations from English, all ten Indian Bulbul voices and English, Spanish, Japanese and Tagalog speech, six spoken clips (Hindi, Tamil, English, Spanish, Tagalog and Japanese, made by a computer voice) recognised in the right language, and practice examples, lessons, episodes, the assistant and the Convert tasks. In the browser, a Hindi sample sign was scanned, Spanish text was translated, an episode played, a Word file was translated into Hindi and saved, and all 36 sign-language pages opened. Not tested: a real microphone or camera, a phone, and speech in every language.
 
 When preparing new practice examples, Eaves can try Sarvam if Gemini fails, subject to the shared request limit. If both services fail, the current practice remains available.
 
@@ -98,7 +100,7 @@ Eaves is intended for travellers, students, new arrivals, multilingual families 
 
 Tap **Open Eaves**, then **I am new here**. Type **0000**, choose your own four-digit PIN, then type it once more. The keyboard works too. Return in the same browser or installation with your new PIN. There is no email reset. Save a CSV in **Profile → Your data** before clearing browser storage.
 
-For a short walkthrough, choose Hindi, open Translate and try “Could you tell me when the next train leaves?” Listen to the result with **Hear**. Switch to Odia, open **Learn → Market and bargaining**, then try Match. Open **Signs → American Sign Language → Phrases** for animated practice.
+For a short walkthrough, choose Hindi, open Translate and try “Could you tell me when the next train leaves?” Listen to the result with **Hear**. Switch to Odia, open **Learn → Market and bargaining**, then try Match. Open **Signs**, pick a country, watch the hand and then try **Name the hand**.
 
 Use Node 24 for local development. Run `npm run typecheck` and `npm test` to verify the client and gateway.
 
@@ -122,7 +124,7 @@ npm install
 $env:EAVES_BASE='/eaves'; npm run build:web
 ```
 
-By default the preview uses the hosted API. For a local AI gateway, use Node 24 with a private `.env` file containing `SARVAM_KEY` and optional `GEMINI_KEY` for lesson generation. In a separate terminal run `npm run gateway:local`. Set `$env:EAVES_LOCAL_GATEWAY='1'` before building with the XAMPP base above. Only http://localhost can call that loopback server. It counts requests in .expo and runs independently of the hosted quota. Community still uses the hosted feed. Keep the gateway running while testing. Never include secrets in public Expo variables.
+By default the preview uses the hosted API. For a local AI gateway, use Node 24 with a private `.env` file containing `SARVAM_KEY` and optional `GEMINI_KEY` and `GEMINI_VOICE_KEY_1` to `GEMINI_VOICE_KEY_4` for lessons, other languages and backup voices. In a separate terminal run `npm run gateway:local`. Set `$env:EAVES_LOCAL_GATEWAY='1'` before building with the XAMPP base above. If port 48163 is taken, set the same `EXPO_PUBLIC_LOCAL_PORT` for both commands. Only http://localhost can call that loopback server. It counts requests in .expo and runs independently of the hosted quota. Community still uses the hosted feed. Keep the gateway running while testing. Never include secrets in public Expo variables.
 
 Start Apache in the XAMPP Control Panel and open <http://localhost/eaves/>. The folder must be named `eaves`.
 
@@ -157,8 +159,8 @@ Press **Install Eaves** on the [landing page](https://eaves-main.vercel.app). Ch
 | **Voice** | Your answer about gender stays here. Your recording is kept here | Choose one of 37 Sarvam voices, or hear translations in your own (the recording is sent to make that voice) |
 | **Assistant** | Clear requests, such as opening a page | Answers in your language, then translates, reads aloud, finds places, starts practice or opens a page |
 | **New to this place** | Phrases, signs, tips and emergency numbers for 10 situations | |
-| **Audiobook** | Browse 29 scenario-based episodes, with a transcript, chapters and a distinct topic symbol and color for each cover. Destination artwork is provided for selected languages, with a world design as fallback. | A script starts preparing when selected, and the first voice is prepared for playback. Most scripts require a provider; available voices vary by language and device. |
-| **Signs** | Animated ASL practice, illustrated ISL numbers 0–9, a camera mirror and links to sign-language resources. | |
+| **Audiobook** | Browse 29 scenario-based episodes, with a transcript, chapters and a distinct topic symbol and color for each cover. Destination artwork is provided for selected languages, with a world design as fallback. | All 29 scripts are built in for 53 languages, so the transcript is there at once. The sound of each line comes online, in a man's or woman's voice that matches the host's name. The scripts were written by AI and have not been checked by native speakers. |
+| **Signs** | Lessons for 36 countries, drawn as a moving hand inside the app, with step by step play, a quiz and a camera mirror. Most teach letters or numbers, some only part of an alphabet. American Sign Language also has phrases. Spain, the Netherlands, Greece, Pakistan, Iran, Indonesia, Thailand and Vietnam have only a finger warm-up, because no chart could be checked. No Deaf signer has reviewed the drawings. | |
 | **Challenges** | Daily five and 50 levels from Easy to Extreme | Friend challenges, a public leaderboard and a weekly tournament |
 | **Progress** | Analytics from your own answers, and an Algorithms page that runs each model live with its measured accuracy | |
 | **Profile** | A photo, or one of 50 moving 3D animals from seven continents, each with its own call | |

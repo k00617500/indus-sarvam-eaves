@@ -3,6 +3,7 @@
  * about 500 calls a day in total and 30 a minute per visitor. It stores a count, never clips or text.
  */
 import { handle } from '../worker/gateway'
+import { clip } from '../worker/clip'
 import { BlobNotFoundError, BlobPreconditionFailedError, get, put } from '@vercel/blob'
 import { merge, reserve, type Counter } from '../worker/policy'
 
@@ -56,4 +57,6 @@ async function take(visitor: string, units = 1): Promise<'ok' | 'day' | 'minute'
 }
 
 export const POST = (request:Request)=>handle(request,take)
+/** Only the built-in lines can be fetched this way. See worker/clip.ts. */
+export const GET = (request: Request) => clip(request, take)
 export const OPTIONS = POST

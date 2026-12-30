@@ -104,7 +104,9 @@ export function Convert() {
       let answer = text
       if (mode === 'Translate') {
         if(!source || source===target)throw Error('Choose two different languages.')
-        translated.current=await translatePages(layout.current,source,target,signal,tell)
+        let kept=0
+        translated.current=await translatePages(layout.current,source,target,signal,tell,n=>{kept+=n})
+        if(kept)warn(kept===1?'One line could not be translated safely and stays as it was.':kept+' lines could not be translated safely and stay as they were.')
         answer=translated.current.map(page=>page.map(r=>r.translated).join('\n')).join('\n\n')
       } else if (mode !== 'Parse') {
         const input = split ? pages.map((v,i) => '[Page '+(i+1)+']\n'+v.slice(0,Math.floor(55000/pages.length))).join('\n') : text
@@ -154,6 +156,7 @@ export function Convert() {
           <T kind="small">Only the main language is translated. Check spacing in the saved copy.</T>
         </>}
       </Card>
+      {mode==='Translate' && !!result && !tools && <Card><T kind="heading">Translation</T><pre style={{fontFamily:'Urbanist_500Medium',color:'inherit',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto'}}>{result}</pre></Card>}
       {(!split || result) && <Card>
         <T kind="heading">Save as</T>
         {!split && <>
@@ -177,7 +180,6 @@ export function Convert() {
         {mode!=='Translate' && <Button label={mode} kind="primary" onPress={()=>void run()} />}
         {!!result && <pre style={{fontFamily:'Urbanist_500Medium',color:'inherit',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:320,overflow:'auto'}}>{result}</pre>}
       </Card>}
-      {mode==='Translate' && !!result && !tools && <Card><T kind="heading">Translation</T><pre style={{fontFamily:'Urbanist_500Medium',color:'inherit',whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto'}}>{result}</pre></Card>}
       </>}>
         <Card>
           <DocumentPreview file={file} pages={cached.current} />

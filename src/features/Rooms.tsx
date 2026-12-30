@@ -80,7 +80,7 @@ export function Rooms() {
       </ScrollView>
       <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line }}>
         <Note text={view?.muted ? `Your messages are paused until ${clock(view.muted)}.` : note} bad={bad} />
-        {view?.joined ? <Composer label="Message to this room" placeholder="Write in any language. Everyone can read it." text={text} onText={t => { setText(t); setNote('') }}
+        {view?.joined ? <Composer key={room} label="Message to this room" placeholder="Write in any language. Everyone can read it." text={text} onText={t => { setText(t); setNote('') }}
           editing={!!editing} onCancelEdit={() => { setEditing(''); setText('') }} onSend={() => { if (!view.muted) say() }} off={!!view.muted}
           onVoice={(data, voice) => void send({ type: 'post', room, voice, data })} />
           : view && <View style={{ gap: 10, maxWidth: 440 }}>

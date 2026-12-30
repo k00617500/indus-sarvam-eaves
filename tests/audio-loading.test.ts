@@ -18,7 +18,7 @@ it('shares an in-flight speech request for identical audio', async () => {
   await vi.waitFor(() => expect(mocks.tts).toHaveBeenCalledTimes(1))
   finish('UklGRg==')
   expect(await first).toEqual(await second)
-  expect(mocks.tts).toHaveBeenCalledWith('Bonjour à tous', 'fr', '', expect.any(String))
+  expect(mocks.tts).toHaveBeenCalledWith('Bonjour à tous', 'fr', '', expect.any(String), expect.any(Function))
 })
 
 it('does not read or write persistent audio for private read-aloud text', async () => {

@@ -151,3 +151,19 @@
 .pod .script button[aria-current=true]{color:white;background:#ffffff14}
 .pod .deck{background:linear-gradient(hsl(var(--locale-hue) 42% 24%),#17171e 55%)!important}
 @container(max-width:390px){.pod .transport button{padding:0 3px;min-width:30px}.pod .transport .listen{width:42px;height:42px}}
+.pod .cultureCover{background-repeat:no-repeat}
+.pod .episodeArt{position:absolute;inset:14%;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 .12em #fff4dc,0 6px 18px #0007}
+.pod .episodeArt svg{width:88%;height:88%;display:block}
+.pod .records button{grid-template-columns:72px 1fr auto}
+.pod .constellation{height:220px}
+.pod .constellation>.coverDot{display:none}
+.pod .deck .constellation>span:last-child{width:190px}
+.pod .deck[data-started=true] header{grid-template-columns:120px auto;column-gap:16px;align-items:center}
+.pod .deck[data-started=true] .constellation{height:116px}
+.pod .deck[data-started=true] .constellation>span:last-child{width:112px;border-radius:18%}
+.pod .records [aria-pressed=true] .sleeve{border-radius:18%;animation:none}
+.pod .transport button{flex-direction:column;gap:2px;min-width:44px;min-height:48px}
+.pod .transport button small{font-size:11px;line-height:1.1;letter-spacing:0;white-space:nowrap}
+.pod .transport .listen{min-width:0}
+.pod .script em{display:block;margin-top:3px;font-style:normal;font-size:14px;color:#c9c5da}
+@container(max-width:680px){.pod .records button{grid-template-columns:58px 1fr auto}}

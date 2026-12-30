@@ -52,7 +52,7 @@ export const summaries = [
 
 // A starter conversation for the demo when generation is unavailable.
 export const firstHello = [
-  'जेमी, कल न्यू यॉर्क के एक कैफ़े में किसी ने मेरा हाल पूछा। मैंने उन्हें समय बता दिया।',
+  'जेम्स, कल न्यू यॉर्क के एक कैफ़े में किसी ने मेरा हाल पूछा। मैंने उन्हें समय बता दिया।',
   'Ten thirty?',
   'बिलकुल सही। हाथ में घड़ी थी और दिमाग़ अभी तक सो रहा था। उन्होंने मुस्कुराकर ये पूछा था।',
   'Hi, how’s it going?',
@@ -63,13 +63,13 @@ export const firstHello = [
   'थोड़ी नींद आ रही है। एक कॉफ़ी मिल सकती है?',
   'A little sleepy. I could use a coffee.',
   'थोड़ी नींद आ रही है और एक कॉफ़ी चाहिए। चलिए, अब किसी से पहली बार मिलते हैं।',
-  'Hi, I’m Jamie. Nice to meet you.',
+  'Hi, I’m James. Nice to meet you.',
   'मैं अदिति हूँ। मुझे भी आपसे मिलकर अच्छा लगा।',
   'You can reply with “Nice to meet you too.”',
   'आख़िर में जोड़ा गया छोटा सा शब्द बताता है कि मुझे भी आपसे मिलकर अच्छा लगा। अब अगर नाम सुनाई नहीं दिया तो?',
   'Sorry, could you say your name again?',
   'बढ़िया। अब श्रोताओं की बारी। अपना नाम बताइए और मेरा हाल पूछिए।',
-  'Hi there, I’m Jamie. What’s your name?',
-  'आज किसी से मिलें तो उनका हाल पूछकर जवाब ध्यान से सुनिएगा। और जेमी, अब समय क्या हुआ है?',
+  'Hi there, I’m James. What’s your name?',
+  'आज किसी से मिलें तो उनका हाल पूछकर जवाब ध्यान से सुनिएगा। और जेम्स, अब समय क्या हुआ है?',
   'Ten thirty. Finally, the right answer!'
 ]

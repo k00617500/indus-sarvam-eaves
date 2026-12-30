@@ -1,13 +1,14 @@
 import { voiceFor as anyVoice } from './speak'
+import { pitchFor } from '../core/deviceVoice'
 import type { Engine, Status } from './player'
 
-const voiceFor = anyVoice as unknown as (lang: string) => Promise<SpeechSynthesisVoice | undefined>
+const voiceFor = anyVoice as unknown as (lang: string, kind?: 'man' | 'woman') => Promise<SpeechSynthesisVoice | undefined>
 
 /** One player for the whole app, so two sounds never overlap. */
 export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
   const audio = new Audio()
   audio.preload = 'auto'
-  let blob = '', speaking: { text: string; voice: SpeechSynthesisVoice } | null = null, rate = 1, loop = false, frame = 0, turn = 0
+  let blob = '', speaking: { text: string; voice: SpeechSynthesisVoice; pitch: number } | null = null, rate = 1, loop = false, frame = 0, turn = 0
   const length = () => (Number.isFinite(audio.duration) ? audio.duration : 0)
   const follow = () => { cancelAnimationFrame(frame); const step = () => { tell({ time: audio.currentTime, duration: length() }); if (!audio.paused) frame = requestAnimationFrame(step) }; step() }
   audio.onloadedmetadata = () => tell({ duration: length() })
@@ -20,7 +21,7 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
     if (!speaking) return
     speechSynthesis.cancel()
     const say = new SpeechSynthesisUtterance(speaking.text), mine = speaking
-    say.voice = mine.voice; say.lang = mine.voice.lang; say.rate = rate
+    say.voice = mine.voice; say.lang = mine.voice.lang; say.rate = rate; say.pitch = mine.pitch
     say.onstart = () => tell({ state: 'playing' })
     say.onend = () => { if (speaking === mine) { if (loop) talk(); else tell({ state: 'ended' }) } }
     say.onerror = e => { if (speaking === mine && !['interrupted', 'canceled'].includes(e.error)) tell({ state: 'error' }) }
@@ -37,11 +38,11 @@ export function makeEngine(tell: (s: Partial<Status>) => void): Engine {
       }
       audio.src = src; audio.playbackRate = rate; audio.loop = loop
     },
-    async loadDevice(text, lang) {
+    async loadDevice(text, lang, kind) {
       quiet()
-      const mine = turn, voice = await voiceFor(lang)
+      const mine = turn, voice = await voiceFor(lang, kind)
       if (!voice || mine !== turn) return false
-      speaking = { text, voice }
+      speaking = { text, voice, pitch: pitchFor(voice.name, kind) }
       return true
     },
     async play() { if (!speaking) return void await audio.play(); if (speechSynthesis.paused) { speechSynthesis.resume(); tell({ state: 'playing' }) } else talk() },

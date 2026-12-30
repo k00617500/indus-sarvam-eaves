@@ -2,9 +2,9 @@ import { Image, Platform, View } from 'react-native'
 import regions from '../core/regions.json'
 import { Glyph } from './Glyph'
 
-export function Flag({code}:{code:string}){
-  const region=regions[code.split('-')[0] as keyof typeof regions]
-  if(!region)return <Glyph name="globe" size={20} color="#858694"/>
+/** A flag by the language it stands for, or by the country itself. */
+export function Flag({code='',region=regions[code.split('-')[0] as keyof typeof regions]}:{code?:string;region?:string}){
+  if(!region||(Platform.OS!=='web'&&!require('./flagArtwork').artwork[region]))return <Glyph name="globe" size={20} color="#858694"/>
   const source=Platform.OS==='web'
     ? {uri:(process.env.EXPO_BASE_URL||'')+'/flags/'+region+'.svg'}
     : require('./flagArtwork').artwork[region]

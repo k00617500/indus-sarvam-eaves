@@ -18,7 +18,7 @@ export async function mainLanguage(pages:string[]){
   return [...votes].sort((a,b)=>b[1]-a[1])[0]?.[0]||''
 }
 
-export async function translatePages(layout:Region[][],from:string,to:string,signal:AbortSignal,tell:(v:string)=>void){
+export async function translatePages(layout:Region[][],from:string,to:string,signal:AbortSignal,tell:(v:string)=>void,left?:(lines:number)=>void){
   const translated=layout.map(page=>page.map(region=>({...region})))
   const pending:{pieces:string[];index:number}[]=[]
   const entries=translated.flat().map(region=>{
@@ -36,6 +36,7 @@ export async function translatePages(layout:Region[][],from:string,to:string,sig
       if (!Array.isArray(values) || values.length !== batch.length || !values.every(v => typeof v === 'string' && v.trim())) {
         throw new SarvamError('The translation did not include every passage.', 502)
       }
+      if (response.kept) left?.(response.kept)
       return values
     } catch (error) {
       if (signal.aborted || !(error instanceof SarvamError) || error.status !== 502 || batch.length < 2) throw error

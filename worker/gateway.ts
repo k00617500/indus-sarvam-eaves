@@ -65,7 +65,7 @@ async function listen(clip: Clip, key: string, retry: Retry) {
   if (ends - Date.now() < 4000) return { sarvam, second: null }
   // Letters of an Indian script would only repeat the listener's guess, so the hint is given for Latin letters alone.
   const looks = /\p{Script=Latin}/u.test(words) ? read.slice(0, 3).filter(g => g.share > .1).map(g => ({ language: nameOf(g.code) ?? g.code, share: Math.round(g.share * 100) / 100 })) : []
-  const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 3500, reasoning_effort: null, messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 2500), listener_said: sarvam.code, listener_sure: sarvam.sure, words_look_like: looks, person_said: told ? nameOf(told) : '' }) }],
+  const body = { model: 'sarvam-105b', temperature: 0, max_tokens: 3500, reasoning_effort: 'none', messages: [{ role: 'system', content: RESTORE }, { role: 'user', content: JSON.stringify({ words: words.slice(0, 2500), listener_said: sarvam.code, listener_sure: sarvam.sure, words_look_like: looks, person_said: told ? nameOf(told) : '' }) }],
     response_format: { type: 'json_schema', json_schema: { name: 'restored', strict: true, schema: { type: 'object', additionalProperties: false, required: ['language', 'confidence', 'transcript', 'roman', 'english'], properties: { language: { type: 'string' }, confidence: { type: 'number' }, transcript: { type: 'string' }, roman: { type: 'string' }, english: { type: 'string' } } } } } }
   try {
     // The whole request has to end within a minute, so each try gets only the time that is left.
@@ -178,7 +178,7 @@ async function look(data: Record<string, string>, sign: Record<string, unknown>,
   }
   // The other reader knows more scripts. The simpler question still finds the main sign when it is not set up.
   if (hasGemini()) try {
-    const out = await askGemini([{ text: LOOK(data.to || 'en') }, { inlineData: { mimeType: 'image/jpeg', data: data.input!.slice(data.input!.indexOf(',') + 1) } }], 24_000)
+    const out = await askGemini([{ text: LOOK(data.to || 'en') }, { inlineData: { mimeType: 'image/jpeg', data: data.input!.slice(data.input!.indexOf(',') + 1) } }], 24_000, 4096, 'regions')
     if (Array.isArray(out.regions)) return { place: placeOf(out), about: String(out.about ?? '').slice(0, 300), by: 'gemini', regions: blocks(out.regions as Block[]) }
   } catch (e) { console.error('see beyond', (e as Error).message.slice(0, 40)) }
   const one = await answer('/scan', await ask(sign, 24_000)) as { text: string; language?: string; clear?: boolean; box?: number[] }
@@ -290,20 +290,28 @@ export async function handle(request: Request, take: (visitor: string, units?: n
     if (path === '/my-voice') return Response.json(await ownVoice(data, key), { headers })
     if (path === '/see') return Response.json(await look(data, task.body as Record<string, unknown>, key, retry), { headers })
     if (path === '/text-to-speech') {
-      const voiceKey = keyFor(path)
+      const keys = [...new Set([keyFor(path), process.env.SARVAM_KEY, process.env.SARVAM_API_KEY, process.env.SARVAM_LLM_KEY, process.env.SARVAM_OCR_KEY].filter((k): k is string => !!k))]
       const backup = () => speakBeyond(data.input!, data.to!, retry, data.voice, data.region)
-      const voiceFailure = (error: unknown): never => { throw new Error(/^(gemini|eleven) 429$/.test((error as Error).message) ? 'voice limit' : 'no voice') }
-      if (!speaks(data.to!) || !voiceKey) return Response.json(await speakBeyond(data.input!, data.to!, retry, data.voice, data.region).catch(voiceFailure), { headers })
-      try {
-        const response = await fetch('https://api.sarvam.ai' + task.path, {
-          method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(14_000),
-          headers: { 'api-subscription-key': voiceKey, 'content-type': 'application/json' }, body: JSON.stringify(task.body),
-        })
-        if (!response.ok) throw new Error('speech provider')
-        const result = await response.json() as { audios?: unknown }
-        if (!Array.isArray(result.audios) || typeof result.audios[0] !== 'string' || !result.audios[0]) throw new Error('speech empty')
-        return Response.json(result, { headers })
-      } catch (error) {
+      const voiceFailure = (error: unknown): never => { console.error('voice', (error as Error).message.slice(0, 40)); throw new Error(/^(gemini|eleven) 429$/.test((error as Error).message) ? 'voice limit' : 'no voice') }
+      /** Bulbul. A key that is refused or out of credit hands over to the next one. */
+      const bulbul = async (body: unknown) => {
+        let last = new Error('speech provider')
+        for (const voiceKey of keys) {
+          const response = await fetch('https://api.sarvam.ai/text-to-speech', {
+            method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(14_000),
+            headers: { 'api-subscription-key': voiceKey, 'content-type': 'application/json' }, body: JSON.stringify(body),
+          })
+          if (!response.ok) { last = new Error('speech ' + response.status); if ([401, 402, 403, 429].includes(response.status)) continue; throw last }
+          const result = await response.json() as { audios?: unknown }
+          if (!Array.isArray(result.audios) || typeof result.audios[0] !== 'string' || !result.audios[0]) throw new Error('speech empty')
+          return result
+        }
+        throw last
+      }
+      // Bulbul reads English too, and much sooner than the backups, whose daily limits are kept for languages only they speak.
+      const said = data.to === 'en' ? requestFor(path, { ...data, to: 'en-IN' }) : speaks(data.to!) ? task : undefined
+      if (!said || !keys.length) return Response.json(await backup().catch(voiceFailure), { headers })
+      try { return Response.json(await bulbul(said.body), { headers }) } catch (error) {
         if (!hasVoiceBackup()) throw error
         await retry(new Error('speech unavailable'))
         return Response.json(await backup().catch(voiceFailure), { headers })

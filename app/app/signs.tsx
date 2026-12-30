@@ -1,12 +1,12 @@
 import regions from '../../src/core/regions.json'
-import { castFor } from '../../src/content/cast'
 import { curriculum } from '../../src/core/curriculum'
 import { Tabs } from '../../src/design/Tabs'
 import { usePathname } from 'expo-router'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
-import { Linking, Platform, Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { SCENE_IDS, SCENES, type Scene } from '../../src/content/phrases'
+import { landOf } from '../../src/core/signLands'
 import { draws, follow, shows, SIGNS, type Glimpse, type Sign } from '../../src/core/signPhrases'
 import { ALPHABET, SURE, fingerOff, readSign, spellable } from '../../src/core/signs'
 import { useTheme } from '../../src/design/theme'
@@ -14,6 +14,7 @@ import { Bar, Button, Card, Chips, Field, IconButton, Row, Screen, T, useLayout 
 import { Creature } from '../../src/features/Creature'
 import { HandShape } from '../../src/features/HandShape'
 import { SignCamera, signCamera } from '../../src/features/SignCamera'
+import { LandPicker, SignLand } from '../../src/features/SignLand'
 import { Demo, SignFigure } from '../../src/features/SignDemo'
 import { play } from '../../src/platform/sound'
 import { useApp } from '../../src/state'
@@ -108,15 +109,15 @@ export default function Signs() {
   const check = useCheck(id, sign, app.data.profile.hand === 'left', () => { save(id); setRight(true); setCheer(n => n + 1); if (app.data.sound) play('right') })
 
   /** The demo comes into view when something further down is tapped. */
-  const stand = useRef<ComponentRef<typeof View>>(null)
-  const show = () => { if (Platform.OS === 'web') (stand.current as unknown as HTMLElement | null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }) }
+  const stand = useRef<ComponentRef<typeof View>>(null), picker = useRef<ComponentRef<typeof View>>(null)
+  const show = (at = stand) => { if (Platform.OS === 'web') (at.current as unknown as HTMLElement | null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }) }
 
   const fresh = () => { check.reset(); setRight(false) }
   const pick = (to: string) => { fresh(); show(); if (sign) return setSignId(to); setSingle(to); setWord(''); setAt(0) }
   const { level, focus } = curriculum(app.data, app.lang)
   const suggested = [...SIGNS].filter(s => !saved.includes('p:' + s.id) && !saved.includes(own('p:' + s.id)))
     .sort((a,b) => Number(focus.includes(b.id)) - Number(focus.includes(a.id)) || a.en.length - b.en.length)
-  const step = Math.min(50, level + Math.floor(saved.length / 4))
+  const step = Math.min(50, level + Math.floor(saved.filter(x => !/^p:self-[a-z]{2}-\d/.test(x)).length / 4))
   const suggestion = suggested[Math.floor((suggested.length - 1) * (step - 1) / 49)] ?? SIGNS[(step + saved.length) % SIGNS.length]!
   const next = () => {
     fresh()
@@ -154,56 +155,14 @@ export default function Signs() {
     </View>
     {sign && <T kind="small">The camera checks {/^x+$/.test(sign.look.from) ? 'your movement' : 'your fingers and movement'}, not where you touch or your face.</T>}
   </>
-  const region=regions[app.lang.split('-')[0] as keyof typeof regions]
-  const local=region==='in'?'isl':region==='us'?'asl':'more'
-  const [library, change] = useState<'isl'|'asl'|'more'>(local)
-  const [shape,pickShape]=useState(0)
-  const regional:Record<string,string>={cn:'Chinese',jp:'Japanese',ph:'Filipino',es:'Spanish',fr:'French',de:'German',br:'Brazilian',hk:'Hong Kong',kr:'Korean',it:'Italian',pk:'Pakistan',id:'Indonesian',ru:'Russian',il:'Israeli',tr:'Turkish',th:'Thai',pl:'Polish',se:'Swedish',fi:'Finnish',ke:'Kenyan',my:'Malaysian'}
-  const place=regional[region] ? regional[region]+' Sign Language' : 'Sign resources for '+castFor(app.lang)[2]
-  const numbers=library==='isl'||region==='jp'
-  const forms = library === 'isl'
-    ? [['1','point','Raise your index finger.'], ['2','pair','Raise your index and middle fingers.'], ['3','w','Raise your index, middle and ring fingers.'], ['4','four','Raise four fingers with your thumb across your palm.'], ['5','five','Open all five fingers.'], ['6','pinky','Raise your little finger and fold the others.'], ['7','hook','Raise your index finger and bend its tip.'], ['8','three','Raise your thumb, index and middle fingers.'], ['9','nine','Turn a closed hand sideways and point your thumb down.'], ['0','flick','Bring your index finger and thumb together in a circle.']] as const
-    : [['1','point','Raise your index finger.'], ['2','pair','Raise two fingers.'], ['3','w','Raise three fingers.'], ['4','four','Raise four fingers.']] as const
-  useEffect(()=>{change(local);pickClip('');setLive(false);pickShape(0)},[app.lang])
-  const [clip, pickClip] = useState('')
-  const [count, detected] = useState(0)
-  const sources = [['British Sign Language','https://www.signbsl.com/'],['Auslan','https://auslan.org.au/'],['New Zealand Sign Language','https://www.nzsl.nz/'],['Spread the Sign · World dictionaries','https://www.spreadthesign.com/']]
+  const region = regions[app.lang.split('-')[0] as keyof typeof regions] ?? 'us'
+  const local = region === 'us' ? 'us' : landOf(region)?.id ?? 'us'
+  const [country, setCountry] = useState(local)
+  useEffect(() => { setCountry(local); setLive(false) }, [app.lang])
+  const land = landOf(country)
   return <Screen width={1200} title="Signs">
-    <Tabs label="Sign language" open={library} tabs={[['isl','Indian Sign Language'],['asl','American Sign Language'],['more',local==='more'?place:'More languages']] as const} onOpen={v=>{setLive(false); change(v);pickClip('');detected(0)}} />
-    {library!=='asl' ? <View style={{flexDirection: narrow ? 'column' : 'row', gap: 20, alignItems: 'stretch'}}>
-      <Card style={{flex: 1, minWidth: 0}}>
-        <T kind="heading">{numbers?'Number handshapes':'Handshape warm-up'}</T>
-        <T kind="small">{numbers?'Face your palm out. Follow the fingers, then try it in the mirror.':'Practise finger positions before watching a local signer. These shapes are movement exercises only.'}</T>
-        <View style={{alignItems:'center'}}>
-          <Demo letter={forms[shape]![0]} shape={forms[shape]![1]} width={Math.min(390,Math.max(120,narrow ? content-90 : half-60))} height={260} tight={narrow} mirror={lefty}/>
-        </View>
-        {numbers && <T>{forms[shape]![2]}</T>}
-        <Row>{forms.map(([number,form],i)=><Button key={number} selected={shape===i} label={numbers?number:['Point','V shape','Three fingers','Four fingers'][i]!} onPress={()=>pickShape(i)}/>)}</Row>
-        {numbers && <Button icon="book" label={library==='isl'?'ISLRTC number chart':'Japanese number signs'} onPress={()=>void Linking.openURL(library==='isl'?'https://cdnbbsr.s3waas.gov.in/s3f7e2b2b75b04175610e5a00c1e221ebb/uploads/2025/06/20250602595994688.pdf':'https://www.degruyterbrill.com/document/doi/10.1515/9781501503429-009/pdf')}/>}
-        {library==='more' && local==='more' && <>
-          <T kind="heading">{place}</T>
-          <T>Sign languages vary by community. Choose a local signer to see the full movement and facial expression.</T>
-          {region==='cn' && <Button label="Chinese Sign Language with Xiaorong" icon="play" onPress={()=>void Linking.openURL('https://www.youtube.com/watch?v=ShjI5ob0G3I')}/>}
-          <Button label="Find local video lessons" icon="search" onPress={()=>void Linking.openURL('https://www.youtube.com/results?search_query='+encodeURIComponent(place+' Deaf teacher beginner greetings '+castFor(app.lang)[2]))}/>
-        </>}
-        {library==='isl' ? <>
-          <T kind="heading">Indian Sign Language</T>
-          <T>Watch a lesson, then try it in the mirror.</T>
-          <Row>{[['Greetings','U66xltPxeGw'],['Number story','sNW9dXNy2vU']].map(([name,id])=><Button key={id} icon="play" label={name!} selected={clip===id} onPress={()=>Platform.OS==='web'?pickClip(id!):void Linking.openURL('https://www.youtube.com/watch?v='+id)} />)}</Row>
-          {!!clip && Platform.OS==='web' && <>
-            <iframe title="ISL lesson" width="100%" style={{border:0,aspectRatio:'16/9',maxHeight:'45vh',borderRadius:14}} src={'https://www.youtube-nocookie.com/embed/'+clip} allowFullScreen />
-            <Button label="Open on YouTube" onPress={()=>void Linking.openURL('https://www.youtube.com/watch?v='+clip)} />
-          </>}
-          <Button label="ISL dictionary" icon="book" onPress={()=>void Linking.openURL('https://islrtc.nic.in/isl-dictionary/')} />
-          <T kind="small">ISLRTC · Department of Empowerment of Persons with Disabilities, Ministry of Social Justice and Empowerment, Government of India</T>
-        </> : sources.map(([name,url])=><Button key={name} label={name!} icon="book" onPress={()=>void Linking.openURL(url!)} />)}
-      </Card>
-      <Card style={{flex: 1, minWidth: 0}}>
-        <T kind="heading">Practice mirror</T>
-        {signCamera ? live ? <><SignCamera onClose={()=>setLive(false)} onHands={hands=>detected(hands.length)} /><T>{count===0?'Show your hands':count===1?'One hand visible':'Both hands visible'}</T></> : <Button label="Use the camera" kind="primary" icon="camera" onPress={()=>setLive(true)} /> : <T>The camera practice mirror is available in the browser version.</T>}
-        <T kind="small">The mirror traces your hands on this device. Only the ASL exercises score signs.</T>
-      </Card>
-    </View> : <>
+    <View ref={picker}><LandPicker open={country} mine={local} onPick={id => { setLive(false); fresh(); setCountry(id); setTimeout(() => show(picker), 60) }} /></View>
+    {land ? <SignLand key={land.id} land={land} /> : <>
     {!hand ? <Card tone="aqua"><T kind="heading">Which hand are you comfortable practising with?</T><T kind="small">The demo and the camera check follow your choice.</T>
       <Row><Button kind="primary" label="Right hand" onPress={() => choose('right')} /><Button kind="primary" label="Left hand" onPress={() => choose('left')} /></Row></Card>
       : <Row><T kind="small">Practising with your {hand} hand.</T><Button kind="plain" icon="repeat" label={`Use my ${lefty ? 'right' : 'left'} hand`} onPress={() => choose(lefty ? 'right' : 'left')} /></Row>}

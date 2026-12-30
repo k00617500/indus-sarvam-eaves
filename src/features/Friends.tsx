@@ -131,7 +131,7 @@ export function Friends() {
         onUnsend={() => void send({ type: 'unsay', who: open, id: l.id })} onHide={() => void send({ type: 'hide', who: open, id: l.id })} load={() => voiceOf(account, { who: open, id: l.id })} />)}
     </ScrollView>
     <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line }}>
-      <Composer label={`Message to ${chat.handle}`} placeholder="Write in any language" text={text} onText={t => { setText(t); setNote('') }}
+      <Composer key={open} label={`Message to ${chat.handle}`} placeholder="Write in any language" text={text} onText={t => { setText(t); setNote('') }}
         editing={!!editing} onCancelEdit={() => { setEditing(''); setText('') }} onSend={() => { if (!busy && !view.muted) say() }} off={!!view.muted}
         onVoice={(data, voice) => void send({ type: 'say', who: open, voice, data })}
         above={<>
